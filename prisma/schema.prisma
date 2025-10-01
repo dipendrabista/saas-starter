@@ -1,0 +1,346 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id            String        @id @default(cuid())
+  name          String?
+  email         String        @unique
+  emailVerified DateTime?
+  image         String?
+  password      String?
+  role          String        @default("USER")
+  isActive      Boolean       @default(true)
+  lastLoginAt   DateTime?
+  preferences   String? // JSON string for user preferences
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  subscription  Subscription?
+
+  // Project and organization relationships
+  projectId      String?
+  organizationId String?
+  project        Project?      @relation(fields: [projectId], references: [id])
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+
+  // Role and permission relationships
+  userRoles       UserRole[]
+  userPermissions UserPermission[]
+
+  accounts      Account[]
+  sessions      Session[]
+  files         File[]
+  auditLogs     AuditLog[]
+  notifications Notification[]
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Plan {
+  id              String   @id @default(cuid())
+  name            String   @unique
+  description     String?
+  price           Float
+  currency        String   @default("USD")
+  interval        String // month, year
+  stripePriceId   String?  @unique
+  stripeProductId String?
+  features        String? // JSON string with plan features
+  maxUsers        Int? // null for unlimited
+  maxStorage      Int? // in GB, null for unlimited
+  isActive        Boolean  @default(true)
+  isPopular       Boolean  @default(false)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id                     String    @id @default(cuid())
+  userId                 String    @unique
+  planId                 String?
+  stripeCustomerId       String?   @unique
+  stripeSubscriptionId   String?   @unique
+  stripePriceId          String?
+  stripeCurrentPeriodEnd DateTime?
+  plan                   String    @default("FREE")
+  status                 String    @default("ACTIVE")
+  trialEndsAt            DateTime?
+  cancelAtPeriodEnd      Boolean   @default(false)
+  defaultPaymentMethodId String?
+  lastPaymentFailedAt    DateTime?
+  retryCount             Int       @default(0)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  user        User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planDetails Plan? @relation(fields: [planId], references: [id])
+}
+
+// File Management
+model File {
+  id           String   @id @default(cuid())
+  name         String
+  originalName String
+  mimeType     String
+  size         Int
+  url          String
+  userId       String
+  isPublic     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Audit Logs
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String
+  action     String // CREATE, UPDATE, DELETE, LOGIN, LOGOUT, etc.
+  resource   String // User, File, Subscription, etc.
+  resourceId String?
+  details    String? // JSON string with additional details
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Notifications
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String // INFO, WARNING, ERROR, SUCCESS
+  isRead    Boolean   @default(false)
+  data      String? // JSON string with additional data
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Settings/Configuration
+model Setting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  type      String   @default("STRING") // STRING, NUMBER, BOOLEAN, JSON
+  category  String   @default("GENERAL")
+  isPublic  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// API Keys for external integrations
+model ApiKey {
+  id          String    @id @default(cuid())
+  name        String
+  key         String    @unique
+  userId      String?
+  permissions String? // JSON string with permissions
+  isActive    Boolean   @default(true)
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+// ===== USER MANAGEMENT & AUTHORIZATION MODELS =====
+
+// Project/Organization Management
+model Project {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  slug        String   @unique
+  settings    String? // JSON string for project settings
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relationships
+  users         User[]
+  roles         Role[]
+  permissions   Permission[]
+  organizations Organization[]
+}
+
+model Organization {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  slug        String   @unique
+  settings    String? // JSON string for organization settings
+  isActive    Boolean  @default(true)
+  projectId   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relationships
+  project Project @relation(fields: [projectId], references: [id])
+  users   User[]
+  roles   Role[]
+}
+
+// Role Management
+model Role {
+  id             String   @id @default(cuid())
+  name           String
+  description    String?
+  slug           String
+  isSystem       Boolean  @default(false) // System roles cannot be deleted
+  isActive       Boolean  @default(true)
+  projectId      String?
+  organizationId String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relationships
+  project         Project?         @relation(fields: [projectId], references: [id])
+  organization    Organization?    @relation(fields: [organizationId], references: [id])
+  userRoles       UserRole[]
+  rolePermissions RolePermission[]
+
+  @@unique([slug, projectId, organizationId])
+}
+
+// Permission Management
+model Permission {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  resource    String // e.g., 'user', 'project', 'billing'
+  action      String // e.g., 'create', 'read', 'update', 'delete'
+  conditions  String? // JSON string for conditional permissions
+  projectId   String?
+  isSystem    Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relationships
+  project         Project?         @relation(fields: [projectId], references: [id])
+  rolePermissions RolePermission[]
+  userPermissions UserPermission[]
+
+  @@unique([resource, action, projectId])
+}
+
+// User-Role Relationships
+model UserRole {
+  id         String    @id @default(cuid())
+  userId     String
+  roleId     String
+  assignedAt DateTime  @default(now())
+  assignedBy String? // User ID who assigned this role
+  expiresAt  DateTime?
+  isActive   Boolean   @default(true)
+
+  // Relationships
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+}
+
+// Role-Permission Relationships
+model RolePermission {
+  id           String    @id @default(cuid())
+  roleId       String
+  permissionId String
+  grantedAt    DateTime  @default(now())
+  grantedBy    String? // User ID who granted this permission
+  expiresAt    DateTime?
+  isActive     Boolean   @default(true)
+
+  // Relationships
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+}
+
+// User-Permission Relationships (Direct permissions)
+model UserPermission {
+  id           String    @id @default(cuid())
+  userId       String
+  permissionId String
+  grantedAt    DateTime  @default(now())
+  grantedBy    String? // User ID who granted this permission
+  expiresAt    DateTime?
+  isActive     Boolean   @default(true)
+
+  // Relationships
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, permissionId])
+}
+
+// Project Configuration Templates
+model ProjectTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  category    String // e.g., 'saas', 'ecommerce', 'blog', 'crm'
+  settings    String // JSON string for default project settings
+  roles       String // JSON string for default roles
+  permissions String // JSON string for default permissions
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// Enums are not supported in SQLite, using String instead
+// SubscriptionPlan: FREE, PRO, ENTERPRISE
+// SubscriptionStatus: ACTIVE, CANCELED, INCOMPLETE, INCOMPLETE_EXPIRED, PAST_DUE, TRIALING, UNPAID
+// UserRole: USER, ADMIN, SUPER_ADMIN
+// NotificationType: INFO, WARNING, ERROR, SUCCESS
+// AuditAction: CREATE, UPDATE, DELETE, LOGIN, LOGOUT, UPLOAD, DOWNLOAD
