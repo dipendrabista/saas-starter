@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Inter, Poppins } from 'next/font/google';
 import { Providers } from '@/components/providers/Providers';
+import { EnhancedErrorBoundary } from '@/components/common/EnhancedErrorBoundary';
+import { PerformanceMonitor } from '@/components/common/PerformanceMonitor';
 import { Toaster } from 'sonner';
 import './globals.css';
 
@@ -95,7 +97,18 @@ export default function RootLayout({
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>
-        <Providers>{children}</Providers>
+        <EnhancedErrorBoundary
+          enableReporting={process.env.NODE_ENV === 'production'}
+          showDetails={process.env.NODE_ENV === 'development'}
+        >
+          <Providers>
+            {children}
+            <PerformanceMonitor
+              enabled={process.env.NODE_ENV === 'production'}
+              reportInterval={30000}
+            />
+          </Providers>
+        </EnhancedErrorBoundary>
         <Toaster />
       </body>
     </html>

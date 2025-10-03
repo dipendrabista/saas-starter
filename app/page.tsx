@@ -1,7 +1,7 @@
 import { Hero } from '@/components/sections/Hero';
-import { Features } from '@/components/sections/Features';
-import { PricingTable } from '@/components/sections/PricingTable';
-import { Testimonials } from '@/components/sections/Testimonials';
+import { EnhancedFeatures } from '@/components/sections/EnhancedFeatures';
+import { EnhancedPricingTable } from '@/components/sections/EnhancedPricingTable';
+import { EnhancedTestimonials } from '@/components/sections/EnhancedTestimonials';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 
@@ -11,9 +11,9 @@ export default function HomePage() {
       <Header />
       <main id="main-content">
         <Hero />
-        <Features />
-        <PricingTable />
-        <Testimonials />
+        <EnhancedFeatures />
+        <EnhancedPricingTable />
+        <EnhancedTestimonials />
       </main>
       <Footer />
     </div>

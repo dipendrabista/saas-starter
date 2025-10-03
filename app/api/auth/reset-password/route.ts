@@ -1,78 +1,38 @@
+/**
+ * Reset Password API Route
+ *
+ * Database-driven password reset functionality
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
+import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import bcrypt from 'bcryptjs';
+import { audit, createAuditContextFromHeaders } from '@/lib/audit/service';
+import { AUDIT_EVENTS } from '@/lib/audit/types';
+
+const prisma = new PrismaClient();
 
 // Validation schema
 const resetPasswordSchema = z.object({
-  token: z.string().min(1, 'Token is required'),
+  token: z.string().min(1, 'Reset token is required'),
   password: z
     .string()
-    .min(8, 'Password must be at least 8 characters long')
+    .min(8, 'Password must be at least 8 characters')
     .regex(
       /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/,
-      'Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character'
+      'Password must contain uppercase, lowercase, number, and special character'
     ),
 });
 
-// Mock function to validate reset token
-async function validateResetToken(token: string): Promise<{ valid: boolean; email?: string }> {
-  try {
-    // Mock token validation
-    // In production, you would:
-    // 1. Query your database for the token
-    // 2. Check if token exists and hasn't expired
-    // 3. Return the associated email if valid
-    
-    // For demo purposes, accept any token that's 32 characters long
-    if (token && token.length === 32) {
-      return { valid: true, email: 'test@example.com' }; // Mock email
-    }
-    
-    return { valid: false };
-  } catch (error) {
-    console.error('Token validation error:', error);
-    return { valid: false };
-  }
-}
-
-// Mock function to update user password
-async function updateUserPassword(email: string, hashedPassword: string): Promise<boolean> {
-  try {
-    // Mock password update
-    // In production, you would:
-    // 1. Find the user by email
-    // 2. Update their password hash
-    // 3. Invalidate any existing reset tokens
-    
-    console.log(`Password updated for user: ${email}`);
-    console.log(`New password hash: ${hashedPassword}`);
-    
-    // For demo purposes, always return true
-    return true;
-  } catch (error) {
-    console.error('Password update error:', error);
-    return false;
-  }
-}
-
-// Mock function to invalidate reset token
-async function invalidateResetToken(token: string): Promise<void> {
-  try {
-    // Mock token invalidation
-    // In production, you would:
-    // 1. Delete the token from your database
-    // 2. Or mark it as used/expired
-    
-    console.log(`Invalidated reset token: ${token}`);
-  } catch (error) {
-    console.error('Token invalidation error:', error);
-  }
-}
-
+// POST /api/auth/reset-password - Reset password
 export async function POST(request: NextRequest) {
   try {
+    // Create audit context
+    const auditContext = createAuditContextFromHeaders(request);
+
     const body = await request.json();
-    
+
     // Validate input
     const validationResult = resetPasswordSchema.safeParse(body);
     if (!validationResult.success) {
@@ -87,42 +47,111 @@ export async function POST(request: NextRequest) {
 
     const { token, password } = validationResult.data;
 
-    // Validate reset token
-    const tokenValidation = await validateResetToken(token);
-    if (!tokenValidation.valid) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Invalid or expired reset token',
+    // Find the reset token in database
+    const resetToken = await prisma.passwordResetToken.findUnique({
+      where: { token },
+      include: {
+        user: {
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            isActive: true,
+          },
         },
-        { status: 400 }
+      },
+    });
+
+    if (!resetToken) {
+      // Log invalid token attempt
+      await audit.logAuth(
+        auditContext,
+        AUDIT_EVENTS.AUTH.PASSWORD_RESET,
+        false,
+        {
+          reason: 'Invalid reset token',
+          token: token.substring(0, 8) + '...',
+        }
       );
+
+      return NextResponse.json({
+        success: false,
+        error: 'Invalid or expired reset token',
+      });
+    }
+
+    // Check if token has expired
+    if (resetToken.expiresAt < new Date()) {
+      // Delete expired token
+      await prisma.passwordResetToken.delete({
+        where: { token },
+      });
+
+      // Log expired token attempt
+      await audit.logAuth(
+        auditContext,
+        AUDIT_EVENTS.AUTH.PASSWORD_RESET,
+        false,
+        {
+          reason: 'Expired reset token',
+          email: resetToken.email,
+        }
+      );
+
+      return NextResponse.json({
+        success: false,
+        error: 'Reset token has expired',
+      });
+    }
+
+    // Check if user is still active
+    if (!resetToken.user?.isActive) {
+      // Log inactive user attempt
+      await audit.logAuth(
+        auditContext,
+        AUDIT_EVENTS.AUTH.PASSWORD_RESET,
+        false,
+        {
+          reason: 'User account inactive',
+          email: resetToken.email,
+          userId: resetToken.user?.id,
+        }
+      );
+
+      return NextResponse.json({
+        success: false,
+        error: 'User account is inactive',
+      });
     }
 
     // Hash the new password
-    const saltRounds = 12;
-    const hashedPassword = await bcrypt.hash(password, saltRounds);
+    const hashedPassword = await bcrypt.hash(password, 12);
 
-    // Update user password
-    const passwordUpdated = await updateUserPassword(tokenValidation.email!, hashedPassword);
-    if (!passwordUpdated) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Failed to update password. Please try again later.',
-        },
-        { status: 500 }
-      );
-    }
+    // Update user password in database
+    await prisma.user.update({
+      where: { id: resetToken.user.id },
+      data: {
+        password: hashedPassword,
+        updatedAt: new Date(),
+      },
+    });
 
-    // Invalidate the reset token
-    await invalidateResetToken(token);
+    // Delete the used reset token
+    await prisma.passwordResetToken.delete({
+      where: { token },
+    });
+
+    // Log successful password reset
+    await audit.logAuth(auditContext, AUDIT_EVENTS.AUTH.PASSWORD_RESET, true, {
+      userId: resetToken.user.id,
+      email: resetToken.email,
+      tenantId: resetToken.user.tenantId,
+    });
 
     return NextResponse.json({
       success: true,
-      message: 'Password has been reset successfully.',
+      message: 'Password has been reset successfully',
     });
-
   } catch (error) {
     console.error('Reset password error:', error);
     return NextResponse.json(
@@ -132,5 +161,7 @@ export async function POST(request: NextRequest) {
       },
       { status: 500 }
     );
+  } finally {
+    await prisma.$disconnect();
   }
 }

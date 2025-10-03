@@ -1,49 +1,37 @@
+/**
+ * Forgot Password API Route
+ *
+ * Database-driven forgot password functionality with email integration
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
+import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
+import { audit, createAuditContextFromHeaders } from '@/lib/audit/service';
+import { AUDIT_EVENTS } from '@/lib/audit/types';
+import { emailService } from '@/lib/email/service';
+import crypto from 'crypto';
+
+const prisma = new PrismaClient();
 
 // Validation schema
 const forgotPasswordSchema = z.object({
   email: z.string().email('Invalid email address'),
 });
 
-// Mock email service (replace with actual email service like SendGrid, Resend, etc.)
-const sendPasswordResetEmail = async (email: string, resetToken: string): Promise<boolean> => {
-  try {
-    // In a real application, you would:
-    // 1. Generate a secure reset token
-    // 2. Store it in the database with expiration
-    // 3. Send email using a service like SendGrid, Resend, or Nodemailer
-    
-    console.log(`Password reset email would be sent to: ${email}`);
-    console.log(`Reset token: ${resetToken}`);
-    console.log(`Reset URL: ${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/auth/reset-password?token=${resetToken}`);
-    
-    // Simulate email sending delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    // For demo purposes, always return true
-    // In production, handle actual email sending errors
-    return true;
-  } catch (error) {
-    console.error('Error sending password reset email:', error);
-    return false;
-  }
-};
-
 // Generate a secure reset token
 const generateResetToken = (): string => {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  let result = '';
-  for (let i = 0; i < 32; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return result;
+  return crypto.randomBytes(32).toString('hex');
 };
 
+// POST /api/auth/forgot-password - Request password reset
 export async function POST(request: NextRequest) {
   try {
+    // Create audit context
+    const auditContext = createAuditContextFromHeaders(request);
+
     const body = await request.json();
-    
+
     // Validate input
     const validationResult = forgotPasswordSchema.safeParse(body);
     if (!validationResult.success) {
@@ -58,34 +46,121 @@ export async function POST(request: NextRequest) {
 
     const { email } = validationResult.data;
 
-    // In a real application, you would:
-    // 1. Check if user exists in database
-    // 2. Generate reset token
-    // 3. Store token in database with expiration (e.g., 1 hour)
-    // 4. Send email with reset link
-    
-    // For demo purposes, we'll simulate this process
-    const userExists = await checkUserExists(email);
-    
-    if (!userExists) {
-      // For security, don't reveal if email exists or not
-      // Always return success to prevent email enumeration attacks
+    // Check if user exists in database
+    const user = await prisma.user.findUnique({
+      where: { email: email.toLowerCase() },
+      include: {
+        tenant: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+          },
+        },
+      },
+    });
+
+    // For security, don't reveal if email exists or not
+    // Always return success to prevent email enumeration attacks
+    if (!user) {
+      // Log failed password reset attempt
+      await audit.logAuth(
+        auditContext,
+        AUDIT_EVENTS.AUTH.PASSWORD_RESET_REQUEST,
+        false,
+        {
+          reason: 'User not found',
+          email,
+        }
+      );
+
       return NextResponse.json({
         success: true,
-        message: 'If an account with that email exists, we have sent a password reset link.',
+        message:
+          'If an account with that email exists, we have sent a password reset link.',
+      });
+    }
+
+    // Check if user is active
+    if (!user.isActive) {
+      await audit.logAuth(
+        auditContext,
+        AUDIT_EVENTS.AUTH.PASSWORD_RESET_REQUEST,
+        false,
+        {
+          reason: 'Account inactive',
+          email,
+          userId: user.id,
+        }
+      );
+
+      return NextResponse.json({
+        success: true,
+        message:
+          'If an account with that email exists, we have sent a password reset link.',
       });
     }
 
     // Generate reset token
     const resetToken = generateResetToken();
-    
-    // In production, store this token in database with expiration
-    // await storeResetToken(email, resetToken, new Date(Date.now() + 3600000)); // 1 hour
-    
+    const expiresAt = new Date(Date.now() + 3600000); // 1 hour from now
+
+    // Store reset token in database
+    await prisma.passwordResetToken.upsert({
+      where: { email: email.toLowerCase() },
+      update: {
+        token: resetToken,
+        expiresAt,
+        createdAt: new Date(),
+      },
+      create: {
+        email: email.toLowerCase(),
+        token: resetToken,
+        expiresAt,
+      },
+    });
+
     // Send password reset email
-    const emailSent = await sendPasswordResetEmail(email, resetToken);
-    
-    if (!emailSent) {
+    try {
+      await emailService.sendPasswordResetEmail({
+        email: user.email,
+        userName: user.name || user.email,
+        resetUrl: `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/auth/reset-password?token=${resetToken}`,
+        expiresIn: '1 hour',
+        tenantName: user.tenant?.name || 'Your Organization',
+      });
+
+      // Log successful password reset request
+      await audit.logAuth(
+        auditContext,
+        AUDIT_EVENTS.AUTH.PASSWORD_RESET_REQUEST,
+        true,
+        {
+          userId: user.id,
+          email,
+          tenantId: user.tenantId,
+        }
+      );
+
+      return NextResponse.json({
+        success: true,
+        message: 'Password reset email sent successfully.',
+      });
+    } catch (emailError) {
+      console.error('Error sending password reset email:', emailError);
+
+      // Log email sending failure
+      await audit.logAuth(
+        auditContext,
+        AUDIT_EVENTS.AUTH.PASSWORD_RESET_REQUEST,
+        false,
+        {
+          reason: 'Email sending failed',
+          email,
+          userId: user.id,
+        }
+      );
+
       return NextResponse.json(
         {
           success: false,
@@ -94,12 +169,6 @@ export async function POST(request: NextRequest) {
         { status: 500 }
       );
     }
-
-    return NextResponse.json({
-      success: true,
-      message: 'Password reset email sent successfully.',
-    });
-
   } catch (error) {
     console.error('Forgot password error:', error);
     return NextResponse.json(
@@ -109,33 +178,7 @@ export async function POST(request: NextRequest) {
       },
       { status: 500 }
     );
+  } finally {
+    await prisma.$disconnect();
   }
-}
-
-// Mock function to check if user exists
-// In production, this would query your database
-async function checkUserExists(email: string): Promise<boolean> {
-  // Mock user database check
-  const mockUsers = [
-    'test@example.com',
-    'admin@example.com',
-    'user@example.com',
-  ];
-  
-  return mockUsers.includes(email.toLowerCase());
-}
-
-// Mock function to store reset token in database
-// In production, this would store the token with expiration in your database
-async function storeResetToken(email: string, token: string, expiresAt: Date): Promise<void> {
-  // Implementation would depend on your database setup
-  // Example with Prisma:
-  // await prisma.passwordResetToken.create({
-  //   data: {
-  //     email,
-  //     token,
-  //     expiresAt,
-  //   },
-  // });
-  console.log(`Storing reset token for ${email}: ${token}, expires at: ${expiresAt}`);
 }

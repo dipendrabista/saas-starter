@@ -78,6 +78,14 @@ export function Header() {
           </Link>
 
           <Link
+            href="/organizations"
+            className="text-sm font-medium text-muted-foreground transition-all duration-200 hover:text-foreground hover:scale-105 relative group"
+          >
+            Organizations
+            <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all duration-200 group-hover:w-full" />
+          </Link>
+
+          <Link
             href="/admin"
             className="text-sm font-medium text-muted-foreground transition-all duration-200 hover:text-foreground hover:scale-105 relative group"
           >
@@ -102,27 +110,59 @@ export function Header() {
                   <span className="sr-only">User menu</span>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="w-64">
                 <div className="p-1">
-                  <Link
-                    href="/dashboard"
-                    className="block w-full px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground rounded-sm"
-                  >
-                    Dashboard
-                  </Link>
-                  <Link
-                    href="/profile"
-                    className="block w-full px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground rounded-sm"
-                  >
-                    Profile
-                  </Link>
-                  <button
-                    onClick={handleSignOut}
-                    className="flex w-full items-center px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground rounded-sm"
-                  >
-                    <LogOut className="mr-2 h-4 w-4" />
-                    Sign out
-                  </button>
+                  {/* User Info Section */}
+                  <div className="px-2 py-3 border-b border-border">
+                    <div className="flex items-center space-x-3">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary/80 text-primary-foreground text-sm font-semibold">
+                        {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-foreground truncate">
+                          {user?.name || 'User'}
+                        </p>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {user?.email || 'user@example.com'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Menu Items */}
+                  <div className="py-1">
+                    <Link
+                      href="/dashboard"
+                      className="block w-full px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground rounded-sm"
+                    >
+                      Dashboard
+                    </Link>
+                    <Link
+                      href="/organizations"
+                      className="block w-full px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground rounded-sm"
+                    >
+                      My Organizations
+                    </Link>
+                    <Link
+                      href="/profile"
+                      className="block w-full px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground rounded-sm"
+                    >
+                      Profile
+                    </Link>
+                    <Link
+                      href="/settings"
+                      className="block w-full px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground rounded-sm"
+                    >
+                      Settings
+                    </Link>
+                    <button
+                      onClick={handleSignOut}
+                      className="flex w-full items-center px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground rounded-sm"
+                    >
+                      <LogOut className="mr-2 h-4 w-4" />
+                      Sign out
+                    </button>
+                  </div>
                 </div>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -207,6 +247,13 @@ export function Header() {
                 Colors
               </Link>
               <Link
+                href="/organizations"
+                className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                Organizations
+              </Link>
+              <Link
                 href="/admin"
                 className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
                 onClick={() => setIsMobileMenuOpen(false)}
@@ -228,6 +275,9 @@ export function Header() {
                 <div className="flex items-center space-x-2">
                   <Button variant="ghost" asChild>
                     <Link href="/dashboard">Dashboard</Link>
+                  </Button>
+                  <Button variant="ghost" asChild>
+                    <Link href="/organizations">Organizations</Link>
                   </Button>
                   <Button variant="outline" onClick={handleSignOut}>
                     Sign out

@@ -21,11 +21,13 @@ import {
   Palette,
   Home,
   LogOut,
+  Building2,
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { ColorPicker } from '@/components/common/ColorPicker';
 import { useTheme } from '@/hooks/useTheme';
+import { useAuth } from '@/hooks/useAuth';
 
 const navigation = [
   { name: 'Home', href: '/', icon: Home },
@@ -53,6 +55,12 @@ const adminNavigation = [
   { name: 'Notifications', href: '/admin/notifications', icon: Bell },
 ];
 
+const superAdminNavigation = [
+  { name: 'Super Admin', href: '/super-admin', icon: Building2 },
+  { name: 'Tenant Management', href: '/super-admin/tenants', icon: Building2 },
+  { name: 'Audit Logs', href: '/super-admin/audit-logs', icon: BarChart3 },
+];
+
 interface SidebarProps {
   className?: string;
 }
@@ -61,10 +69,20 @@ export function Sidebar({ className }: SidebarProps) {
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = React.useState(false);
   const { colorScheme, setColorScheme } = useTheme();
+  const { user } = useAuth();
 
-  // Determine which navigation to show based on current path
+  // Determine which navigation to show based on current path and user role
   const isAdminPath = pathname.startsWith('/admin');
-  const currentNavigation = isAdminPath ? adminNavigation : navigation;
+  const isSuperAdminPath = pathname.startsWith('/super-admin');
+
+  // If user is super admin, show only super admin navigation
+  const currentNavigation = isSuperAdminPath
+    ? superAdminNavigation
+    : isAdminPath
+      ? adminNavigation
+      : user?.role === 'SUPER_ADMIN'
+        ? superAdminNavigation
+        : navigation;
 
   return (
     <div

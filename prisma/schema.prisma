@@ -10,6 +10,76 @@ datasource db {
   url      = "file:./dev.db"
 }
 
+// ===== MULTITENANCY MODELS =====
+
+model Tenant {
+  id                String   @id @default(cuid())
+  name              String
+  slug              String   @unique
+  domain            String?  @unique // Custom domain
+  subdomain         String?  @unique // Subdomain (e.g., "acme" for acme.yourapp.com)
+  logo              String?
+  subscription      String   @default("FREE") // FREE, PRO, ENTERPRISE
+  isActive          Boolean  @default(true)
+  trialEndsAt       DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Relationships
+  users             User[]
+  projects          Project[]
+  organizations     Organization[]
+  roles             Role[]
+  permissions       Permission[]
+  subscriptions     Subscription[]
+  files             File[]
+  auditLogs         AuditLog[]
+  notifications     Notification[]
+  settings          TenantSetting[]
+  invitations       UserInvitation[]
+  passwordResetTokens PasswordResetToken[]
+  pricingPlans      PricingPlan[]
+  pricingConfigs    PricingConfig[]
+  testimonials     Testimonial[]
+  features         Feature[]
+  errorLogs        ErrorLog[]
+  performanceLogs  PerformanceLog[]
+}
+
+model TenantSetting {
+  id        String   @id @default(cuid())
+  tenantId  String
+  key       String
+  value     String
+  type      String   @default("STRING") // STRING, NUMBER, BOOLEAN, JSON
+  category  String   @default("GENERAL")
+  isPublic  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, key])
+}
+
+model UserInvitation {
+  id          String    @id @default(cuid())
+  tenantId    String
+  email       String
+  role        String    @default("USER")
+  invitedBy   String    // User ID who sent the invitation
+  token       String    @unique
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  isAccepted  Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, email])
+}
+
 model Account {
   id                String  @id @default(cuid())
   userId            String
@@ -21,6 +91,7 @@ model Account {
   expires_at        Int?
   token_type        String?
   scope             String?
+  
   id_token          String?
   session_state     String?
 
@@ -52,6 +123,10 @@ model User {
   updatedAt     DateTime      @updatedAt
   subscription  Subscription?
 
+  // Tenant relationship (multitenancy)
+  tenantId      String?
+  tenant        Tenant?       @relation(fields: [tenantId], references: [id])
+
   // Project and organization relationships
   projectId      String?
   organizationId String?
@@ -62,11 +137,15 @@ model User {
   userRoles       UserRole[]
   userPermissions UserPermission[]
 
+  // Organization relationships
+  userOrganizations UserOrganization[]
+
   accounts      Account[]
   sessions      Session[]
   files         File[]
   auditLogs     AuditLog[]
   notifications Notification[]
+  passwordResetTokens PasswordResetToken[]
 }
 
 model VerificationToken {
@@ -101,6 +180,7 @@ model Plan {
 model Subscription {
   id                     String    @id @default(cuid())
   userId                 String    @unique
+  tenantId               String?   // Tenant-level subscription
   planId                 String?
   stripeCustomerId       String?   @unique
   stripeSubscriptionId   String?   @unique
@@ -116,8 +196,9 @@ model Subscription {
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @updatedAt
 
-  user        User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  planDetails Plan? @relation(fields: [planId], references: [id])
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant      Tenant? @relation(fields: [tenantId], references: [id])
+  planDetails Plan?   @relation(fields: [planId], references: [id])
 }
 
 // File Management
@@ -129,17 +210,20 @@ model File {
   size         Int
   url          String
   userId       String
+  tenantId     String?  // Tenant isolation
   isPublic     Boolean  @default(false)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant Tenant? @relation(fields: [tenantId], references: [id])
 }
 
 // Audit Logs
 model AuditLog {
   id         String   @id @default(cuid())
   userId     String
+  tenantId   String?  // Tenant isolation
   action     String // CREATE, UPDATE, DELETE, LOGIN, LOGOUT, etc.
   resource   String // User, File, Subscription, etc.
   resourceId String?
@@ -148,13 +232,15 @@ model AuditLog {
   userAgent  String?
   createdAt  DateTime @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant Tenant? @relation(fields: [tenantId], references: [id])
 }
 
 // Notifications
 model Notification {
   id        String    @id @default(cuid())
   userId    String
+  tenantId  String?   // Tenant isolation
   title     String
   message   String
   type      String // INFO, WARNING, ERROR, SUCCESS
@@ -163,7 +249,8 @@ model Notification {
   createdAt DateTime  @default(now())
   readAt    DateTime?
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant Tenant? @relation(fields: [tenantId], references: [id])
 }
 
 // Settings/Configuration
@@ -202,13 +289,15 @@ model Project {
   slug        String   @unique
   settings    String? // JSON string for project settings
   isActive    Boolean  @default(true)
+  tenantId    String?  // Tenant isolation
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   // Relationships
-  users         User[]
-  roles         Role[]
-  permissions   Permission[]
+  tenant       Tenant?        @relation(fields: [tenantId], references: [id])
+  users        User[]
+  roles        Role[]
+  permissions  Permission[]
   organizations Organization[]
 }
 
@@ -217,16 +306,25 @@ model Organization {
   name        String
   description String?
   slug        String   @unique
+  logo        String?
+  website     String?
   settings    String? // JSON string for organization settings
   isActive    Boolean  @default(true)
   projectId   String
+  tenantId    String?  // Tenant isolation
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   // Relationships
-  project Project @relation(fields: [projectId], references: [id])
+  tenant  Tenant?  @relation(fields: [tenantId], references: [id])
+  project Project  @relation(fields: [projectId], references: [id])
   users   User[]
   roles   Role[]
+  
+  // Team management relationships
+  userOrganizations UserOrganization[]
+  inviteTokens      InviteToken[]
+  organizationSettings OrganizationSetting[]
 }
 
 // Role Management
@@ -239,16 +337,18 @@ model Role {
   isActive       Boolean  @default(true)
   projectId      String?
   organizationId String?
+  tenantId       String?  // Tenant isolation
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
   // Relationships
-  project         Project?         @relation(fields: [projectId], references: [id])
-  organization    Organization?    @relation(fields: [organizationId], references: [id])
-  userRoles       UserRole[]
+  tenant         Tenant?          @relation(fields: [tenantId], references: [id])
+  project        Project?         @relation(fields: [projectId], references: [id])
+  organization   Organization?    @relation(fields: [organizationId], references: [id])
+  userRoles      UserRole[]
   rolePermissions RolePermission[]
 
-  @@unique([slug, projectId, organizationId])
+  @@unique([slug, projectId, organizationId, tenantId])
 }
 
 // Permission Management
@@ -260,17 +360,19 @@ model Permission {
   action      String // e.g., 'create', 'read', 'update', 'delete'
   conditions  String? // JSON string for conditional permissions
   projectId   String?
+  tenantId    String?  // Tenant isolation
   isSystem    Boolean  @default(false)
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   // Relationships
-  project         Project?         @relation(fields: [projectId], references: [id])
+  tenant         Tenant?          @relation(fields: [tenantId], references: [id])
+  project        Project?         @relation(fields: [projectId], references: [id])
   rolePermissions RolePermission[]
   userPermissions UserPermission[]
 
-  @@unique([resource, action, projectId])
+  @@unique([resource, action, projectId, tenantId])
 }
 
 // User-Role Relationships
@@ -338,9 +440,262 @@ model ProjectTemplate {
   updatedAt   DateTime @updatedAt
 }
 
+// Password Reset Tokens
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  usedAt    DateTime?
+  tenantId  String?
+
+  // Relationships
+  user User? @relation(fields: [email], references: [email], onDelete: Cascade)
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+  @@index([expiresAt])
+}
+
+// Pricing Plans
+model PricingPlan {
+  id                String   @id @default(cuid())
+  name              String
+  description       String?
+  price             Float
+  billingPeriod     String   @default("month") // month, year, forever
+  currency          String   @default("USD")
+  features          String   // JSON array of features
+  limitations       String?  // JSON array of limitations
+  ctaText           String   @default("Get Started")
+  isPopular         Boolean  @default(false)
+  isRecommended     Boolean  @default(false)
+  isActive          Boolean  @default(true)
+  sortOrder         Int      @default(0)
+  stripePriceId     String?
+  stripeProductId   String?
+  maxUsers          Int      @default(-1) // -1 for unlimited
+  maxProjects       Int      @default(-1) // -1 for unlimited
+  storageLimit      String   @default("1GB")
+  supportLevel      String   @default("Email")
+  customDomain      Boolean  @default(false)
+  apiAccess         Boolean  @default(false)
+  ssoEnabled        Boolean  @default(false)
+  prioritySupport   Boolean  @default(false)
+  sla               String   @default("None")
+  trialDays         Int      @default(0)
+  annualDiscount    Int?     // Percentage discount for annual billing
+  metadata          String?  // JSON for additional data
+  tenantId          String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Relationships
+  features_rel PricingPlanFeature[]
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([isActive, sortOrder])
+}
+
+// Pricing Plan Features
+model PricingPlanFeature {
+  id          String   @id @default(cuid())
+  planId      String
+  name        String
+  description String?
+  category    String   @default("core") // core, advanced, enterprise, security
+  icon        String?
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  // Relationships
+  plan PricingPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId, sortOrder])
+}
+
+// Pricing Configuration
+model PricingConfig {
+  id                        String   @id @default(cuid())
+  showAnnualDiscount        Boolean  @default(true)
+  annualDiscountPercentage  Int      @default(20)
+  currency                  String   @default("USD")
+  trialDays                 Int      @default(14)
+  isActive                  Boolean  @default(true)
+  tenantId                  String?
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+
+  // Relationships
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+// Testimonials
+model Testimonial {
+  id          String   @id @default(cuid())
+  name        String
+  role        String
+  company     String?
+  avatar      String?
+  content     String
+  rating      Int      // 1-5 stars
+  isVerified  Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  tenantId    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relationships
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([isActive, rating])
+  @@index([tenantId, isActive])
+}
+
+// Features
+model Feature {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  icon        String
+  category    String
+  isActive    Boolean  @default(true)
+  isPopular   Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  metadata    String?  // JSON for additional data
+  tenantId    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relationships
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([isActive, sortOrder])
+  @@index([tenantId, category])
+}
+
+// Error Logs
+model ErrorLog {
+  id              String   @id @default(cuid())
+  errorId         String   @unique
+  message         String
+  stack           String?
+  componentStack  String?
+  userAgent       String
+  url             String
+  userId          String
+  tenantId        String?
+  additionalData  String?  // JSON for additional data
+  timestamp       DateTime
+  resolved        Boolean  @default(false)
+  resolvedAt      DateTime?
+  resolvedBy      String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relationships
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([errorId])
+  @@index([timestamp])
+  @@index([tenantId, resolved])
+  @@index([userId])
+}
+
+// Performance Logs
+model PerformanceLog {
+  id                        String   @id @default(cuid())
+  pageLoadTime              Float
+  firstContentfulPaint      Float
+  largestContentfulPaint    Float
+  firstInputDelay           Float
+  cumulativeLayoutShift     Float
+  timeToInteractive         Float
+  memoryUsage               Float?
+  connectionType            String?
+  userId                    String?
+  tenantId                  String?
+  url                       String
+  userAgent                 String
+  timestamp                 DateTime
+  createdAt                 DateTime @default(now())
+
+  // Relationships
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([timestamp])
+  @@index([tenantId, timestamp])
+  @@index([userId])
+  @@index([url])
+}
+
+
+// ===== ORGANIZATION & TEAM MANAGEMENT MODELS =====
+
+model UserOrganization {
+  id             String   @id @default(cuid())
+  userId         String
+  organizationId String
+  role           String   @default("MEMBER") // OWNER, MEMBER
+  isActive       Boolean  @default(true)
+  joinedAt       DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relationships
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organizationId])
+  @@index([userId])
+  @@index([organizationId])
+  @@index([role])
+}
+
+model InviteToken {
+  id             String   @id @default(cuid())
+  token          String   @unique
+  email          String
+  organizationId String
+  role           String   @default("MEMBER") // OWNER, MEMBER
+  status         String   @default("PENDING") // PENDING, ACCEPTED, EXPIRED, CANCELLED
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relationships
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+  @@index([email])
+  @@index([organizationId])
+  @@index([status])
+  @@index([expiresAt])
+}
+
+model OrganizationSetting {
+  id             String   @id @default(cuid())
+  organizationId String
+  key            String
+  value          String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relationships
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, key])
+  @@index([organizationId])
+}
+
 // Enums are not supported in SQLite, using String instead
 // SubscriptionPlan: FREE, PRO, ENTERPRISE
 // SubscriptionStatus: ACTIVE, CANCELED, INCOMPLETE, INCOMPLETE_EXPIRED, PAST_DUE, TRIALING, UNPAID
 // UserRole: USER, ADMIN, SUPER_ADMIN
 // NotificationType: INFO, WARNING, ERROR, SUCCESS
 // AuditAction: CREATE, UPDATE, DELETE, LOGIN, LOGOUT, UPLOAD, DOWNLOAD
+// OrganizationRole: OWNER, MEMBER
+// InviteStatus: PENDING, ACCEPTED, EXPIRED, CANCELLED

@@ -38,3 +38,9 @@ export {
   useErrorHandler,
   withErrorBoundary
 } from './ErrorBoundary';
+
+// New components
+export { FileUpload } from './FileUpload';
+export { DataTable } from './DataTable';
+export { Search } from './Search';
+export { NotificationCenter } from './NotificationCenter';

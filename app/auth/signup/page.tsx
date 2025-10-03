@@ -28,13 +28,128 @@ import {
   AlertCircle,
   CheckCircle,
   User,
+  ArrowLeft,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
+import { useGoogleAuth } from '@/hooks/useGoogleAuth';
 
 export default function SignupPage() {
   const router = useRouter();
   const { signup, isLoading: loading, error } = useAuth();
+  const {
+    loginWithGoogle,
+    isLoading: googleLoading,
+    error: googleError,
+  } = useGoogleAuth();
+
+  // Local error state for Google OAuth
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  // Real Google OAuth signup function
+  const handleGoogleSignup = async () => {
+    try {
+      setLocalError(null);
+
+      // Check if Google OAuth is configured
+      const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+
+      if (!googleClientId) {
+        // Fallback to demo mode if Google OAuth not configured
+        console.warn('Google OAuth not configured. Using demo mode.');
+
+        const response = await fetch('/api/auth/google', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            code: 'demo-code', // Demo code for fallback
+          }),
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          // Store token in localStorage
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('auth_token', data.accessToken);
+          }
+
+          // Redirect to dashboard
+          router.push('/dashboard');
+        } else {
+          setLocalError(data.error || 'Demo authentication failed');
+        }
+        return;
+      }
+
+      // Check if Google API is available
+      if (typeof window === 'undefined' || !window.google) {
+        // Load Google API if not available
+        await loadGoogleAPI();
+      }
+
+      // Initialize Google OAuth
+      const client = window.google.accounts.oauth2.initCodeClient({
+        client_id: googleClientId,
+        scope: 'email profile',
+        ux_mode: 'popup',
+        redirect_uri: window.location.origin,
+        callback: async (response: any) => {
+          try {
+            // Send the authorization code to our backend
+            const backendResponse = await fetch('/api/auth/google', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                code: response.code,
+              }),
+            });
+
+            const data = await backendResponse.json();
+
+            if (data.success) {
+              // Store token in localStorage
+              if (typeof window !== 'undefined') {
+                localStorage.setItem('auth_token', data.accessToken);
+              }
+
+              // Redirect to dashboard
+              router.push('/dashboard');
+            } else {
+              setLocalError(data.error || 'Google authentication failed');
+            }
+          } catch (err) {
+            setLocalError('Google authentication failed');
+          }
+        },
+      });
+
+      // Request authorization code
+      client.requestCode();
+    } catch (err) {
+      setLocalError('Google authentication failed. Please try again.');
+    }
+  };
+
+  // Load Google API dynamically
+  const loadGoogleAPI = async () => {
+    return new Promise((resolve, reject) => {
+      if (window.google) {
+        resolve(true);
+        return;
+      }
+
+      const script = document.createElement('script');
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.onload = () => resolve(true);
+      script.onerror = () => reject(new Error('Failed to load Google API'));
+      document.head.appendChild(script);
+    });
+  };
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -117,9 +232,21 @@ export default function SignupPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted p-4">
-      <div className="w-full max-w-md">
+      <div className="w-full max-w-md relative">
+        {/* Back to Home Button - Top Right */}
+        <div className="absolute top-0 right-0 z-10">
+          <Button
+            variant="ghost"
+            onClick={() => router.push('/')}
+            className="flex items-center space-x-2 text-muted-foreground hover:text-foreground transition-colors text-sm"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Back to Home</span>
+          </Button>
+        </div>
+
         {/* Header */}
-        <div className="text-center mb-8">
+        <div className="text-center mb-8 pt-12">
           <H1 className="text-3xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
             Create Account
           </H1>
@@ -328,11 +455,27 @@ export default function SignupPage() {
                 )}
               </div>
 
-              {/* Error Message */}
+              {/* Error Messages */}
               {error && (
                 <div className="flex items-center space-x-2 p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
                   <AlertCircle className="h-4 w-4 text-destructive" />
                   <span className="text-sm text-destructive">{error}</span>
+                </div>
+              )}
+
+              {googleError && (
+                <div className="flex items-center space-x-2 p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
+                  <AlertCircle className="h-4 w-4 text-destructive" />
+                  <span className="text-sm text-destructive">
+                    {googleError}
+                  </span>
+                </div>
+              )}
+
+              {localError && (
+                <div className="flex items-center space-x-2 p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
+                  <AlertCircle className="h-4 w-4 text-destructive" />
+                  <span className="text-sm text-destructive">{localError}</span>
                 </div>
               )}
 
@@ -366,10 +509,8 @@ export default function SignupPage() {
               <Button
                 variant="outline"
                 className="w-full flex items-center justify-center"
-                onClick={() => {
-                  // Google OAuth not implemented in simple auth system
-                }}
-                disabled={loading}
+                onClick={handleGoogleSignup}
+                disabled={loading || googleLoading}
               >
                 <svg className="h-4 w-4 mr-2" viewBox="0 0 24 24">
                   <path
@@ -389,7 +530,14 @@ export default function SignupPage() {
                     d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
                   />
                 </svg>
-                Continue with Google
+                {googleLoading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Signing up with Google...
+                  </>
+                ) : (
+                  'Continue with Google'
+                )}
               </Button>
             </div>
 

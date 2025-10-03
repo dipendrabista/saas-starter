@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
-import { PricingTable } from '@/components/sections/PricingTable';
+import { EnhancedPricingTable } from '@/components/sections/EnhancedPricingTable';
 import {
   Card,
   CardContent,
@@ -55,27 +55,31 @@ export default function PricingPage() {
     <div className="min-h-screen bg-background">
       <Header />
       <main>
-        <div className="container py-24 md:py-32">
-          <div className="mx-auto max-w-2xl text-center">
-            <H1 className="sm:text-6xl">
-              Simple, transparent pricing
-            </H1>
-            <Lead className="mt-6">
-              Choose the plan that's right for you. All plans include our core
-              features with no hidden fees.
-            </Lead>
+        {/* Hero Section */}
+        <section className="py-24 md:py-32">
+          <div className="container">
+            <div className="mx-auto max-w-2xl text-center">
+              <H1 className="sm:text-6xl">Simple, transparent pricing</H1>
+              <Lead className="mt-6">
+                Choose the plan that's right for you. All plans include our core
+                features with no hidden fees.
+              </Lead>
+            </div>
           </div>
-        </div>
+        </section>
 
-        <PricingTable />
+        {/* Pricing Table Section */}
+        <section className="py-24 md:py-32">
+          <div className="container">
+            <EnhancedPricingTable />
+          </div>
+        </section>
 
         {/* FAQ Section */}
         <section className="bg-muted/30 py-24 md:py-32">
           <div className="container">
             <div className="mx-auto max-w-2xl text-center">
-              <H2 className="sm:text-4xl">
-                Frequently asked questions
-              </H2>
+              <H2 className="sm:text-4xl">Frequently asked questions</H2>
               <P className="mt-6">
                 Everything you need to know about our pricing and plans.
               </P>
@@ -104,9 +108,7 @@ export default function PricingPage() {
         <section className="py-24 md:py-32">
           <div className="container">
             <div className="mx-auto max-w-2xl text-center">
-              <H2 className="sm:text-4xl">
-                Ready to get started?
-              </H2>
+              <H2 className="sm:text-4xl">Ready to get started?</H2>
               <P className="mt-6 text-lg">
                 Join thousands of developers who are already building with our
                 SaaS starter.

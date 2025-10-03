@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useTenant } from '@/hooks/useTenant';
 import {
   Card,
   CardContent,
@@ -38,6 +39,7 @@ export function SubscriptionManager({
   subscription,
 }: SubscriptionManagerProps) {
   const { user } = useAuth();
+  const { tenant } = useTenant();
   const [isLoading, setIsLoading] = useState(false);
   const [currentSubscription, setCurrentSubscription] = useState<
     Subscription | undefined
@@ -46,6 +48,11 @@ export function SubscriptionManager({
   const handleUpgrade = async (plan: string) => {
     if (!user?.email) {
       toast.error('Please sign in to upgrade your plan');
+      return;
+    }
+
+    if (!tenant?.id) {
+      toast.error('Tenant context required for subscription management');
       return;
     }
 
