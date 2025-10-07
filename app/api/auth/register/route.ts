@@ -1,130 +1,102 @@
+/**
+ * Register API Route
+ *
+ * Handles user registration
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
+import { authService } from '@/lib/auth/auth.service';
 import { PrismaClient } from '@prisma/client';
-import bcrypt from 'bcryptjs';
+import { z } from 'zod';
 
 const prisma = new PrismaClient();
+
+// Validation schema
+const registerSchema = z.object({
+  email: z.string().email('Invalid email address'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+  name: z.string().min(2, 'Name must be at least 2 characters'),
+  role: z.string().optional(),
+});
 
 // POST /api/auth/register - User registration
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { name, email, password, role = 'USER' } = body;
 
-    // Validation
-    if (!name || !email || !password) {
+    // Validate input
+    const validationResult = registerSchema.safeParse(body);
+    if (!validationResult.success) {
       return NextResponse.json(
-        { success: false, error: 'Name, email, and password are required' },
-        { status: 400 }
-      );
-    }
-
-    // Email validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return NextResponse.json(
-        { success: false, error: 'Invalid email format' },
-        { status: 400 }
-      );
-    }
-
-    // Password validation
-    if (password.length < 6) {
-      return NextResponse.json(
-        { success: false, error: 'Password must be at least 6 characters long' },
-        { status: 400 }
-      );
-    }
-
-    // Check if user already exists
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
-    });
-
-    if (existingUser) {
-      return NextResponse.json(
-        { success: false, error: 'User with this email already exists' },
-        { status: 400 }
-      );
-    }
-
-    // Hash password
-    const hashedPassword = await bcrypt.hash(password, 12);
-
-    // For now, assign to default tenant (in production, this would be handled differently)
-    const defaultTenant = await prisma.tenant.findFirst({
-      where: { slug: 'demo-tenant' },
-    });
-
-    if (!defaultTenant) {
-      return NextResponse.json(
-        { success: false, error: 'Default tenant not found. Please contact support.' },
-        { status: 500 }
-      );
-    }
-
-    // Create user
-    const newUser = await prisma.user.create({
-      data: {
-        name,
-        email,
-        password: hashedPassword,
-        role,
-        isActive: true,
-        emailVerified: new Date(), // For testing, auto-verify
-        tenantId: defaultTenant.id,
-      },
-      include: {
-        tenant: {
-          select: {
-            id: true,
-            name: true,
-            slug: true,
-            isActive: true,
-          },
+        {
+          success: false,
+          error: 'Validation failed',
+          details: validationResult.error.errors,
         },
-      },
+        { status: 400 }
+      );
+    }
+
+    const { email, password, name, role } = validationResult.data;
+
+    // Attempt registration
+    const result = await authService.register({
+      email,
+      password,
+      name,
+      role,
     });
 
-    // Create simple token (in production, use proper JWT)
-    const token = Buffer.from(
-      JSON.stringify({
-        userId: newUser.id,
-        email: newUser.email,
-        role: newUser.role,
-        tenantId: newUser.tenantId,
-        exp: Math.floor(Date.now() / 1000) + 24 * 60 * 60, // 24 hours
-      })
-    ).toString('base64');
+    if (!result.success) {
+      return NextResponse.json(
+        { success: false, error: result.error },
+        { status: 400 }
+      );
+    }
 
-    // Return user data without sensitive information
-    const userData = {
-      id: newUser.id,
-      name: newUser.name,
-      email: newUser.email,
-      role: newUser.role,
-      isActive: newUser.isActive,
-      emailVerified: newUser.emailVerified,
-      createdAt: newUser.createdAt,
-      updatedAt: newUser.updatedAt,
-      projectId: newUser.projectId,
-      organizationId: newUser.organizationId,
-      tenantId: newUser.tenantId,
-      tenant: newUser.tenant,
-    };
+    // Set HTTP-only cookies for tokens
+    const response = NextResponse.json({
+      success: true,
+      user: result.user,
+      message: result.message,
+    });
 
+    // Get tenant subdomain for redirection (like Google OAuth)
+    const userTenant = result.user.tenantId
+      ? await prisma.tenant.findUnique({
+          where: { id: result.user.tenantId },
+          select: { subdomain: true },
+        })
+      : null;
+
+    // Handle redirect based on domain and user role (like Google OAuth)
+    const redirectParam = body.redirect;
+    let redirectUrl;
+
+    if (redirectParam) {
+      // Use the redirect parameter if provided
+      redirectUrl = redirectParam;
+    } else {
+      // New users need to verify email first, then go to subdomain redirect
+      redirectUrl = `/auth/verify-email?email=${encodeURIComponent(result.user.email)}&subdomain=${userTenant?.subdomain}&name=${encodeURIComponent(result.user.name)}&role=${result.user.role}`;
+    }
+
+    // Return tokens in JSON response for localStorage authentication
     return NextResponse.json({
       success: true,
-      user: userData,
-      accessToken: token,
+      user: result.user,
+      accessToken: result.accessToken,
+      refreshToken: result.refreshToken,
+      setupCompleted: false, // New users need to complete setup
+      redirectTo: redirectUrl,
+      tenantSubdomain: userTenant?.subdomain,
       message: 'Registration successful',
     });
-  } catch (error) {
-    console.error('Registration error:', error);
+  } catch (error: any) {
+    console.error('Register API error:', error);
     return NextResponse.json(
       { success: false, error: 'Registration failed' },
       { status: 500 }
     );
-  } finally {
-    await prisma.$disconnect();
   }
 }

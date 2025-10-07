@@ -30,18 +30,33 @@ export function useGoogleAuth() {
       setError(null);
 
       // Check if Google API is available
-      if (typeof window === 'undefined' || !window.google) {
+      if (typeof window === 'undefined' || !(window as any).google) {
         throw new Error('Google API not loaded');
       }
 
       // Initialize Google OAuth
-      const client = window.google.accounts.oauth2.initCodeClient({
+      const client = (window as any).google.accounts.oauth2.initCodeClient({
         client_id: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '',
         scope: 'email profile',
         ux_mode: 'popup',
+        redirect_uri: 'http://localhost:3000/api/auth/google/callback', // Explicitly set redirect URI
         callback: async (response: any) => {
           try {
             // Send the authorization code to our backend
+            // Always use main domain redirect URI for Google OAuth
+            const mainDomainRedirectUri =
+              'http://localhost:3000/api/auth/google/callback';
+
+            // Get redirect parameter from URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const redirectParam = urlParams.get('redirect');
+
+            console.log('Google OAuth - Frontend request:', {
+              currentOrigin: window.location.origin,
+              redirectUri: mainDomainRedirectUri,
+              redirectParam,
+            });
+
             const backendResponse = await fetch('/api/auth/google', {
               method: 'POST',
               headers: {
@@ -49,22 +64,39 @@ export function useGoogleAuth() {
               },
               body: JSON.stringify({
                 code: response.code,
+                redirectUri: mainDomainRedirectUri, // Always use main domain
+                redirect: redirectParam, // Pass redirect parameter
               }),
             });
 
             const data = await backendResponse.json();
 
             if (data.success) {
-              // Store token in localStorage
+              // Store tokens in localStorage for cross-domain sharing
               if (typeof window !== 'undefined') {
-                localStorage.setItem('auth_token', data.accessToken);
+                localStorage.setItem('access_token', data.accessToken);
+                localStorage.setItem('refresh_token', data.refreshToken);
+                localStorage.setItem('user_data', JSON.stringify(data.user));
+                localStorage.setItem('auth_timestamp', Date.now().toString());
+                localStorage.setItem('auth_method', 'google');
               }
 
               // Set user state
               setUser(data.user);
 
-              // Redirect to dashboard
-              router.push('/dashboard');
+              // Use redirect URL from backend (includes subdomain)
+              if (data.redirectTo) {
+                if (data.redirectTo.startsWith('http')) {
+                  // Full URL with subdomain - use window.location
+                  window.location.href = data.redirectTo;
+                } else {
+                  // Relative path - use router
+                  router.push(data.redirectTo);
+                }
+              } else {
+                // Fallback to dashboard
+                router.push('/dashboard');
+              }
 
               return {
                 success: true,
@@ -123,17 +155,14 @@ export function useGoogleAuth() {
   };
 }
 
-// Extend Window interface for Google API
-declare global {
-  interface Window {
-    google: {
-      accounts: {
-        oauth2: {
-          initCodeClient: (config: any) => {
-            requestCode: () => void;
-          };
-        };
-      };
-    };
-  }
+// Google API types
+interface GoogleOAuthClient {
+  requestCode: () => void;
+}
+
+interface GoogleOAuthConfig {
+  client_id: string;
+  scope: string;
+  ux_mode: string;
+  callback: (response: any) => void;
 }

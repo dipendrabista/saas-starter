@@ -2,12 +2,12 @@
  * Admin Dashboard Page
  *
  * Main admin dashboard with user management, role management, and system overview.
- * Copy this file to your new project for admin functionality.
+ * Fully database-driven with real-time data.
  */
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Card,
   CardContent,
@@ -30,6 +30,7 @@ import {
   UserPlus,
   AlertTriangle,
   CheckCircle,
+  Loader2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -39,304 +40,284 @@ import {
   ProjectConfiguration,
   withAuth,
 } from '@/components/auth';
+import { useAuth, makeAuthenticatedRequest } from '@/hooks/useAuth';
 
 function AdminDashboardContent() {
   const [activeTab, setActiveTab] = useState('overview');
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
 
-  // Mock data - replace with real data from your API
-  const stats = {
-    totalUsers: 1247,
-    activeUsers: 1089,
-    totalRoles: 12,
-    totalPermissions: 45,
-    totalProjects: 8,
+  // Real data from database
+  const [stats, setStats] = useState({
+    totalUsers: 0,
+    activeUsers: 0,
+    totalRoles: 0,
+    totalPermissions: 0,
+    totalProjects: 0,
     systemHealth: 'healthy',
-  };
+  });
 
-  const recentActivity = [
-    {
-      id: 1,
-      action: 'User created',
-      user: 'john@example.com',
-      time: '2 minutes ago',
-      type: 'success',
-    },
-    {
-      id: 2,
-      action: 'Role updated',
-      user: 'admin@example.com',
-      time: '5 minutes ago',
-      type: 'info',
-    },
-    {
-      id: 3,
-      action: 'Permission granted',
-      user: 'manager@example.com',
-      time: '10 minutes ago',
-      type: 'success',
-    },
-    {
-      id: 4,
-      action: 'Failed login attempt',
-      user: 'unknown@example.com',
-      time: '15 minutes ago',
-      type: 'warning',
-    },
-  ];
+  const [recentActivity, setRecentActivity] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const tabs = [
-    { id: 'overview', label: 'Overview', icon: BarChart3 },
-    { id: 'users', label: 'Users', icon: Users },
-    { id: 'roles', label: 'Roles', icon: Shield },
-    { id: 'permissions', label: 'Permissions', icon: Key },
-    { id: 'projects', label: 'Projects', icon: Database },
-    { id: 'settings', label: 'Settings', icon: Settings },
-  ];
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      fetchAdminStats();
+    }
+  }, [isAuthenticated, user]);
 
-  const renderTabContent = () => {
-    switch (activeTab) {
-      case 'overview':
-        return (
-          <div className="space-y-6">
-            {/* Stats Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <Card>
-                <CardContent className="pt-6">
-                  <div className="flex items-center space-x-4">
-                    <div className="p-2 bg-primary/10 rounded-lg">
-                      <Users className="h-6 w-6 text-primary" />
-                    </div>
-                    <div>
-                      <P className="text-sm text-muted-foreground">
-                        Total Users
-                      </P>
-                      <H3 className="text-2xl font-bold">
-                        {stats.totalUsers.toLocaleString()}
-                      </H3>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="pt-6">
-                  <div className="flex items-center space-x-4">
-                    <div className="p-2 bg-green-500/10 rounded-lg">
-                      <Activity className="h-6 w-6 text-green-500" />
-                    </div>
-                    <div>
-                      <P className="text-sm text-muted-foreground">
-                        Active Users
-                      </P>
-                      <H3 className="text-2xl font-bold">
-                        {stats.activeUsers.toLocaleString()}
-                      </H3>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="pt-6">
-                  <div className="flex items-center space-x-4">
-                    <div className="p-2 bg-secondary/10 rounded-lg">
-                      <Shield className="h-6 w-6 text-secondary" />
-                    </div>
-                    <div>
-                      <P className="text-sm text-muted-foreground">Roles</P>
-                      <H3 className="text-2xl font-bold">{stats.totalRoles}</H3>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="pt-6">
-                  <div className="flex items-center space-x-4">
-                    <div className="p-2 bg-orange-500/10 rounded-lg">
-                      <Key className="h-6 w-6 text-orange-500" />
-                    </div>
-                    <div>
-                      <P className="text-sm text-muted-foreground">
-                        Permissions
-                      </P>
-                      <H3 className="text-2xl font-bold">
-                        {stats.totalPermissions}
-                      </H3>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* System Health */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <Activity className="h-5 w-5 mr-2" />
-                  System Health
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <CheckCircle className="h-5 w-5 text-green-500" />
-                    <span className="font-medium">All systems operational</span>
-                  </div>
-                  <Badge variant="default" className="bg-green-500 text-white">
-                    Healthy
-                  </Badge>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Recent Activity */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Recent Activity</CardTitle>
-                <CardDescription>
-                  Latest system activities and user actions
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {recentActivity.map((activity) => (
-                    <div
-                      key={activity.id}
-                      className="flex items-center justify-between p-3 border rounded-lg"
-                    >
-                      <div className="flex items-center space-x-3">
-                        <div
-                          className={cn(
-                            'p-1 rounded-full',
-                            activity.type === 'success' &&
-                              'bg-green-500/10 text-green-500',
-                            activity.type === 'warning' &&
-                              'bg-yellow-500/10 text-yellow-500',
-                            activity.type === 'info' &&
-                              'bg-primary/10 text-primary'
-                          )}
-                        >
-                          {activity.type === 'success' && (
-                            <CheckCircle className="h-3 w-3" />
-                          )}
-                          {activity.type === 'warning' && (
-                            <AlertTriangle className="h-3 w-3" />
-                          )}
-                          {activity.type === 'info' && (
-                            <Activity className="h-3 w-3" />
-                          )}
-                        </div>
-                        <div>
-                          <P className="font-medium">{activity.action}</P>
-                          <P className="text-sm text-muted-foreground">
-                            {activity.user}
-                          </P>
-                        </div>
-                      </div>
-                      <P className="text-sm text-muted-foreground">
-                        {activity.time}
-                      </P>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        );
-
-      case 'users':
-        return <UserManagement />;
-
-      case 'roles':
-        return <RoleManagement />;
-
-      case 'permissions':
-        return <PermissionManagement />;
-
-      case 'projects':
-        return <ProjectConfiguration />;
-
-      case 'settings':
-        return (
-          <Card>
-            <CardHeader>
-              <CardTitle>System Settings</CardTitle>
-              <CardDescription>
-                Configure system-wide settings and preferences
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <P>Settings panel coming soon...</P>
-            </CardContent>
-          </Card>
-        );
-
-      default:
-        return null;
+  const fetchAdminStats = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      const response = await makeAuthenticatedRequest('/api/admin/stats');
+      
+      if (response.ok) {
+        const data = await response.json();
+        setStats(data.data);
+        setRecentActivity(data.recentActivity || []);
+      } else {
+        throw new Error('Failed to fetch admin statistics');
+      }
+    } catch (error: any) {
+      console.error('Error fetching admin stats:', error);
+      setError(error.message);
+    } finally {
+      setLoading(false);
     }
   };
+
+  const getHealthBadgeVariant = (health: string) => {
+    switch (health) {
+      case 'healthy':
+        return 'default';
+      case 'warning':
+        return 'secondary';
+      case 'critical':
+        return 'destructive';
+      default:
+        return 'secondary';
+    }
+  };
+
+  const getActivityIcon = (type: string) => {
+    switch (type) {
+      case 'success':
+        return <CheckCircle className="h-4 w-4 text-green-600" />;
+      case 'warning':
+        return <AlertTriangle className="h-4 w-4 text-yellow-600" />;
+      case 'error':
+        return <AlertTriangle className="h-4 w-4 text-red-600" />;
+      default:
+        return <Activity className="h-4 w-4 text-blue-600" />;
+    }
+  };
+
+  if (authLoading || loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
+          <P>Loading admin dashboard...</P>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="text-center py-12">
+        <H1 className="text-2xl font-bold text-destructive mb-4">
+          Authentication Required
+        </H1>
+        <P className="text-muted-foreground">
+          Please log in to access the admin dashboard.
+        </P>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-12">
+        <H1 className="text-2xl font-bold text-destructive mb-4">
+          Error Loading Dashboard
+        </H1>
+        <P className="text-muted-foreground mb-4">{error}</P>
+        <Button onClick={fetchAdminStats}>Try Again</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <H1>Admin Dashboard</H1>
+          <H1 className="text-3xl font-bold">Admin Dashboard</H1>
           <P className="text-muted-foreground">
-            Manage users, roles, permissions, and system settings
+            Manage users, roles, permissions, and system configuration
           </P>
         </div>
-        <Button>
-          <UserPlus className="h-4 w-4 mr-2" />
-          Add User
-        </Button>
+        <div className="flex items-center space-x-2">
+          <Badge variant="outline" className="flex items-center space-x-1">
+            <Database className="h-3 w-3" />
+            <span>Database Driven</span>
+          </Badge>
+          <Badge variant={getHealthBadgeVariant(stats.systemHealth)}>
+            {stats.systemHealth}
+          </Badge>
+        </div>
       </div>
 
-      {/* Tabs */}
-      <div className="border-b">
-        <nav className="flex space-x-8">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={cn(
-                  'flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm transition-colors',
-                  activeTab === tab.id
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
-                )}
-              >
-                <Icon className="h-4 w-4" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </nav>
+      {/* Navigation Tabs */}
+      <div className="flex space-x-1 bg-muted p-1 rounded-lg">
+        {[
+          { id: 'overview', label: 'Overview', icon: BarChart3 },
+          { id: 'users', label: 'Users', icon: Users },
+          { id: 'roles', label: 'Roles', icon: Shield },
+          { id: 'permissions', label: 'Permissions', icon: Key },
+          { id: 'projects', label: 'Projects', icon: Settings },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                'flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-colors',
+                activeTab === tab.id
+                  ? 'bg-background text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              <Icon className="h-4 w-4" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Tab Content */}
-      <div className="pt-6">{renderTabContent()}</div>
+      {/* Overview Tab */}
+      {activeTab === 'overview' && (
+        <div className="space-y-6">
+          {/* Stats Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Users</CardTitle>
+                <Users className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats.totalUsers}</div>
+                <P className="text-xs text-muted-foreground">
+                  {stats.activeUsers} active users
+                </P>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Roles</CardTitle>
+                <Shield className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats.totalRoles}</div>
+                <P className="text-xs text-muted-foreground">
+                  System roles defined
+                </P>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Permissions</CardTitle>
+                <Key className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats.totalPermissions}</div>
+                <P className="text-xs text-muted-foreground">
+                  Available permissions
+                </P>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Projects</CardTitle>
+                <Settings className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats.totalProjects}</div>
+                <P className="text-xs text-muted-foreground">
+                  Active projects
+                </P>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Recent Activity */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <Activity className="h-5 w-5" />
+                <span>Recent Activity</span>
+              </CardTitle>
+              <CardDescription>
+                Latest system activities and user actions
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {recentActivity.length > 0 ? (
+                <div className="space-y-4">
+                  {recentActivity.map((activity: any) => (
+                    <div
+                      key={activity.id}
+                      className="flex items-center space-x-4 p-3 rounded-lg border"
+                    >
+                      {getActivityIcon(activity.type)}
+                      <div className="flex-1 min-w-0">
+                        <P className="text-sm font-medium">{activity.action}</P>
+                        <P className="text-xs text-muted-foreground">
+                          {activity.user} • {activity.time}
+                        </P>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <Activity className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <P className="text-muted-foreground">No recent activity</P>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Other Tabs */}
+      {activeTab === 'users' && <UserManagement />}
+      {activeTab === 'roles' && <RoleManagement />}
+      {activeTab === 'permissions' && <PermissionManagement />}
+      {activeTab === 'projects' && <ProjectConfiguration />}
     </div>
   );
 }
 
 // Export the component wrapped with authentication
 export default withAuth(AdminDashboardContent, {
-  requiredRoles: ['admin'],
+  requiredRole: 'ADMIN',
   fallback: (
-    <div className="min-h-screen flex items-center justify-center">
-      <Card className="w-full max-w-md">
-        <CardContent className="pt-6">
-          <div className="text-center">
-            <Shield className="h-12 w-12 text-destructive mx-auto mb-4" />
-            <H3>Access Denied</H3>
-            <P>You need admin privileges to access this page.</P>
-          </div>
-        </CardContent>
-      </Card>
+    <div className="flex items-center justify-center min-h-[400px]">
+      <div className="text-center">
+        <Shield className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+        <H1 className="text-xl font-semibold mb-2">Access Denied</H1>
+        <P className="text-muted-foreground">
+          You need admin privileges to access this page.
+        </P>
+      </div>
     </div>
   ),
 });

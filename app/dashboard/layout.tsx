@@ -15,11 +15,86 @@ export default function DashboardLayout({
   const { user, isLoading } = useAuth();
   const router = useRouter();
 
+  console.log('Dashboard Layout - User:', user ? user.email : 'No user');
+  console.log('Dashboard Layout - Loading:', isLoading);
+  console.log(
+    'Dashboard Layout - Hostname:',
+    typeof window !== 'undefined' ? window.location.hostname : 'Server'
+  );
+  console.log(
+    'Dashboard Layout - Window available:',
+    typeof window !== 'undefined'
+  );
+
   useEffect(() => {
     if (isLoading) return; // Still loading
 
     if (!user) {
-      router.push('/auth/login');
+      // Check if we're on a subdomain
+      const hostname = window.location.hostname;
+      const isSubdomain =
+        hostname.includes('.localhost') && hostname !== 'localhost';
+
+      if (isSubdomain) {
+        // Check localStorage for authentication data
+        const userData = localStorage.getItem('user_data');
+        const accessToken = localStorage.getItem('access_token');
+        const authTimestamp = localStorage.getItem('auth_timestamp');
+        const authMethod = localStorage.getItem('auth_method');
+
+        console.log('Dashboard Layout - localStorage check on subdomain:', {
+          hasUserData: !!userData,
+          hasAccessToken: !!accessToken,
+          hasAuthTimestamp: !!authTimestamp,
+          hasAuthMethod: !!authMethod,
+          authMethod: authMethod,
+          hostname: window.location.hostname,
+        });
+
+        if (userData && authTimestamp) {
+          // Check if token is not too old (15 minutes)
+          const tokenAge = Date.now() - parseInt(authTimestamp);
+          console.log(
+            'Dashboard Layout - Token age:',
+            tokenAge,
+            'ms (15 min =',
+            15 * 60 * 1000,
+            'ms)'
+          );
+
+          if (tokenAge < 15 * 60 * 1000) {
+            console.log(
+              'Dashboard Layout - Found valid localStorage auth data on subdomain'
+            );
+            // Don't redirect, let the auth hook handle it
+            return;
+          } else {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('refresh_token');
+            localStorage.removeItem('user_data');
+            localStorage.removeItem('auth_timestamp');
+            localStorage.removeItem('auth_method');
+          }
+        } else {
+          console.log(
+            'Dashboard Layout - No valid localStorage data found on subdomain'
+          );
+        }
+
+        const mainDomain =
+          process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+
+        // Show a loading message before redirect
+        const redirectUrl = `${mainDomain}/auth/login?redirect=${encodeURIComponent(window.location.href)}`;
+
+        // Add a small delay to show the loading state
+        setTimeout(() => {
+          window.location.href = redirectUrl;
+        }, 1000);
+      } else {
+        // Redirect to main domain login page
+        router.push('/auth/login');
+      }
       return;
     }
   }, [user, isLoading, router]);
@@ -27,7 +102,10 @@ export default function DashboardLayout({
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <div className="h-32 w-32 animate-spin rounded-full border-b-2 border-primary"></div>
+        <div className="text-center">
+          <div className="h-32 w-32 animate-spin rounded-full border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading dashboard...</p>
+        </div>
       </div>
     );
   }

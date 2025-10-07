@@ -69,7 +69,6 @@ export {
   ProjectConfiguration,
   AuthProvider,
   withAuth,
-  useAuthContext,
   useProtectedRoute,
 } from '@/components/auth';
 

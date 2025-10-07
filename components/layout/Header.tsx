@@ -2,10 +2,12 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/common/Button';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { ColorPicker } from '@/components/common/ColorPicker';
+import { OrganizationSwitcher } from '@/components/layout/OrganizationSwitcher';
 import { useTheme } from '@/hooks/useTheme';
 import { Menu, X, User, LogOut } from 'lucide-react';
 import {
@@ -19,6 +21,17 @@ export function Header() {
   const { user, logout } = useAuth();
   const { colorScheme, setColorScheme } = useTheme();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
+  const pathname = usePathname();
+
+  // Check if we're on a dashboard page (hide marketing links)
+  const isDashboardPage =
+    pathname?.startsWith('/dashboard') ||
+    pathname?.startsWith('/organizations') ||
+    pathname?.startsWith('/organization/') ||
+    pathname?.startsWith('/tenant/') ||
+    pathname?.startsWith('/admin') ||
+    pathname?.startsWith('/profile') ||
+    pathname?.startsWith('/settings');
 
   const handleSignOut = async () => {
     await logout();
@@ -48,50 +61,39 @@ export function Header() {
           role="navigation"
           aria-label="Main navigation"
         >
-          <Link
-            href="/features"
-            className="text-sm font-medium text-muted-foreground transition-all duration-200 hover:text-foreground hover:scale-105 relative group"
-          >
-            Features
-            <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all duration-200 group-hover:w-full" />
-          </Link>
-          <Link
-            href="/pricing"
-            className="text-sm font-medium text-muted-foreground transition-all duration-200 hover:text-foreground hover:scale-105 relative group"
-          >
-            Pricing
-            <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all duration-200 group-hover:w-full" />
-          </Link>
-          <Link
-            href="/docs"
-            className="text-sm font-medium text-muted-foreground transition-all duration-200 hover:text-foreground hover:scale-105 relative group"
-          >
-            Docs
-            <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all duration-200 group-hover:w-full" />
-          </Link>
-          <Link
-            href="/subscription"
-            className="text-sm font-medium text-muted-foreground transition-all duration-200 hover:text-foreground hover:scale-105 relative group"
-          >
-            Subscription
-            <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all duration-200 group-hover:w-full" />
-          </Link>
-
-          <Link
-            href="/organizations"
-            className="text-sm font-medium text-muted-foreground transition-all duration-200 hover:text-foreground hover:scale-105 relative group"
-          >
-            Organizations
-            <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all duration-200 group-hover:w-full" />
-          </Link>
-
-          <Link
-            href="/admin"
-            className="text-sm font-medium text-muted-foreground transition-all duration-200 hover:text-foreground hover:scale-105 relative group"
-          >
-            Admin
-            <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all duration-200 group-hover:w-full" />
-          </Link>
+          {/* Marketing links - only show on home page */}
+          {!isDashboardPage && (
+            <>
+              <Link
+                href="/features"
+                className="text-sm font-medium text-muted-foreground transition-all duration-200 hover:text-foreground hover:scale-105 relative group"
+              >
+                Features
+                <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all duration-200 group-hover:w-full" />
+              </Link>
+              <Link
+                href="/pricing"
+                className="text-sm font-medium text-muted-foreground transition-all duration-200 hover:text-foreground hover:scale-105 relative group"
+              >
+                Pricing
+                <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all duration-200 group-hover:w-full" />
+              </Link>
+              <Link
+                href="/docs"
+                className="text-sm font-medium text-muted-foreground transition-all duration-200 hover:text-foreground hover:scale-105 relative group"
+              >
+                Docs
+                <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all duration-200 group-hover:w-full" />
+              </Link>
+              <Link
+                href="/subscription"
+                className="text-sm font-medium text-muted-foreground transition-all duration-200 hover:text-foreground hover:scale-105 relative group"
+              >
+                Subscription
+                <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all duration-200 group-hover:w-full" />
+              </Link>
+            </>
+          )}
         </nav>
 
         {/* Desktop Actions */}
@@ -101,6 +103,8 @@ export function Header() {
             onColorChange={setColorScheme}
           />
           <ThemeToggle />
+
+          {user && isDashboardPage && <OrganizationSwitcher />}
 
           {user ? (
             <DropdownMenu>
@@ -211,55 +215,68 @@ export function Header() {
               role="navigation"
               aria-label="Mobile navigation"
             >
-              <Link
-                href="/features"
-                className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                Features
-              </Link>
-              <Link
-                href="/pricing"
-                className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                Pricing
-              </Link>
-              <Link
-                href="/docs"
-                className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                Docs
-              </Link>
-              <Link
-                href="/subscription"
-                className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                Subscription
-              </Link>
-              <Link
-                href="/color-customization"
-                className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                Colors
-              </Link>
-              <Link
-                href="/organizations"
-                className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                Organizations
-              </Link>
-              <Link
-                href="/admin"
-                className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                Admin
-              </Link>
+              {/* Marketing links - only show on home page */}
+              {!isDashboardPage && (
+                <>
+                  <Link
+                    href="/features"
+                    className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    Features
+                  </Link>
+                  <Link
+                    href="/pricing"
+                    className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    Pricing
+                  </Link>
+                  <Link
+                    href="/docs"
+                    className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    Docs
+                  </Link>
+                  <Link
+                    href="/subscription"
+                    className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    Subscription
+                  </Link>
+                  <Link
+                    href="/color-customization"
+                    className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    Colors
+                  </Link>
+                </>
+              )}
+
+              {/* Dashboard links - only show on dashboard pages */}
+              {isDashboardPage && (
+                <>
+                  <Link
+                    href="/organizations"
+                    className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    Organizations
+                  </Link>
+                  {(user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN') && (
+                    <Link
+                      href="/admin"
+                      className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      Admin
+                    </Link>
+                  )}
+                </>
+              )}
             </nav>
 
             <div className="flex items-center justify-between border-t pt-4">

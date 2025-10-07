@@ -308,8 +308,11 @@ model Organization {
   slug        String   @unique
   logo        String?
   website     String?
+  domain      String?  @unique // Custom domain (e.g., client1.govstream.ai)
+  subdomain   String?  @unique // Subdomain (e.g., client1)
   settings    String? // JSON string for organization settings
   isActive    Boolean  @default(true)
+  isDefault   Boolean  @default(false) // Default organization for user
   projectId   String
   tenantId    String?  // Tenant isolation
   createdAt   DateTime @default(now())

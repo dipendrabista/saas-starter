@@ -1,48 +1,62 @@
 /**
  * Logout API Route
  *
- * Handles user logout and token cleanup.
- * Copy this file to your new project for authentication API.
+ * Handles user logout and token invalidation
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { withAuth } from '@/lib/auth/middleware';
+import { authService } from '@/lib/auth/auth.service';
 
-export async function POST(request: NextRequest) {
-  try {
-    // Clear authentication cookies
-    const response = NextResponse.json({
-      success: true,
-      message: 'Logout successful'
-    });
+// POST /api/auth/logout - User logout
+export const POST = withAuth(
+  async (request, authContext) => {
+    try {
+      // Get refresh token from cookies
+      const refreshToken = request.cookies.get('refresh_token')?.value;
 
-    // Clear access token cookie
-    response.cookies.set('auth-token', '', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 0,
-      path: '/'
-    });
+      if (refreshToken) {
+        await authService.logout(refreshToken);
+      }
 
-    // Clear refresh token cookie
-    response.cookies.set('refresh-token', '', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 0,
-      path: '/'
-    });
+      // Clear cookies
+      const response = NextResponse.json({
+        success: true,
+        message: 'Logout successful',
+      });
 
-    return response;
+      // Set domain for cookie clearing to match cookie setting
+      const cookieDomain =
+        process.env.NODE_ENV === 'production'
+          ? `.${process.env.APP_DOMAIN || 'yourapp.com'}`
+          : '.localhost';
 
-  } catch (error) {
-    console.error('Logout error:', error);
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Internal server error' 
-      },
-      { status: 500 }
-    );
-  }
-}
+      response.cookies.set('access_token', '', {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 0,
+        path: '/',
+        domain: cookieDomain,
+      });
+
+      response.cookies.set('refresh_token', '', {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 0,
+        path: '/',
+        domain: cookieDomain,
+      });
+
+      return response;
+    } catch (error: any) {
+      console.error('Logout error:', error);
+      return NextResponse.json(
+        { success: false, error: 'Logout failed' },
+        { status: 500 }
+      );
+    }
+  },
+  { requiredRole: 'USER' }
+);

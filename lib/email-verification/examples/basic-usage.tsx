@@ -17,6 +17,7 @@ import {
   EmailVerificationModal,
   EmailVerificationGuard,
 } from '../index';
+import { EmailVerificationStatus } from '@/components/EmailVerificationProvider';
 
 // Example 1: Basic Hook Usage
 export function BasicHookExample() {

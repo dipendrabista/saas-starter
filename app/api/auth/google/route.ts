@@ -8,20 +8,44 @@ import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { audit, createAuditContextFromHeaders } from '@/lib/audit/service';
 import { AUDIT_EVENTS } from '@/lib/audit/types';
+import { jwtService } from '@/lib/auth/jwt.service';
 
 const prisma = new PrismaClient();
 
 // Google OAuth verification function
-async function verifyGoogleCode(code: string): Promise<{
+async function verifyGoogleCode(
+  code: string,
+  clientRedirectUri?: string
+): Promise<{
   email: string;
   name: string;
   picture?: string;
 }> {
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  // Get the current origin from the request
+  // Use client-provided redirect URI (includes subdomain) or fallback to environment
   const origin = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-  const redirectUri = process.env.NEXT_PUBLIC_GOOGLE_REDIRECT_URI || origin;
+
+  // For subdomain requests, use the main domain redirect URI
+  // Google Console should have the main domain configured
+  let redirectUri;
+  if (clientRedirectUri && clientRedirectUri.includes('.localhost:3000')) {
+    // Extract subdomain and use main domain redirect URI
+    redirectUri =
+      process.env.NEXT_PUBLIC_GOOGLE_REDIRECT_URI ||
+      'http://localhost:3000/api/auth/google/callback';
+  } else {
+    redirectUri =
+      clientRedirectUri ||
+      process.env.NEXT_PUBLIC_GOOGLE_REDIRECT_URI ||
+      origin;
+  }
+
+  console.log('Google OAuth - Redirect URI selection:', {
+    clientRedirectUri,
+    finalRedirectUri: redirectUri,
+    origin,
+  });
 
   if (!clientId || !clientSecret) {
     // Fallback to demo mode if credentials not configured
@@ -46,6 +70,8 @@ async function verifyGoogleCode(code: string): Promise<{
       grant_type: 'authorization_code',
       redirect_uri: redirectUri,
     }),
+    // Add timeout configuration
+    signal: AbortSignal.timeout(10000), // 10 second timeout
   });
 
   if (!tokenResponse.ok) {
@@ -57,7 +83,11 @@ async function verifyGoogleCode(code: string): Promise<{
 
   // Get user info from Google
   const userInfoResponse = await fetch(
-    `https://www.googleapis.com/oauth2/v2/userinfo?access_token=${access_token}`
+    `https://www.googleapis.com/oauth2/v2/userinfo?access_token=${access_token}`,
+    {
+      // Add timeout configuration
+      signal: AbortSignal.timeout(10000), // 10 second timeout
+    }
   );
 
   if (!userInfoResponse.ok) {
@@ -80,7 +110,7 @@ export async function POST(request: NextRequest) {
     const auditContext = createAuditContextFromHeaders(request);
 
     const body = await request.json();
-    const { code } = body;
+    const { code, redirectUri: clientRedirectUri } = body;
 
     if (!code) {
       return NextResponse.json(
@@ -100,7 +130,7 @@ export async function POST(request: NextRequest) {
           picture: 'https://via.placeholder.com/150',
         };
       } else {
-        googleUserInfo = await verifyGoogleCode(code);
+        googleUserInfo = await verifyGoogleCode(code, clientRedirectUri);
       }
     } catch (error) {
       console.error('Google OAuth verification failed:', error);
@@ -113,15 +143,10 @@ export async function POST(request: NextRequest) {
     const { email, name, picture } = googleUserInfo;
 
     // Check if user already exists
-    let user = await prisma.user.findUnique({
+    const user = await prisma.user.findUnique({
       where: { email },
       include: {
         tenant: true,
-        userRoles: {
-          include: {
-            role: true,
-          },
-        },
       },
     });
 
@@ -148,85 +173,277 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      // Update last login time
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { lastLoginAt: new Date() },
-      });
+      // Update last login time and ensure they have a tenant
+      let updatedUser = user;
+      if (!user.tenantId) {
+        // Create a tenant with custom domain for existing user without tenant
+        const emailPrefix = email ? email.split('@')[0] : 'user';
+        const tenantSlug = (emailPrefix || 'user')
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, '-');
 
-      // Log successful login
-      await audit.logAuth(auditContext, AUDIT_EVENTS.AUTH.LOGIN, true, {
-        userId: user.id,
-        userRole: user.role,
-        provider: 'google',
-      });
+        // Generate custom domain based on user's email domain
+        const emailDomain = email ? email.split('@')[1] : 'example.com';
+        const customDomain = `${tenantSlug}.${emailDomain}`;
 
-      // Generate simple token (for testing)
-      const tokenPayload = {
-        userId: user.id,
-        email: user.email,
-        role: user.role,
-        tenantId: user.tenantId,
-        iat: Math.floor(Date.now() / 1000),
-        exp: Math.floor(Date.now() / 1000) + 24 * 60 * 60, // 24 hours
-      };
-
-      const accessToken = Buffer.from(JSON.stringify(tokenPayload)).toString(
-        'base64'
-      );
-
-      return NextResponse.json({
-        success: true,
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-          isActive: user.isActive,
-          emailVerified: user.emailVerified,
-          createdAt: user.createdAt,
-          updatedAt: user.updatedAt,
-          projectId: user.projectId,
-          organizationId: user.organizationId,
-          tenantId: user.tenantId,
-          tenant: user.tenant,
-        },
-        accessToken,
-        message: 'Login successful',
-      });
-    } else {
-      // User doesn't exist, create new user
-      // First, find or create a default tenant
-      let tenant = await prisma.tenant.findFirst({
-        where: { isActive: true },
-      });
-
-      if (!tenant) {
-        // Create default tenant if none exists
-        tenant = await prisma.tenant.create({
+        const tenant = await prisma.tenant.create({
           data: {
-            name: 'Default Organization',
-            slug: 'default',
+            name: `${user.name || 'User'}'s Tenant`,
+            slug: tenantSlug,
+            subdomain: tenantSlug, // Set subdomain for tenant redirection
+            domain: customDomain, // Custom domain like client.govstream.ai
             isActive: true,
-            settings: {
-              allowRegistration: true,
-              requireEmailVerification: false,
-            },
+            subscription: 'FREE',
+            trialEndsAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000), // 14 days trial
+          },
+        });
+
+        // Set role to ADMIN for all Google OAuth users (they will be tenant admins)
+        const userRole = 'ADMIN';
+
+        // Update user with tenant and assign role based on domain
+        updatedUser = await prisma.user.update({
+          where: { id: user.id },
+          data: {
+            lastLoginAt: new Date(),
+            tenantId: tenant.id,
+            role: userRole, // SUPER_ADMIN for main domain, ADMIN for tenant subdomains
+          },
+          include: {
+            tenant: true,
+          },
+        });
+      } else {
+        // Don't change existing user roles automatically
+        // Only update last login time
+        const shouldUpdateRole = false;
+        const userRole = user.role;
+
+        // Update last login time
+        updatedUser = await prisma.user.update({
+          where: { id: user.id },
+          data: {
+            lastLoginAt: new Date(),
+          },
+          include: {
+            tenant: true,
           },
         });
       }
 
-      // Create new user
+      // Log successful login
+      await audit.logAuth(auditContext, AUDIT_EVENTS.AUTH.LOGIN, true, {
+        userId: updatedUser.id,
+        userRole: updatedUser.role,
+        provider: 'google',
+      });
+
+      // Generate JWT tokens using our JWT service
+      const accessToken = jwtService.generateAccessToken({
+        userId: updatedUser.id,
+        email: updatedUser.email,
+        role: updatedUser.role,
+        tenantId: updatedUser.tenantId || undefined,
+      });
+
+      const refreshToken = jwtService.generateRefreshToken({
+        userId: updatedUser.id,
+        email: updatedUser.email,
+        role: updatedUser.role,
+        tenantId: updatedUser.tenantId || undefined,
+      });
+
+      // Check if user has any organizations in their tenant
+      const hasOrganizations = await prisma.organization.count({
+        where: { tenantId: updatedUser.tenantId },
+      });
+
+      const setupCompleted = hasOrganizations > 0;
+
+      // Get tenant subdomain for redirection
+      const userTenant = updatedUser.tenantId
+        ? await prisma.tenant.findUnique({
+            where: { id: updatedUser.tenantId },
+            select: { subdomain: true },
+          })
+        : null;
+
+      // Determine domain for existing users
+      const host = request.headers.get('host') || '';
+      const isMainDomain =
+        host === 'localhost:3000' || host === '127.0.0.1:3000';
+
+      // Extract subdomain from host
+      const subdomain = host.includes('.localhost:3000')
+        ? host.split('.localhost:3000')[0]
+        : null;
+
+      console.log('Google OAuth - Domain detection:', {
+        host,
+        isMainDomain,
+        subdomain,
+        userRole: updatedUser.role,
+        tenantSubdomain: userTenant?.subdomain,
+      });
+
+      // Handle redirect based on domain and user role
+      const redirectParam = body.redirect;
+      let redirectUrl;
+
+      if (redirectParam) {
+        // Use the redirect parameter if provided
+        redirectUrl = redirectParam;
+      } else if (updatedUser.role === 'SUPER_ADMIN') {
+        // Super Admin always goes to super admin dashboard
+        redirectUrl = '/super-admin';
+      } else if (isMainDomain && updatedUser.role === 'ADMIN') {
+        // Admin logging in on main domain - redirect to tenant subdomain with auth tokens
+        const tenantSubdomain = userTenant?.subdomain;
+        console.log('Google OAuth - Admin on main domain:', {
+          tenantSubdomain,
+          hasTenant: !!tenantSubdomain,
+        });
+
+        if (tenantSubdomain) {
+          // Redirect to tenant subdomain with auth tokens in URL
+          const authParams = new URLSearchParams({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+            user_data: JSON.stringify({
+              id: updatedUser.id,
+              email: updatedUser.email,
+              name: updatedUser.name,
+              role: updatedUser.role,
+              tenantId: updatedUser.tenantId,
+            }),
+            auth_timestamp: Date.now().toString(),
+            auth_method: 'google',
+          });
+          redirectUrl = `http://${tenantSubdomain}.localhost:3000/auth/callback?${authParams.toString()}`;
+          console.log(
+            'Google OAuth - Redirecting to tenant subdomain:',
+            redirectUrl
+          );
+        } else {
+          // No tenant found, go to setup
+          redirectUrl = '/setup/organization';
+          console.log('Google OAuth - No tenant found, redirecting to setup');
+        }
+      } else if (subdomain && updatedUser.role === 'ADMIN') {
+        // Admin logging in on subdomain - check if they belong to this tenant
+        const tenantSubdomain = userTenant?.subdomain;
+        console.log('Google OAuth - Admin on subdomain:', {
+          currentSubdomain: subdomain,
+          userTenantSubdomain: tenantSubdomain,
+          isCorrectTenant: subdomain === tenantSubdomain,
+        });
+
+        if (subdomain === tenantSubdomain) {
+          // User belongs to this tenant, go to dashboard
+          redirectUrl = '/dashboard';
+          console.log(
+            'Google OAuth - User belongs to this tenant, redirecting to dashboard'
+          );
+        } else {
+          // User doesn't belong to this tenant, redirect to their own tenant
+          if (tenantSubdomain) {
+            const authParams = new URLSearchParams({
+              access_token: accessToken,
+              refresh_token: refreshToken,
+              user_data: JSON.stringify({
+                id: updatedUser.id,
+                email: updatedUser.email,
+                name: updatedUser.name,
+                role: updatedUser.role,
+                tenantId: updatedUser.tenantId,
+              }),
+              auth_timestamp: Date.now().toString(),
+              auth_method: 'google',
+            });
+            redirectUrl = `http://${tenantSubdomain}.localhost:3000/auth/callback?${authParams.toString()}`;
+            console.log(
+              'Google OAuth - User belongs to different tenant, redirecting to their tenant:',
+              redirectUrl
+            );
+          } else {
+            // No tenant found, go to setup
+            redirectUrl = '/setup/organization';
+            console.log('Google OAuth - No tenant found, redirecting to setup');
+          }
+        }
+      } else {
+        // Default case - go to dashboard
+        redirectUrl = '/dashboard';
+      }
+
+      console.log('Google OAuth - Final response:', {
+        redirectUrl,
+        setupCompleted,
+        userRole: updatedUser.role,
+      });
+
+      const response = NextResponse.json({
+        success: true,
+        user: {
+          id: updatedUser.id,
+          name: updatedUser.name,
+          email: updatedUser.email,
+          role: updatedUser.role,
+          tenantId: updatedUser.tenantId,
+          isActive: updatedUser.isActive,
+          emailVerified: updatedUser.emailVerified,
+          image: updatedUser.image,
+          lastLoginAt: updatedUser.lastLoginAt,
+        },
+        accessToken,
+        refreshToken,
+        setupCompleted,
+        redirectTo: redirectUrl,
+        tenantSubdomain: userTenant?.subdomain,
+        message: 'Login successful',
+      });
+
+      // Return response with tokens for localStorage authentication
+      return response;
+    } else {
+      // User doesn't exist, create new user with their own tenant
+      // Create a tenant with custom domain for the new user
+      const emailPrefix = email ? email.split('@')[0] : 'user';
+      const tenantSlug = (emailPrefix || 'user')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '-');
+
+      // Generate custom domain based on user's email domain
+      const emailDomain = email ? email.split('@')[1] : 'example.com';
+      const customDomain = `${tenantSlug}.${emailDomain}`;
+
+      const tenant = await prisma.tenant.create({
+        data: {
+          name: `${name || 'User'}'s Tenant`,
+          slug: tenantSlug,
+          subdomain: tenantSlug, // Set subdomain for tenant redirection
+          domain: customDomain, // Custom domain like client.govstream.ai
+          isActive: true,
+          subscription: 'FREE',
+          trialEndsAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000), // 14 days trial
+        },
+      });
+
+      // Always assign ADMIN role for new users (not SUPER_ADMIN)
+      // Super Admin role should be manually assigned, not through regular signup
+      const userRole = 'ADMIN';
+
+      // Create new user with domain-based role
       const newUser = await prisma.user.create({
         data: {
           name,
           email,
           password: '', // No password for OAuth users
-          role: 'USER',
+          role: userRole, // SUPER_ADMIN for main domain, ADMIN for tenant subdomains
           isActive: true,
           emailVerified: new Date(), // Google emails are pre-verified
           tenantId: tenant.id,
-          avatar: picture,
+          image: picture,
         },
         include: {
           tenant: true,
@@ -238,7 +455,7 @@ export async function POST(request: NextRequest) {
         auditContext,
         AUDIT_EVENTS.USER.CREATED,
         newUser.id,
-        newUser.name,
+        newUser.name || 'Unknown User',
         {
           provider: 'google',
           email: newUser.email,
@@ -253,39 +470,108 @@ export async function POST(request: NextRequest) {
         isNewUser: true,
       });
 
-      // Generate simple token (for testing)
-      const tokenPayload = {
+      // Generate JWT tokens using our JWT service
+      const accessToken = jwtService.generateAccessToken({
         userId: newUser.id,
         email: newUser.email,
         role: newUser.role,
-        tenantId: newUser.tenantId,
-        iat: Math.floor(Date.now() / 1000),
-        exp: Math.floor(Date.now() / 1000) + 24 * 60 * 60, // 24 hours
-      };
+        tenantId: newUser.tenantId || undefined,
+      });
 
-      const accessToken = Buffer.from(JSON.stringify(tokenPayload)).toString(
-        'base64'
-      );
+      const refreshToken = jwtService.generateRefreshToken({
+        userId: newUser.id,
+        email: newUser.email,
+        role: newUser.role,
+        tenantId: newUser.tenantId || undefined,
+      });
 
-      return NextResponse.json({
+      // Get tenant subdomain for redirection
+      const newUserTenant = newUser.tenantId
+        ? await prisma.tenant.findUnique({
+            where: { id: newUser.tenantId },
+            select: { subdomain: true },
+          })
+        : null;
+
+      // Determine domain for new users
+      const host = request.headers.get('host') || '';
+      const isMainDomain =
+        host === 'localhost:3000' || host === '127.0.0.1:3000';
+
+      // Extract subdomain from host
+      const subdomain = host.includes('.localhost:3000')
+        ? host.split('.localhost:3000')[0]
+        : null;
+
+      console.log('Google OAuth - New user domain detection:', {
+        host,
+        isMainDomain,
+        subdomain,
+        newUserTenantSubdomain: tenant.subdomain,
+      });
+
+      // Handle redirect based on domain and user role
+      const redirectParam = body.redirect;
+      let redirectUrl;
+
+      if (redirectParam) {
+        // Use the redirect parameter if provided
+        redirectUrl = redirectParam;
+      } else if (isMainDomain) {
+        // New ADMIN users on main domain go to subdomain redirect page to show their tenant URL
+        redirectUrl = `/auth/subdomain-redirect?subdomain=${tenant.subdomain}&name=${encodeURIComponent(name)}&role=${userRole}`;
+      } else if (subdomain && subdomain === tenant.subdomain) {
+        // New user logging in on their own subdomain - go to setup
+        redirectUrl = '/setup/organization';
+        console.log(
+          'Google OAuth - New user on their own subdomain, redirecting to setup'
+        );
+      } else {
+        // New user logging in on wrong subdomain - redirect to their own subdomain
+        const authParams = new URLSearchParams({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+          user_data: JSON.stringify({
+            id: newUser.id,
+            email: newUser.email,
+            name: newUser.name,
+            role: newUser.role,
+            tenantId: newUser.tenantId,
+          }),
+          auth_timestamp: Date.now().toString(),
+          auth_method: 'google',
+        });
+        redirectUrl = `http://${tenant.subdomain}.localhost:3000/auth/callback?${authParams.toString()}`;
+        console.log(
+          'Google OAuth - New user on wrong subdomain, redirecting to their subdomain:',
+          redirectUrl
+        );
+      }
+
+      // Create response with HTTP-only cookies
+      const response = NextResponse.json({
         success: true,
         user: {
           id: newUser.id,
           name: newUser.name,
           email: newUser.email,
           role: newUser.role,
+          tenantId: newUser.tenantId,
           isActive: newUser.isActive,
           emailVerified: newUser.emailVerified,
-          createdAt: newUser.createdAt,
-          updatedAt: newUser.updatedAt,
-          projectId: newUser.projectId,
-          organizationId: newUser.organizationId,
-          tenantId: newUser.tenantId,
-          tenant: newUser.tenant,
+          image: newUser.image,
+          lastLoginAt: newUser.lastLoginAt,
         },
         accessToken,
+        refreshToken,
+        setupCompleted: false, // New users need to complete setup
+        redirectTo: redirectUrl,
+        tenantSubdomain: newUserTenant?.subdomain,
         message: 'Account created and login successful',
       });
+
+      // Return response with tokens for localStorage authentication
+      return response;
     }
   } catch (error) {
     console.error('Google OAuth error:', error);

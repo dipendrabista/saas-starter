@@ -6,6 +6,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
+import { withAuth } from '@/lib/auth/middleware';
+import { emailService } from '@/lib/email/service';
 
 const prisma = new PrismaClient();
 
@@ -193,28 +195,107 @@ export async function POST(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
-  try {
-    // Simple authentication check
-    const authHeader = request.headers.get('authorization');
-    const cookieHeader = request.headers.get('cookie');
+  return withAuth(
+    async (req, authContext) => {
+      try {
+        const user = authContext.user;
+        const body = await request.json();
+        const { inviteId } = body;
 
-    if (!authHeader && !cookieHeader) {
-      return NextResponse.json(
-        { success: false, error: 'Authentication required' },
-        { status: 401 }
-      );
-    }
+        if (!inviteId) {
+          return NextResponse.json(
+            { success: false, error: 'Invite ID is required' },
+            { status: 400 }
+          );
+        }
 
-    // For demo purposes, return success
-    return NextResponse.json({
-      success: true,
-      message: 'Invitation resent successfully (demo mode)',
-    });
-  } catch (error: any) {
-    console.error('Error resending invitation:', error);
-    return NextResponse.json(
-      { success: false, error: 'Failed to resend invitation' },
-      { status: 500 }
-    );
-  }
+        // Check if organization exists
+        const organization = await prisma.organization.findUnique({
+          where: { id: params.id },
+        });
+
+        if (!organization) {
+          return NextResponse.json(
+            { success: false, error: 'Organization not found' },
+            { status: 404 }
+          );
+        }
+
+        // Get current settings
+        let currentSettings: any = {};
+        try {
+          if (organization.settings) {
+            currentSettings = JSON.parse(organization.settings);
+          }
+        } catch (error) {
+          console.error('Error parsing organization settings:', error);
+        }
+
+        // Find the invite to resend
+        const pendingInvites = currentSettings.pendingInvites || [];
+        const inviteToResend = pendingInvites.find(
+          (invite: any) => invite.id === inviteId
+        );
+
+        if (!inviteToResend) {
+          return NextResponse.json(
+            { success: false, error: 'Invitation not found' },
+            { status: 404 }
+          );
+        }
+
+        // Check if invite is still valid (not expired)
+        const expiresAt = new Date(inviteToResend.expiresAt);
+        const now = new Date();
+        if (expiresAt <= now) {
+          return NextResponse.json(
+            { success: false, error: 'Invitation has expired' },
+            { status: 400 }
+          );
+        }
+
+        // Get tenant information for correct subdomain
+        const tenant = await prisma.tenant.findUnique({
+          where: { id: organization.tenantId },
+          select: { subdomain: true },
+        });
+
+        // Generate invite URL with tenant subdomain
+        const baseUrl =
+          process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+        const inviteUrl = tenant?.subdomain
+          ? `${baseUrl.replace('localhost:3000', `${tenant.subdomain}.localhost:3000`)}/invite/${inviteToResend.token}`
+          : `${baseUrl}/invite/${inviteToResend.token}`;
+
+        // Send email notification
+        try {
+          await emailService.sendTeamInviteEmail({
+            email: inviteToResend.email,
+            organizationName: organization.name,
+            inviterName: user.name || 'Organization Owner',
+            inviteUrl: inviteUrl,
+            expiresIn: '48 hours',
+          });
+        } catch (emailError) {
+          console.error('Error sending resend invitation email:', emailError);
+          return NextResponse.json(
+            { success: false, error: 'Failed to send invitation email' },
+            { status: 500 }
+          );
+        }
+
+        return NextResponse.json({
+          success: true,
+          message: 'Invitation resent successfully',
+        });
+      } catch (error: any) {
+        console.error('Error resending invitation:', error);
+        return NextResponse.json(
+          { success: false, error: 'Failed to resend invitation' },
+          { status: 500 }
+        );
+      }
+    },
+    { requiredRole: 'USER' }
+  )(request);
 }

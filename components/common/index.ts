@@ -5,7 +5,13 @@
  */
 
 export { Button } from './Button';
-export { Card, CardContent, CardDescription, CardHeader, CardTitle } from './Card';
+export {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from './Card';
 export { Input } from './Input';
 export { Label } from './Label';
 export { Badge } from './Badge';
@@ -16,7 +22,20 @@ export { ThemeToggle } from './ThemeToggle';
 export { ColorPicker } from './ColorPicker';
 export { DropdownMenu } from './DropdownMenu';
 export { Avatar } from './Avatar';
-export { Typography, H1, H2, H3, H4, H5, H6, P, Lead, Large, Small, Muted } from './Typography';
+export {
+  Typography,
+  H1,
+  H2,
+  H3,
+  H4,
+  H5,
+  H6,
+  P,
+  Lead,
+  Large,
+  Small,
+  Muted,
+} from './Typography';
 
 // Loading components
 export {
@@ -29,14 +48,14 @@ export {
   SkeletonTable,
   LoadingOverlay,
   LoadingDots,
-  LoadingBar
+  LoadingBar,
 } from './Loading';
 
 // Error boundary
 export {
   ErrorBoundary,
   useErrorHandler,
-  withErrorBoundary
+  withErrorBoundary,
 } from './ErrorBoundary';
 
 // New components

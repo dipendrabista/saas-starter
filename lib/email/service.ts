@@ -124,6 +124,14 @@ class EmailService {
    * Send a team invitation email
    */
   async sendTeamInviteEmail(data: TeamInviteEmailData): Promise<EmailResult> {
+    console.log('Email Service - Team invite data:', {
+      email: data.email,
+      organizationName: data.organizationName,
+      inviterName: data.inviterName,
+      inviteUrl: data.inviteUrl,
+      expiresIn: data.expiresIn,
+    });
+
     const html = getTeamInviteEmailHtml(data);
     const text = this.generateTextFromHtml(html);
 

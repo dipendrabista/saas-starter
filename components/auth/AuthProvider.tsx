@@ -15,7 +15,7 @@ import React, {
   ReactNode,
 } from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import type { AuthUser } from '@/lib/auth/types';
+import type { AuthUser } from '@/lib/auth/jwt.service';
 
 interface AuthContextType {
   user: AuthUser | null;
@@ -53,14 +53,6 @@ export function AuthProvider({ children, fallback }: AuthProviderProps) {
   return <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>;
 }
 
-export function useAuthContext(): AuthContextType {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuthContext must be used within an AuthProvider');
-  }
-  return context;
-}
-
 // Higher-order component for protected routes
 export function withAuth<P extends object>(
   Component: React.ComponentType<P>,
@@ -72,7 +64,7 @@ export function withAuth<P extends object>(
 ) {
   return function AuthenticatedComponent(props: P) {
     const { user, isLoading, checkPermission, hasRole, isAuthenticated } =
-      useAuthContext();
+      useAuth();
 
     // Show loading state
     if (isLoading) {
@@ -132,7 +124,7 @@ export function useProtectedRoute(options?: {
   redirectTo?: string;
 }) {
   const { user, isLoading, checkPermission, hasRole, isAuthenticated } =
-    useAuthContext();
+    useAuth();
   const [accessGranted, setAccessGranted] = useState(false);
   const [accessDenied, setAccessDenied] = useState(false);
 

@@ -107,12 +107,48 @@ export async function POST(
 
     // If user doesn't exist, create a new user
     if (!user) {
+      // First, find the organization to get the tenant ID
+      const organizations = await prisma.organization.findMany({
+        where: { isActive: true },
+      });
+
+      let organizationTenantId = null;
+      for (const org of organizations) {
+        try {
+          if (org.settings) {
+            const settings = JSON.parse(org.settings);
+            const pendingInvites = settings.pendingInvites || [];
+
+            const invite = pendingInvites.find(
+              (inv: any) =>
+                inv.token === params.token && inv.status === 'PENDING'
+            );
+
+            if (invite) {
+              organizationTenantId = org.tenantId;
+              break;
+            }
+          }
+        } catch (error) {
+          console.error('Error parsing organization settings:', error);
+        }
+      }
+
+      if (!organizationTenantId) {
+        return NextResponse.json(
+          { success: false, error: 'Could not determine organization tenant' },
+          { status: 400 }
+        );
+      }
+
       user = await prisma.user.create({
         data: {
           email,
           name: email.split('@')[0], // Use email prefix as name
           isActive: true,
           emailVerified: null, // Will be verified when they accept the invite
+          tenantId: organizationTenantId, // Assign to the organization's tenant
+          role: 'USER', // Set default role for invited users
         },
       });
     }
@@ -237,30 +273,79 @@ export async function POST(
           settings: JSON.stringify(updatedSettings),
         },
       });
-
-      console.log('Organization settings updated:', {
-        organizationId,
-        membersCount: currentMembers.length,
-        members: currentMembers.map((m) => ({
-          id: m.id,
-          email: m.email,
-          role: m.role,
-        })),
-      });
     }
 
-    console.log('Invitation Accepted:', {
-      token: params.token,
-      userId: user.id,
-      organizationId: organizationId,
-      role: inviteData.role,
-      userMessage: body.message || 'No message provided',
+    // Get organization and tenant details for subdomain redirect
+    const organizationDetails = await prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: {
+        subdomain: true,
+        name: true,
+        tenantId: true,
+        tenant: {
+          select: {
+            subdomain: true,
+          },
+        },
+      },
     });
+
+    // Generate JWT tokens for the user
+    const { jwtService } = await import('@/lib/auth/jwt.service');
+    const accessToken = jwtService.generateAccessToken({
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+      tenantId: user.tenantId,
+    });
+    const refreshToken = jwtService.generateRefreshToken({
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+      tenantId: user.tenantId,
+    });
+
+    console.log('Invite acceptance - Generated tokens:', {
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+      tenantId: user.tenantId,
+      hasAccessToken: !!accessToken,
+      hasRefreshToken: !!refreshToken,
+    });
+
+    // Use tenant subdomain for redirect (not organization subdomain)
+    const tenantSubdomain = organizationDetails?.tenant?.subdomain;
+    const redirectUrl = tenantSubdomain
+      ? `http://${tenantSubdomain}.localhost:3000/dashboard`
+      : '/dashboard';
 
     return NextResponse.json({
       success: true,
       message: 'Successfully joined the organization!',
       organizationId: organizationId,
+      organization: {
+        subdomain: organizationDetails?.subdomain,
+        name: organizationDetails?.name,
+      },
+      tenant: {
+        subdomain: tenantSubdomain,
+      },
+      redirectUrl: redirectUrl,
+      // Include tokens for automatic login
+      accessToken: accessToken,
+      refreshToken: refreshToken,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        tenantId: user.tenantId,
+        isActive: user.isActive,
+        emailVerified: user.emailVerified,
+        image: user.image,
+        lastLoginAt: user.lastLoginAt,
+      },
     });
   } catch (error: any) {
     console.error('Error accepting invitation:', error);

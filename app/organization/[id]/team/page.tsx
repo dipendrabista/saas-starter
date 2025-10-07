@@ -2,26 +2,33 @@
 
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/common/Card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import { Label } from '@/components/common/Label';
 import { Badge } from '@/components/common/Badge';
 import { DataTable } from '@/components/common/DataTable';
 import { H1, H2, P } from '@/components/common/Typography';
-import { 
-  Users, 
-  Mail, 
-  Plus, 
+import {
+  Users,
+  Mail,
+  Plus,
   MoreHorizontal,
   UserPlus,
   Trash2,
   RefreshCw,
   X,
   Crown,
-  User
+  User,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { makeAuthenticatedRequest } from '@/hooks/useAuth';
 
 interface TeamMember {
   id: string;
@@ -65,8 +72,10 @@ export default function TeamManagementPage() {
     try {
       setLoading(true);
       const [membersResponse, invitesResponse] = await Promise.all([
-        fetch(`/api/organizations/${organizationId}/team`),
-        fetch(`/api/organizations/${organizationId}/invites`),
+        makeAuthenticatedRequest(`/api/organizations/${organizationId}/team`),
+        makeAuthenticatedRequest(
+          `/api/organizations/${organizationId}/invites`
+        ),
       ]);
 
       if (membersResponse.ok) {
@@ -92,13 +101,13 @@ export default function TeamManagementPage() {
 
     setInviteLoading(true);
     try {
-      const response = await fetch(`/api/organizations/${organizationId}/team`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(inviteForm),
-      });
+      const response = await makeAuthenticatedRequest(
+        `/api/organizations/${organizationId}/team`,
+        {
+          method: 'POST',
+          body: JSON.stringify(inviteForm),
+        }
+      );
 
       if (!response.ok) {
         const error = await response.json();
@@ -121,9 +130,12 @@ export default function TeamManagementPage() {
     if (!confirm('Are you sure you want to remove this member?')) return;
 
     try {
-      const response = await fetch(`/api/organizations/${organizationId}/team?memberId=${memberId}`, {
-        method: 'DELETE',
-      });
+      const response = await makeAuthenticatedRequest(
+        `/api/organizations/${organizationId}/team?memberId=${memberId}`,
+        {
+          method: 'DELETE',
+        }
+      );
 
       if (!response.ok) {
         const error = await response.json();
@@ -141,9 +153,12 @@ export default function TeamManagementPage() {
     if (!confirm('Are you sure you want to cancel this invitation?')) return;
 
     try {
-      const response = await fetch(`/api/organizations/${organizationId}/invites?inviteId=${inviteId}`, {
-        method: 'DELETE',
-      });
+      const response = await fetch(
+        `/api/organizations/${organizationId}/invites?inviteId=${inviteId}`,
+        {
+          method: 'DELETE',
+        }
+      );
 
       if (!response.ok) {
         const error = await response.json();
@@ -159,13 +174,13 @@ export default function TeamManagementPage() {
 
   const handleResendInvite = async (inviteId: string) => {
     try {
-      const response = await fetch(`/api/organizations/${organizationId}/invites`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ inviteId }),
-      });
+      const response = await makeAuthenticatedRequest(
+        `/api/organizations/${organizationId}/invites`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ inviteId }),
+        }
+      );
 
       if (!response.ok) {
         const error = await response.json();
@@ -180,8 +195,13 @@ export default function TeamManagementPage() {
     }
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+  const formatDate = (dateString: string | null) => {
+    if (!dateString) return 'Never';
+
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return 'Never';
+
+    return date.toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -189,7 +209,11 @@ export default function TeamManagementPage() {
   };
 
   const getRoleIcon = (role: string) => {
-    return role === 'OWNER' ? <Crown className="h-4 w-4" /> : <User className="h-4 w-4" />;
+    return role === 'OWNER' ? (
+      <Crown className="h-4 w-4" />
+    ) : (
+      <User className="h-4 w-4" />
+    );
   };
 
   const getRoleBadgeVariant = (role: string) => {
@@ -204,7 +228,11 @@ export default function TeamManagementPage() {
         <div className="flex items-center space-x-3">
           <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center">
             {row.image ? (
-              <img src={row.image} alt={row.name || row.email} className="h-8 w-8 rounded-full object-cover" />
+              <img
+                src={row.image}
+                alt={row.name || row.email}
+                className="h-8 w-8 rounded-full object-cover"
+              />
             ) : (
               <span className="text-xs font-medium">
                 {(row.name || row.email).charAt(0).toUpperCase()}
@@ -222,7 +250,10 @@ export default function TeamManagementPage() {
       key: 'role',
       label: 'Role',
       render: (value: string, row: TeamMember) => (
-        <Badge variant={getRoleBadgeVariant(value)} className="flex items-center space-x-1">
+        <Badge
+          variant={getRoleBadgeVariant(value)}
+          className="flex items-center space-x-1"
+        >
           {getRoleIcon(value)}
           <span>{value}</span>
         </Badge>
@@ -236,7 +267,7 @@ export default function TeamManagementPage() {
     {
       key: 'lastLoginAt',
       label: 'Last Active',
-      render: (value: string | null) => value ? formatDate(value) : 'Never',
+      render: (value: string | null) => (value ? formatDate(value) : 'Never'),
     },
     {
       key: 'actions',
@@ -248,9 +279,9 @@ export default function TeamManagementPage() {
               variant="ghost"
               size="sm"
               onClick={() => handleRemoveMember(row.id)}
-              className="text-destructive hover:text-destructive"
+              className="text-destructive hover:text-destructive hover:bg-destructive/10 p-1 h-8 w-8"
             >
-              <Trash2 className="h-4 w-4" />
+              <X className="h-4 w-4" />
             </Button>
           )}
         </div>
@@ -376,7 +407,12 @@ export default function TeamManagementPage() {
                     id="email"
                     type="email"
                     value={inviteForm.email}
-                    onChange={(e) => setInviteForm(prev => ({ ...prev, email: e.target.value }))}
+                    onChange={(e) =>
+                      setInviteForm((prev) => ({
+                        ...prev,
+                        email: e.target.value,
+                      }))
+                    }
                     placeholder="colleague@company.com"
                     required
                   />
@@ -386,7 +422,12 @@ export default function TeamManagementPage() {
                   <select
                     id="role"
                     value={inviteForm.role}
-                    onChange={(e) => setInviteForm(prev => ({ ...prev, role: e.target.value }))}
+                    onChange={(e) =>
+                      setInviteForm((prev) => ({
+                        ...prev,
+                        role: e.target.value,
+                      }))
+                    }
                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <option value="MEMBER">Member</option>

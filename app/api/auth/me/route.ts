@@ -1,69 +1,46 @@
 /**
- * Get Current User API
+ * Current User API Route
  *
  * Returns the current authenticated user's information
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
+import { withAuth } from '@/lib/auth/middleware';
+import { authService } from '@/lib/auth/auth.service';
+import { setCorsHeaders, handleCors } from '@/lib/cors';
 
-const prisma = new PrismaClient();
-
-export async function GET(request: NextRequest) {
-  try {
-    // Check for authentication token
-    const authHeader = request.headers.get('authorization');
-    const cookieHeader = request.headers.get('cookie');
-
-    // For now, we'll use a simple approach - check if there's a session cookie
-    // In a real app, you'd validate the JWT token here
-    if (!authHeader && !cookieHeader) {
-      return NextResponse.json(
-        { success: false, error: 'Authentication required' },
-        { status: 401 }
-      );
-    }
-
-    // For demo purposes, get the first admin user
-    // In a real app, you'd extract user ID from the JWT token
-    const user = await prisma.user.findFirst({
-      where: {
-        role: {
-          in: ['ADMIN', 'SUPER_ADMIN'],
-        },
-        isActive: true,
-      },
-      include: {
-        tenant: {
-          select: {
-            id: true,
-            name: true,
-            slug: true,
-            isActive: true,
-          },
-        },
-      },
-    });
-
-    if (!user) {
-      return NextResponse.json(
-        { success: false, error: 'User not found' },
-        { status: 404 }
-      );
-    }
-
-    // Remove sensitive data
-    const { password, ...userWithoutPassword } = user;
-
-    return NextResponse.json({
-      success: true,
-      user: userWithoutPassword,
-    });
-  } catch (error) {
-    console.error('Get current user error:', error);
-    return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+// Handle CORS preflight
+export async function OPTIONS(request: NextRequest) {
+  return handleCors(request);
 }
+
+// GET /api/auth/me - Get current user
+export const GET = withAuth(
+  async (request, authContext) => {
+    try {
+      const user = await authService.getUserProfile(authContext.user.id);
+
+      if (!user) {
+        const response = NextResponse.json(
+          { success: false, error: 'User not found' },
+          { status: 404 }
+        );
+        return setCorsHeaders(response, request);
+      }
+
+      const response = NextResponse.json({
+        success: true,
+        user,
+      });
+      return setCorsHeaders(response, request);
+    } catch (error: any) {
+      console.error('Get current user error:', error);
+      const response = NextResponse.json(
+        { success: false, error: 'Failed to get user information' },
+        { status: 500 }
+      );
+      return setCorsHeaders(response, request);
+    }
+  },
+  { requiredRole: 'USER' }
+);

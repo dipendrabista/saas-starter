@@ -103,7 +103,6 @@ function LoginPage() {
         uxMode: 'popup',
       }}
       onSuccess={(response) => {
-        console.log('Login successful:', response);
         // Redirect to dashboard
         window.location.href = '/dashboard';
       }}

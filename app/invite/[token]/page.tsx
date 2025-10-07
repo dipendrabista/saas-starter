@@ -2,19 +2,25 @@
 
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/common/Card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
 import { Badge } from '@/components/common/Badge';
 import { H1, H2, P, Lead } from '@/components/common/Typography';
-import { 
-  Building2, 
-  Mail, 
-  Clock, 
-  CheckCircle, 
+import {
+  Building2,
+  Mail,
+  Clock,
+  CheckCircle,
   XCircle,
   AlertCircle,
   UserPlus,
-  ArrowRight
+  ArrowRight,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -35,7 +41,9 @@ export default function InviteAcceptancePage() {
   const router = useRouter();
   const token = params.token as string;
 
-  const [inviteDetails, setInviteDetails] = useState<InviteDetails | null>(null);
+  const [inviteDetails, setInviteDetails] = useState<InviteDetails | null>(
+    null
+  );
   const [loading, setLoading] = useState(true);
   const [accepting, setAccepting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +57,7 @@ export default function InviteAcceptancePage() {
     try {
       setLoading(true);
       const response = await fetch(`/api/invite/${token}`);
-      
+
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.error || 'Failed to fetch invite details');
@@ -90,10 +98,42 @@ export default function InviteAcceptancePage() {
 
       const result = await response.json();
       setSuccess(true);
-      
-      // Redirect to organization dashboard after a short delay
+
+      // Store authentication data for automatic login
+      if (result.accessToken && result.refreshToken && result.user) {
+        console.log('Invite acceptance - Storing auth data:', {
+          hasAccessToken: !!result.accessToken,
+          hasRefreshToken: !!result.refreshToken,
+          hasUser: !!result.user,
+          userRole: result.user.role,
+          redirectUrl: result.redirectUrl,
+        });
+
+        // Store in localStorage for cross-domain authentication
+        localStorage.setItem('access_token', result.accessToken);
+        localStorage.setItem('refresh_token', result.refreshToken);
+        localStorage.setItem('user_data', JSON.stringify(result.user));
+        localStorage.setItem('auth_timestamp', Date.now().toString());
+        localStorage.setItem('auth_method', 'invite');
+
+        console.log('Invite acceptance - Auth data stored in localStorage');
+      } else {
+        console.error('Invite acceptance - Missing auth data:', {
+          hasAccessToken: !!result.accessToken,
+          hasRefreshToken: !!result.refreshToken,
+          hasUser: !!result.user,
+        });
+      }
+
+      // Redirect to tenant subdomain after a short delay
       setTimeout(() => {
-        router.push(`/organization/${result.organizationId}`);
+        if (result.redirectUrl) {
+          // Use the redirect URL provided by the API (includes tenant subdomain)
+          window.location.href = result.redirectUrl;
+        } else {
+          // Fallback to organization page
+          router.push(`/organization/${result.organizationId}`);
+        }
       }, 2000);
     } catch (error: any) {
       console.error('Error accepting invitation:', error);
@@ -113,7 +153,8 @@ export default function InviteAcceptancePage() {
     });
   };
 
-  const isExpired = inviteDetails && new Date(inviteDetails.expiresAt) < new Date();
+  const isExpired =
+    inviteDetails && new Date(inviteDetails.expiresAt) < new Date();
 
   if (loading) {
     return (
@@ -138,9 +179,7 @@ export default function InviteAcceptancePage() {
             <P className="text-muted-foreground mb-6">
               {error || 'This invitation link is invalid or has expired.'}
             </P>
-            <Button onClick={() => router.push('/')}>
-              Go to Homepage
-            </Button>
+            <Button onClick={() => router.push('/')}>Go to Homepage</Button>
           </CardContent>
         </Card>
       </div>
@@ -155,9 +194,12 @@ export default function InviteAcceptancePage() {
             <div className="h-16 w-16 rounded-full bg-green-100 dark:bg-green-900 flex items-center justify-center mx-auto mb-4">
               <CheckCircle className="h-8 w-8 text-green-600 dark:text-green-400" />
             </div>
-            <H2 className="mb-2 text-green-600 dark:text-green-400">Welcome to the Team!</H2>
+            <H2 className="mb-2 text-green-600 dark:text-green-400">
+              Welcome to the Team!
+            </H2>
             <P className="text-muted-foreground mb-6">
-              You've successfully joined {inviteDetails.organization.name}. Redirecting you to the organization dashboard...
+              You've successfully joined {inviteDetails.organization.name}.
+              Redirecting you to the organization dashboard...
             </P>
             <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto" />
           </CardContent>
@@ -199,8 +241,8 @@ export default function InviteAcceptancePage() {
               <div className="flex items-center space-x-4 p-4 bg-muted/50 rounded-lg">
                 <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center">
                   {inviteDetails.organization.logo ? (
-                    <img 
-                      src={inviteDetails.organization.logo} 
+                    <img
+                      src={inviteDetails.organization.logo}
                       alt={inviteDetails.organization.name}
                       className="h-8 w-8 rounded-lg object-cover"
                     />
@@ -230,19 +272,16 @@ export default function InviteAcceptancePage() {
 
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium">Role</span>
-                  <Badge variant="secondary">
-                    {inviteDetails.role}
-                  </Badge>
+                  <Badge variant="secondary">{inviteDetails.role}</Badge>
                 </div>
 
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium">Expires</span>
                   <div className="flex items-center space-x-2">
                     <Clock className="h-4 w-4 text-muted-foreground" />
-                    <span className={cn(
-                      'text-sm',
-                      isExpired && 'text-destructive'
-                    )}>
+                    <span
+                      className={cn('text-sm', isExpired && 'text-destructive')}
+                    >
                       {formatDate(inviteDetails.expiresAt)}
                     </span>
                   </div>
@@ -259,7 +298,8 @@ export default function InviteAcceptancePage() {
                     </P>
                   </div>
                   <P className="text-sm text-destructive mt-1">
-                    Please contact the organization owner to request a new invitation.
+                    Please contact the organization owner to request a new
+                    invitation.
                   </P>
                 </div>
               )}
@@ -267,8 +307,8 @@ export default function InviteAcceptancePage() {
               {/* Action Buttons */}
               <div className="flex flex-col space-y-3">
                 {!isExpired ? (
-                  <Button 
-                    onClick={handleAcceptInvite} 
+                  <Button
+                    onClick={handleAcceptInvite}
                     disabled={accepting}
                     className="w-full"
                     size="lg"
@@ -286,7 +326,7 @@ export default function InviteAcceptancePage() {
                     )}
                   </Button>
                 ) : (
-                  <Button 
+                  <Button
                     onClick={() => router.push('/')}
                     className="w-full"
                     size="lg"
@@ -296,8 +336,8 @@ export default function InviteAcceptancePage() {
                   </Button>
                 )}
 
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   onClick={() => router.push('/')}
                   className="w-full"
                 >
@@ -315,8 +355,9 @@ export default function InviteAcceptancePage() {
                 <div>
                   <P className="text-sm font-medium mb-1">Security Notice</P>
                   <P className="text-sm text-muted-foreground">
-                    This invitation was sent to {inviteDetails.email}. If you didn't expect this invitation, 
-                    you can safely ignore this email or contact the organization owner.
+                    This invitation was sent to {inviteDetails.email}. If you
+                    didn't expect this invitation, you can safely ignore this
+                    email or contact the organization owner.
                   </P>
                 </div>
               </div>

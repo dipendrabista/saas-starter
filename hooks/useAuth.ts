@@ -9,6 +9,11 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import {
+  getSubdomainAuth,
+  clearSubdomainAuth,
+  setSubdomainAuth,
+} from '@/lib/auth/subdomain-auth';
 
 // Simple user type for client-side use
 interface SimpleUser {
@@ -18,15 +23,19 @@ interface SimpleUser {
   role: string;
   isActive: boolean;
   emailVerified: Date | null;
+  image: string | null;
+  lastLoginAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
   projectId: string | null;
   organizationId: string | null;
-  tenantId: string;
+  tenantId: string | null;
   tenant?: {
     id: string;
     name: string;
     slug: string;
+    subdomain: string | null;
+    domain: string | null;
     isActive: boolean;
   };
 }
@@ -50,6 +59,31 @@ interface AuthResponse {
   refreshToken?: string;
   error?: string;
   message?: string;
+}
+
+// Helper function to make authenticated API calls
+export async function makeAuthenticatedRequest(
+  url: string,
+  options: RequestInit = {}
+): Promise<Response> {
+  const authData = typeof window !== 'undefined' ? getSubdomainAuth() : null;
+
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(options.headers as Record<string, string>),
+  };
+
+  if (authData?.accessToken) {
+    headers['Authorization'] = `Bearer ${authData.accessToken}`;
+    // Sending request with auth token - debug logging removed
+  } else {
+    // No auth token found - debug logging removed
+  }
+
+  return fetch(url, {
+    ...options,
+    headers,
+  });
 }
 
 // Auth functions
@@ -123,27 +157,38 @@ async function registerUser(
   }
 }
 
-async function getUserById(userId: string): Promise<SimpleUser | null> {
+async function getCurrentUser(): Promise<SimpleUser | null> {
   try {
-    const token =
-      typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
+    if (typeof window !== 'undefined') {
+      // Try subdomain authentication first (handles both main domain and subdomain)
+      const authData = getSubdomainAuth();
 
-    if (!token) {
-      return null;
+      if (authData && authData.accessToken) {
+        // Fetch fresh user data from API using the access token
+        try {
+          const response = await makeAuthenticatedRequest('/api/auth/me');
+
+          if (response.ok) {
+            const result = await response.json();
+            if (result.success && result.user) {
+              // Update localStorage with fresh user data
+              localStorage.setItem('user_data', JSON.stringify(result.user));
+              return result.user;
+            }
+          } else if (response.status === 401) {
+            // Token expired, clear auth data
+            clearSubdomainAuth();
+            return null;
+          }
+        } catch (apiError) {
+          console.error('Error fetching user from API:', apiError);
+          // Fallback to localStorage data if API fails
+          return authData.user;
+        }
+      }
     }
 
-    const response = await fetch(`/api/auth/user/${userId}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const data = await response.json();
-    return data.user;
+    return null;
   } catch (error) {
     console.error('Error fetching user:', error);
     return null;
@@ -159,10 +204,14 @@ interface UseAuthReturn {
   login: (credentials: LoginCredentials) => Promise<AuthResponse>;
   register: (credentials: RegisterCredentials) => Promise<AuthResponse>;
   signup: (credentials: RegisterCredentials) => Promise<AuthResponse>; // Alias for register
-  logout: () => void;
+  logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   clearError: () => void;
   setUser: (user: SimpleUser | null) => void;
+  checkPermission: (resource: string, action: string, options?: any) => boolean;
+  hasRole: (role: string, options?: any) => boolean;
+  userHasPermission: (permission: string, options?: any) => boolean;
+  isAdmin: () => boolean;
 }
 
 export function useAuth(): UseAuthReturn {
@@ -188,17 +237,38 @@ export function useAuth(): UseAuthReturn {
 
         const response = await loginUser(credentials);
 
-        if (response.success && response.user && response.accessToken) {
-          // Store token in localStorage
-          if (typeof window !== 'undefined') {
-            localStorage.setItem('auth_token', response.accessToken);
-          }
-
-          // Set user state
+        if (response.success && response.user) {
+          // Set user state and localStorage for authentication
           setUser(response.user);
+
+          if (typeof window !== 'undefined' && response.accessToken) {
+            console.log('Login - Setting authentication data');
+            setSubdomainAuth({
+              accessToken: response.accessToken,
+              refreshToken: response.refreshToken || '',
+              user: response.user,
+              timestamp: Date.now(),
+            });
+
+            // Store tokens in localStorage for cross-domain sharing
+            localStorage.setItem('access_token', response.accessToken);
+            localStorage.setItem('refresh_token', response.refreshToken || '');
+            localStorage.setItem('user_data', JSON.stringify(response.user));
+            localStorage.setItem('auth_timestamp', Date.now().toString());
+            localStorage.setItem('auth_method', 'login');
+          }
 
           return response;
         } else {
+          // Handle email verification requirement
+          if (response.requiresVerification && response.redirectTo) {
+            console.log(
+              'Login - Email verification required, redirecting to:',
+              response.redirectTo
+            );
+            router.push(response.redirectTo);
+          }
+
           setError(response.error || 'Login failed');
           return response;
         }
@@ -225,14 +295,38 @@ export function useAuth(): UseAuthReturn {
 
         const response = await registerUser(credentials);
 
-        if (response.success && response.user && response.accessToken) {
-          // Store token in localStorage
-          if (typeof window !== 'undefined') {
-            localStorage.setItem('auth_token', response.accessToken);
+        if (response.success && response.user) {
+          // Set user state and localStorage for authentication
+          setUser(response.user);
+
+          if (typeof window !== 'undefined' && response.accessToken) {
+            console.log('Register - Setting authentication data');
+            setSubdomainAuth({
+              accessToken: response.accessToken,
+              refreshToken: response.refreshToken || '',
+              user: response.user,
+              timestamp: Date.now(),
+            });
+
+            // Store tokens in localStorage for cross-domain sharing (like Google OAuth)
+            localStorage.setItem('access_token', response.accessToken);
+            localStorage.setItem('refresh_token', response.refreshToken || '');
+            localStorage.setItem('user_data', JSON.stringify(response.user));
+            localStorage.setItem('auth_timestamp', Date.now().toString());
+            localStorage.setItem('auth_method', 'register');
           }
 
-          // Set user state
-          setUser(response.user);
+          // Handle redirect like Google OAuth
+          if (response.redirectTo) {
+            console.log('Register - Redirecting to:', response.redirectTo);
+            if (response.redirectTo.startsWith('http')) {
+              // Full URL with subdomain - use window.location
+              window.location.href = response.redirectTo;
+            } else {
+              // Relative path - use router
+              router.push(response.redirectTo);
+            }
+          }
 
           return response;
         } else {
@@ -257,11 +351,9 @@ export function useAuth(): UseAuthReturn {
   const signup = register;
 
   // Logout function
-  const logout = useCallback(() => {
-    // Clear token from localStorage
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('auth_token');
-    }
+  const logout = useCallback(async () => {
+    // Clear authentication data
+    clearSubdomainAuth();
 
     // Clear user state
     setUser(null);
@@ -274,36 +366,11 @@ export function useAuth(): UseAuthReturn {
   // Refresh user data
   const refreshUser = useCallback(async () => {
     try {
-      const token =
-        typeof window !== 'undefined'
-          ? localStorage.getItem('auth_token')
-          : null;
+      const userData = await getCurrentUser();
 
-      if (!token) {
-        setUser(null);
-        setIsLoading(false);
-        return;
-      }
-
-      // Decode token to get user ID
-      try {
-        const payload = JSON.parse(Buffer.from(token, 'base64').toString());
-        const userData = await getUserById(payload.userId);
-
-        if (userData) {
-          setUser(userData);
-        } else {
-          // Token is invalid, clear it
-          if (typeof window !== 'undefined') {
-            localStorage.removeItem('auth_token');
-          }
-          setUser(null);
-        }
-      } catch (tokenError) {
-        // Token is invalid, clear it
-        if (typeof window !== 'undefined') {
-          localStorage.removeItem('auth_token');
-        }
+      if (userData) {
+        setUser(userData);
+      } else {
         setUser(null);
       }
     } catch (err) {
@@ -319,6 +386,58 @@ export function useAuth(): UseAuthReturn {
     refreshUser();
   }, [refreshUser]);
 
+  // Permission and role checking functions
+  const checkPermission = useCallback(
+    (resource: string, action: string, options?: any) => {
+      if (!user) return false;
+
+      // Simple permission checking - can be extended based on your needs
+      if (user.role === 'SUPER_ADMIN') return true;
+      if (user.role === 'ADMIN') return true;
+
+      // Add more specific permission logic here
+      return false;
+    },
+    [user]
+  );
+
+  const hasRole = useCallback(
+    (role: string, options?: any) => {
+      if (!user) return false;
+
+      const roleHierarchy = {
+        SUPER_ADMIN: 4,
+        ADMIN: 3,
+        USER: 2,
+        GUEST: 1,
+      };
+
+      const userLevel =
+        roleHierarchy[user.role as keyof typeof roleHierarchy] || 0;
+      const requiredLevel =
+        roleHierarchy[role as keyof typeof roleHierarchy] || 0;
+
+      return userLevel >= requiredLevel;
+    },
+    [user]
+  );
+
+  const userHasPermission = useCallback(
+    (permission: string, options?: any) => {
+      if (!user) return false;
+
+      const [resource, action] = permission.split(':');
+      if (!resource || !action) return false;
+      return checkPermission(resource, action, options);
+    },
+    [user, checkPermission]
+  );
+
+  const isAdmin = useCallback(() => {
+    if (!user) return false;
+    return user.role === 'ADMIN' || user.role === 'SUPER_ADMIN';
+  }, [user]);
+
   return {
     user,
     isAuthenticated,
@@ -331,5 +450,9 @@ export function useAuth(): UseAuthReturn {
     refreshUser,
     clearError,
     setUser,
+    checkPermission,
+    hasRole,
+    userHasPermission,
+    isAdmin,
   };
 }

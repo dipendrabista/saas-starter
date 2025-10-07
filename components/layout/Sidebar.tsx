@@ -24,37 +24,23 @@ import {
   Building2,
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
-import { ThemeToggle } from '@/components/common/ThemeToggle';
-import { ColorPicker } from '@/components/common/ColorPicker';
-import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/hooks/useAuth';
 
-const navigation = [
-  { name: 'Home', href: '/', icon: Home },
+// Member/User navigation (limited access)
+const memberNavigation = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { name: 'Subscription', href: '/subscription', icon: CreditCard },
-  { name: 'User Management', href: '/admin/users', icon: Users },
-  { name: 'Role Management', href: '/admin/roles', icon: Shield },
-  { name: 'Permission Management', href: '/admin/permissions', icon: Key },
-  { name: 'Analytics', href: '/dashboard/analytics', icon: BarChart3 },
-  { name: 'Documents', href: '/dashboard/documents', icon: FileText },
-  { name: 'Notifications', href: '/dashboard/notifications', icon: Bell },
-  { name: 'Settings', href: '/dashboard/settings', icon: Settings },
-  { name: 'Help', href: '/dashboard/help', icon: HelpCircle },
 ];
 
+// Admin/Owner navigation (full access)
 const adminNavigation = [
-  { name: 'Home', href: '/', icon: Home },
-  { name: 'Admin Dashboard', href: '/admin', icon: LayoutDashboard },
-  { name: 'User Management', href: '/admin/users', icon: Users },
-  { name: 'Role Management', href: '/admin/roles', icon: Shield },
-  { name: 'Permission Management', href: '/admin/permissions', icon: Key },
-  { name: 'File Management', href: '/admin/files', icon: FileText },
-  { name: 'System Settings', href: '/admin/settings', icon: Settings },
-  { name: 'Audit Logs', href: '/admin/audit-logs', icon: BarChart3 },
-  { name: 'Notifications', href: '/admin/notifications', icon: Bell },
+  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+  { name: 'Organizations', href: '/organizations', icon: Building2 },
+  { name: 'Tenant Settings', href: '/tenant/settings', icon: Settings },
+  { name: 'Admin Panel', href: '/admin', icon: Shield },
+  { name: 'Subscription', href: '/subscription', icon: CreditCard },
 ];
 
+// Super Admin navigation (full system access)
 const superAdminNavigation = [
   { name: 'Super Admin', href: '/super-admin', icon: Building2 },
   { name: 'Tenant Management', href: '/super-admin/tenants', icon: Building2 },
@@ -68,21 +54,26 @@ interface SidebarProps {
 export function Sidebar({ className }: SidebarProps) {
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = React.useState(false);
-  const { colorScheme, setColorScheme } = useTheme();
   const { user } = useAuth();
 
-  // Determine which navigation to show based on current path and user role
-  const isAdminPath = pathname.startsWith('/admin');
-  const isSuperAdminPath = pathname.startsWith('/super-admin');
+  // Determine which navigation to show based on user role
+  const getNavigationForRole = () => {
+    if (!user) return memberNavigation;
 
-  // If user is super admin, show only super admin navigation
-  const currentNavigation = isSuperAdminPath
-    ? superAdminNavigation
-    : isAdminPath
-      ? adminNavigation
-      : user?.role === 'SUPER_ADMIN'
-        ? superAdminNavigation
-        : navigation;
+    switch (user.role) {
+      case 'SUPER_ADMIN':
+        return superAdminNavigation;
+      case 'ADMIN':
+      case 'OWNER':
+        return adminNavigation;
+      case 'MEMBER':
+      case 'USER':
+      default:
+        return memberNavigation;
+    }
+  };
+
+  const currentNavigation = getNavigationForRole();
 
   return (
     <div
@@ -144,28 +135,19 @@ export function Sidebar({ className }: SidebarProps) {
 
       {/* Footer */}
       <div className="border-t p-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <ColorPicker
-              currentScheme={colorScheme}
-              onColorChange={setColorScheme}
-            />
-            <ThemeToggle />
+        {!isCollapsed && (
+          <div className="rounded-lg bg-muted p-3">
+            <p className="text-xs font-medium text-muted-foreground">
+              Need help?
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Check our documentation or contact support.
+            </p>
+            <Button variant="outline" size="sm" className="mt-2 w-full">
+              Get Help
+            </Button>
           </div>
-          {!isCollapsed && (
-            <div className="rounded-lg bg-muted p-3">
-              <p className="text-xs font-medium text-muted-foreground">
-                Need help?
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Check our documentation or contact support.
-              </p>
-              <Button variant="outline" size="sm" className="mt-2 w-full">
-                Get Help
-              </Button>
-            </div>
-          )}
-        </div>
+        )}
       </div>
     </div>
   );

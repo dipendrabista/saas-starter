@@ -34,6 +34,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { makeAuthenticatedRequest } from '@/hooks/useAuth';
 
 interface Organization {
   id: string;
@@ -84,7 +85,9 @@ export default function OrganizationDashboardPage() {
   const fetchOrganization = async () => {
     try {
       setLoading(true);
-      const response = await fetch(`/api/organizations/${organizationId}`);
+      const response = await makeAuthenticatedRequest(
+        `/api/organizations/${organizationId}`
+      );
 
       if (!response.ok) {
         throw new Error('Failed to fetch organization');
@@ -111,9 +114,12 @@ export default function OrganizationDashboardPage() {
 
     try {
       setLoading(true);
-      const response = await fetch(`/api/organizations/${organizationId}`, {
-        method: 'DELETE',
-      });
+      const response = await makeAuthenticatedRequest(
+        `/api/organizations/${organizationId}`,
+        {
+          method: 'DELETE',
+        }
+      );
 
       if (!response.ok) {
         throw new Error('Failed to delete organization');

@@ -80,7 +80,20 @@ A **modern, designer-quality** Next.js SaaS Starter with TypeScript, Tailwind CS
    npm install
    ```
 
-3. **Set up environment variables**
+3. **Set up Google OAuth (Required for subdomain support)**
+
+   Go to [Google Cloud Console](https://console.cloud.google.com/):
+
+   a. Create a new project or select existing one
+   b. Enable Google+ API
+   c. Create OAuth 2.0 credentials
+   d. Add these **Authorized redirect URIs**:
+   - `http://localhost:3000` (main domain)
+   - `http://*.localhost:3000` (subdomain wildcard for development)
+   - `https://yourapp.com` (production main domain)
+   - `https://*.yourapp.com` (production subdomain wildcard)
+
+4. **Set up environment variables**
 
    ```bash
    cp .env.example .env.local
@@ -101,9 +114,19 @@ A **modern, designer-quality** Next.js SaaS Starter with TypeScript, Tailwind CS
    GOOGLE_CLIENT_SECRET="your-google-client-secret"
    GITHUB_CLIENT_ID="your-github-client-id"
    GITHUB_CLIENT_SECRET="your-github-client-secret"
+
+   # App Configuration
+   APP_DOMAIN="yourapp.com"  # Main domain for subdomain redirection
+   APP_DOMAIN_DEV="localhost:3000"  # Development domain
    ```
 
-4. **Set up the database**
+   **Important for Subdomain Support**: In Google Cloud Console, add these redirect URIs:
+   - `http://localhost:3000` (main domain)
+   - `http://*.localhost:3000` (subdomain wildcard for development)
+   - `https://yourapp.com` (production main domain)
+   - `https://*.yourapp.com` (production subdomain wildcard)
+
+5. **Set up the database**
 
    ```bash
    npm run db:generate
@@ -111,13 +134,13 @@ A **modern, designer-quality** Next.js SaaS Starter with TypeScript, Tailwind CS
    npm run db:seed
    ```
 
-5. **Start the development server**
+6. **Start the development server**
 
    ```bash
    npm run dev
    ```
 
-6. **Open your browser**
+7. **Open your browser**
    Navigate to [http://localhost:3000](http://localhost:3000)
 
 ## 📁 Project Structure
@@ -308,6 +331,7 @@ Make sure to set these in production:
 - `DATABASE_URL`
 - `NEXTAUTH_URL`
 - `NEXTAUTH_SECRET`
+- `APP_DOMAIN` - Main domain for subdomain redirection (e.g., yourapp.com)
 - OAuth provider credentials
 
 ## 📈 Performance

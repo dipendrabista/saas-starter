@@ -32,6 +32,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { useGoogleAuth } from '@/hooks/useGoogleAuth';
+import { setSubdomainAuth } from '@/lib/auth/subdomain-auth';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -44,6 +45,16 @@ export default function LoginPage() {
 
   // Local error state for Google OAuth
   const [localError, setLocalError] = useState<string | null>(null);
+
+  // Check if we're on main domain or tenant subdomain
+  const isMainDomain =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1');
+  const isTenantSubdomain =
+    typeof window !== 'undefined' &&
+    window.location.hostname.includes('.localhost') &&
+    window.location.hostname !== 'localhost';
 
   // Real Google OAuth login function
   const handleGoogleLogin = async () => {
@@ -70,13 +81,12 @@ export default function LoginPage() {
         const data = await response.json();
 
         if (data.success) {
-          // Store token in localStorage
-          if (typeof window !== 'undefined') {
-            localStorage.setItem('auth_token', data.accessToken);
-          }
+          // The authentication cookies are already set by the backend
+          // Just redirect to the appropriate page
+          const redirectTo = data.redirectTo || '/dashboard';
 
-          // Redirect to dashboard
-          router.push('/dashboard');
+          // Force a page reload to refresh the authentication context
+          window.location.href = redirectTo;
         } else {
           setLocalError(data.error || 'Demo authentication failed');
         }
@@ -90,6 +100,11 @@ export default function LoginPage() {
       }
 
       // Initialize Google OAuth
+      if (!window.google?.accounts?.oauth2) {
+        setLocalError('Google OAuth not available');
+        return;
+      }
+
       const client = window.google.accounts.oauth2.initCodeClient({
         client_id: googleClientId,
         scope: 'email profile',
@@ -111,13 +126,48 @@ export default function LoginPage() {
             const data = await backendResponse.json();
 
             if (data.success) {
-              // Store token in localStorage
-              if (typeof window !== 'undefined') {
-                localStorage.setItem('auth_token', data.accessToken);
+              // Set authentication data for subdomain support
+              if (typeof window !== 'undefined' && data.accessToken) {
+                setSubdomainAuth({
+                  accessToken: data.accessToken,
+                  refreshToken: data.refreshToken || '',
+                  user: data.user,
+                  timestamp: Date.now(),
+                });
               }
 
-              // Redirect to dashboard
-              router.push('/dashboard');
+              // Handle redirect based on response
+              console.log('Login - Redirect data:', {
+                redirectTo: data.redirectTo,
+                hasRedirect: !!data.redirectTo,
+                isFullUrl: data.redirectTo?.startsWith('http'),
+              });
+
+              if (data.redirectTo) {
+                // Use the redirect URL from the backend
+                if (
+                  data.redirectTo.startsWith('http://') ||
+                  data.redirectTo.startsWith('https://')
+                ) {
+                  // Full URL redirect (to tenant subdomain)
+                  console.log(
+                    'Login - Redirecting to full URL:',
+                    data.redirectTo
+                  );
+                  window.location.href = data.redirectTo;
+                } else {
+                  // Relative URL redirect
+                  console.log(
+                    'Login - Redirecting to relative URL:',
+                    data.redirectTo
+                  );
+                  window.location.href = data.redirectTo;
+                }
+              } else {
+                // Fallback redirect
+                console.log('Login - No redirect URL, using fallback');
+                window.location.href = '/dashboard';
+              }
             } else {
               setLocalError(data.error || 'Google authentication failed');
             }
@@ -127,7 +177,6 @@ export default function LoginPage() {
         },
       });
 
-      // Request authorization code
       client.requestCode();
     } catch (err) {
       setLocalError('Google authentication failed. Please try again.');
@@ -196,7 +245,9 @@ export default function LoginPage() {
     try {
       const response = await login(formData);
       if (response.success) {
-        router.push('/dashboard');
+        // For regular login, we'll check setup completion in the dashboard
+        // Force a page reload to refresh the authentication context
+        window.location.href = '/dashboard';
       }
     } catch (error) {
       console.error('Login error:', error);
@@ -216,6 +267,27 @@ export default function LoginPage() {
             <ArrowLeft className="h-4 w-4" />
             <span>Back to Home</span>
           </Button>
+        </div>
+
+        {/* Domain Information */}
+        <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+          <div className="flex items-center space-x-2 mb-2">
+            <div className="h-2 w-2 bg-blue-500 rounded-full"></div>
+            <span className="text-sm font-medium text-blue-900">
+              {isMainDomain
+                ? 'Main Domain'
+                : isTenantSubdomain
+                  ? 'Tenant Subdomain'
+                  : 'Unknown Domain'}
+            </span>
+          </div>
+          <p className="text-xs text-blue-700">
+            {isMainDomain
+              ? 'This is the main domain. You will be redirected to your tenant subdomain after login.'
+              : isTenantSubdomain
+                ? 'This is a tenant subdomain. You will access your tenant dashboard directly.'
+                : 'Please check your domain configuration.'}
+          </p>
         </div>
 
         {/* Header */}
