@@ -93,17 +93,7 @@ export default function ProfilePage() {
       return false;
     }
 
-    if (!formData.email.trim()) {
-      setError('Email is required');
-      return false;
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(formData.email)) {
-      setError('Please enter a valid email address');
-      return false;
-    }
-
+    // Email validation removed since email cannot be changed
     return true;
   };
 
@@ -164,7 +154,7 @@ export default function ProfilePage() {
         },
         body: JSON.stringify({
           name: formData.name,
-          email: formData.email,
+          // Email is not sent since it cannot be changed
         }),
       });
 
@@ -392,9 +382,13 @@ export default function ProfilePage() {
                       type="email"
                       value={formData.email}
                       onChange={handleInputChange}
-                      disabled={!isEditing}
+                      disabled={true}
+                      className="bg-muted/50 text-muted-foreground cursor-not-allowed"
                       required
                     />
+                    <p className="text-xs text-muted-foreground">
+                      Email cannot be changed for security reasons
+                    </p>
                   </div>
                 </div>
 

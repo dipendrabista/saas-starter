@@ -2,6 +2,109 @@
  * Organization API Routes
  *
  * Handles organization CRUD operations
+ *
+ * @swagger
+ * /api/organizations:
+ *   get:
+ *     summary: Get user's organizations
+ *     description: Retrieve all organizations that the authenticated user has access to
+ *     tags: [Organizations]
+ *     security:
+ *       - bearerAuth: []
+ *       - cookieAuth: []
+ *     responses:
+ *       200:
+ *         description: Organizations retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 organizations:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Organization'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *   post:
+ *     summary: Create new organization
+ *     description: Create a new organization within the user's tenant
+ *     tags: [Organizations]
+ *     security:
+ *       - bearerAuth: []
+ *       - cookieAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 description: Organization name
+ *                 example: Engineering Team
+ *               description:
+ *                 type: string
+ *                 description: Organization description
+ *                 example: Main engineering organization
+ *               logo:
+ *                 type: string
+ *                 description: Organization logo URL
+ *                 example: https://example.com/logo.png
+ *               website:
+ *                 type: string
+ *                 description: Organization website
+ *                 example: https://engineering.example.com
+ *     responses:
+ *       201:
+ *         description: Organization created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 organization:
+ *                   $ref: '#/components/schemas/Organization'
+ *                 message:
+ *                   type: string
+ *                   example: Organization created successfully
+ *       400:
+ *         description: Validation error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 
 import { NextRequest, NextResponse } from 'next/server';

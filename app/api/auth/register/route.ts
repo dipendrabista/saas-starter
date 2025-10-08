@@ -2,6 +2,92 @@
  * Register API Route
  *
  * Handles user registration
+ *
+ * @swagger
+ * /api/auth/register:
+ *   post:
+ *     summary: User registration
+ *     description: Register a new user account with email verification
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - password
+ *               - name
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 description: User email address
+ *                 example: user@example.com
+ *               password:
+ *                 type: string
+ *                 minLength: 8
+ *                 description: User password (minimum 8 characters)
+ *                 example: password123
+ *               name:
+ *                 type: string
+ *                 minLength: 2
+ *                 description: User full name
+ *                 example: John Doe
+ *               role:
+ *                 type: string
+ *                 enum: [SUPER_ADMIN, ADMIN, USER]
+ *                 description: User role (optional, defaults to ADMIN for new users)
+ *                 example: ADMIN
+ *     responses:
+ *       200:
+ *         description: Registration successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 user:
+ *                   $ref: '#/components/schemas/User'
+ *                 accessToken:
+ *                   type: string
+ *                   description: JWT access token
+ *                   example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+ *                 refreshToken:
+ *                   type: string
+ *                   description: JWT refresh token
+ *                   example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+ *                 setupCompleted:
+ *                   type: boolean
+ *                   description: Whether user setup is completed
+ *                   example: false
+ *                 redirectTo:
+ *                   type: string
+ *                   description: Redirect URL after registration
+ *                   example: /auth/verify-email?email=user@example.com
+ *                 tenantSubdomain:
+ *                   type: string
+ *                   description: Tenant subdomain for the user
+ *                   example: user
+ *                 message:
+ *                   type: string
+ *                   example: Registration successful
+ *       400:
+ *         description: Validation error or user already exists
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 
 import { NextRequest, NextResponse } from 'next/server';

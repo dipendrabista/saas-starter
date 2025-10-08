@@ -22,6 +22,7 @@ import {
   Home,
   LogOut,
   Building2,
+  BookOpen,
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { useAuth } from '@/hooks/useAuth';
@@ -37,6 +38,7 @@ const adminNavigation = [
   { name: 'Organizations', href: '/organizations', icon: Building2 },
   { name: 'Tenant Settings', href: '/tenant/settings', icon: Settings },
   { name: 'Admin Panel', href: '/admin', icon: Shield },
+  { name: 'API Docs', href: '/api-docs', icon: BookOpen },
   { name: 'Subscription', href: '/subscription', icon: CreditCard },
 ];
 
