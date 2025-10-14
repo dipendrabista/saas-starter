@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { PrismaClient } from '@prisma/client';
+import { audit, createAuditContextFromHeaders } from '@/lib/audit';
+import { AUDIT_EVENTS } from '@/lib/audit/types';
+import { withAuth } from '@/lib/auth/middleware';
+
+const prisma = new PrismaClient();
 
 // Validation schema - only name can be updated
 const profileUpdateSchema = z.object({
@@ -7,35 +13,52 @@ const profileUpdateSchema = z.object({
   // Email is not included since it cannot be changed
 });
 
-// Mock function to update user profile
-// In production, this would update the user in your database
+// Update user profile in database
 async function updateUserProfile(
   userId: string,
   data: { name: string }
-): Promise<boolean> {
+): Promise<{ success: boolean; oldName?: string }> {
   try {
-    // Mock profile update
-    // In production, you would:
-    // 1. Find the user by ID
-    // 2. Update their name only (email cannot be changed)
+    // Get old name for audit trail
+    const oldUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { name: true },
+    });
 
-    console.log(`Updating profile for user ${userId}:`, data);
+    // Update user profile
+    await prisma.user.update({
+      where: { id: userId },
+      data: { name: data.name },
+    });
 
-    // For demo purposes, always return true
-    return true;
+    return { success: true, oldName: oldUser?.name || '' };
   } catch (error) {
     console.error('Profile update error:', error);
-    return false;
+    return { success: false };
   }
 }
 
-export async function PUT(request: NextRequest) {
+export const PUT = withAuth(async (request: NextRequest, { user }: any) => {
   try {
     const body = await request.json();
+
+    // Create audit context
+    const auditContext = createAuditContextFromHeaders(request, user);
 
     // Validate input
     const validationResult = profileUpdateSchema.safeParse(body);
     if (!validationResult.success) {
+      // Log validation failure
+      await audit.logDataModification(
+        auditContext,
+        'user.profile.update.validation_failed',
+        {
+          userId: user.id,
+          error: validationResult.error.errors[0]?.message,
+          success: false,
+        }
+      );
+
       return NextResponse.json(
         {
           success: false,
@@ -47,16 +70,21 @@ export async function PUT(request: NextRequest) {
 
     const { name } = validationResult.data;
 
-    // In production, you would:
-    // 1. Get the user ID from the JWT token or session
-    // 2. Update only the user's name (email cannot be changed)
+    // Update user profile
+    const result = await updateUserProfile(user.id, { name });
 
-    // For demo purposes, we'll use a mock user ID
-    const userId = 'mock-user-id';
+    if (!result.success) {
+      // Log update failure
+      await audit.logError(
+        auditContext,
+        'user.profile.update.failed',
+        new Error('Profile update failed'),
+        {
+          userId: user.id,
+          attemptedName: name,
+        }
+      );
 
-    const updated = await updateUserProfile(userId, { name });
-
-    if (!updated) {
       return NextResponse.json(
         {
           success: false,
@@ -66,12 +94,39 @@ export async function PUT(request: NextRequest) {
       );
     }
 
+    // Log successful profile update
+    await audit.logDataModification(
+      auditContext,
+      AUDIT_EVENTS.USER.PROFILE_UPDATED,
+      {
+        userId: user.id,
+        oldName: result.oldName,
+        newName: name,
+        changes: ['name'],
+        success: true,
+      }
+    );
+
     return NextResponse.json({
       success: true,
       message: 'Profile updated successfully.',
     });
   } catch (error) {
     console.error('Profile update error:', error);
+
+    // Log error
+    try {
+      const auditContext = createAuditContextFromHeaders(request);
+      await audit.logError(
+        auditContext,
+        'user.profile.update.error',
+        error as Error,
+        { userId: (error as any).userId }
+      );
+    } catch (auditError) {
+      console.error('Failed to log audit error:', auditError);
+    }
+
     return NextResponse.json(
       {
         success: false,
@@ -80,4 +135,4 @@ export async function PUT(request: NextRequest) {
       { status: 500 }
     );
   }
-}
+});

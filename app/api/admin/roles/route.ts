@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
+import { audit, createAuditContextFromHeaders } from '@/lib/audit';
+import { AUDIT_EVENTS } from '@/lib/audit/types';
 // Tenant helpers removed for demo purposes
 // import {
 //   validateTenantContext,
@@ -168,6 +170,20 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    // Log role creation
+    const auditContext = createAuditContextFromHeaders(request);
+    await audit.logDataModification(
+      auditContext,
+      'admin.role.created',
+      {
+        roleId: newRole.id,
+        roleName: newRole.name,
+        roleSlug: newRole.slug,
+        isSystem: newRole.isSystem,
+        success: true,
+      }
+    );
+
     return NextResponse.json(
       {
         success: true,
@@ -245,6 +261,13 @@ export async function PUT(request: NextRequest) {
       }
     }
 
+    // Track changes for audit
+    const changes: string[] = [];
+    if (name && name !== existingRole.name) changes.push('name');
+    if (description && description !== existingRole.description)
+      changes.push('description');
+    if (slug && slug !== existingRole.slug) changes.push('slug');
+
     // Update role
     const updatedRole = await prisma.role.update({
       where: { id },
@@ -264,6 +287,25 @@ export async function PUT(request: NextRequest) {
         updatedAt: true,
       },
     });
+
+    // Log role update
+    const auditContext = createAuditContextFromHeaders(request);
+    await audit.logDataModification(
+      auditContext,
+      'admin.role.updated',
+      {
+        roleId: updatedRole.id,
+        roleName: updatedRole.name,
+        roleSlug: updatedRole.slug,
+        changes,
+        oldValues: {
+          name: existingRole.name,
+          description: existingRole.description,
+          slug: existingRole.slug,
+        },
+        success: true,
+      }
+    );
 
     return NextResponse.json(
       {
@@ -343,6 +385,21 @@ export async function DELETE(request: NextRequest) {
     await prisma.role.delete({
       where: { id },
     });
+
+    // Log role deletion
+    const auditContext = createAuditContextFromHeaders(request);
+    await audit.logDataModification(
+      auditContext,
+      'admin.role.deleted',
+      {
+        roleId: existingRole.id,
+        roleName: existingRole.name,
+        roleSlug: existingRole.slug,
+        isSystem: existingRole.isSystem,
+        severity: 'HIGH',
+        success: true,
+      }
+    );
 
     return NextResponse.json(
       {

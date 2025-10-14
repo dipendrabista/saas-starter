@@ -3,6 +3,7 @@ import { Inter, Poppins } from 'next/font/google';
 import { Providers } from '@/components/providers/Providers';
 import { EnhancedErrorBoundary } from '@/components/common/EnhancedErrorBoundary';
 import { PerformanceMonitor } from '@/components/common/PerformanceMonitor';
+import { KeyboardShortcutsProvider } from './KeyboardShortcutsProvider';
 import { Toaster } from 'sonner';
 import './globals.css';
 
@@ -101,15 +102,17 @@ export default function RootLayout({
           enableReporting={process.env.NODE_ENV === 'production'}
           showDetails={process.env.NODE_ENV === 'development'}
         >
-          <Providers>
-            {children}
-            <PerformanceMonitor
-              enabled={process.env.NODE_ENV === 'production'}
-              reportInterval={30000}
-            />
-          </Providers>
+          <KeyboardShortcutsProvider>
+            <Providers>
+              {children}
+              <PerformanceMonitor
+                enabled={process.env.NODE_ENV === 'production'}
+                reportInterval={30000}
+              />
+            </Providers>
+          </KeyboardShortcutsProvider>
         </EnhancedErrorBoundary>
-        <Toaster />
+        <Toaster position="top-right" richColors />
       </body>
     </html>
   );

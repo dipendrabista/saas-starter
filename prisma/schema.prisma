@@ -143,7 +143,7 @@ model User {
   accounts      Account[]
   sessions      Session[]
   files         File[]
-  auditLogs     AuditLog[]
+  auditLogs     AuditLog[] @relation("AuditActor")
   notifications Notification[]
   passwordResetTokens PasswordResetToken[]
 }
@@ -221,19 +221,58 @@ model File {
 
 // Audit Logs
 model AuditLog {
-  id         String   @id @default(cuid())
-  userId     String
-  tenantId   String?  // Tenant isolation
-  action     String // CREATE, UPDATE, DELETE, LOGIN, LOGOUT, etc.
-  resource   String // User, File, Subscription, etc.
-  resourceId String?
-  details    String? // JSON string with additional details
-  ipAddress  String?
-  userAgent  String?
-  createdAt  DateTime @default(now())
+  id             String   @id @default(cuid())
+  
+  // Event Information
+  action         String   // CREATE, UPDATE, DELETE, LOGIN, LOGOUT, etc.
+  resource       String   // User, File, Subscription, etc.
+  resourceId     String?  // ID of the affected resource
+  
+  // Actor Information (optional for system/anonymous logs)
+  actorId        String?  // User who performed the action (nullable for system events)
+  actorName      String   // Name of the actor
+  actorEmail     String?  // Email of the actor
+  actorRole      String?  // Role of the actor
+  
+  // Target Information (optional)
+  targetId       String?  // ID of the target resource
+  targetName     String?  // Name of the target resource
+  targetType     String?  // Type of the target resource
+  
+  // Event Metadata
+  metadata       String?  // Additional event data (JSON string for SQLite compatibility)
+  severity       String   @default("LOW") // LOW, MEDIUM, HIGH, CRITICAL
+  category       String   @default("DATA_ACCESS") // AUTHENTICATION, AUTHORIZATION, etc.
+  
+  // Request Information
+  ipAddress      String?
+  userAgent      String?
+  sessionId      String?
+  
+  // Multi-tenancy
+  tenantId       String?  // Tenant isolation
+  projectId      String?  // Project context
+  organizationId String?  // Organization context
+  
+  // Timestamps
+  timestamp      DateTime @default(now()) // When the event occurred
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
-  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tenant Tenant? @relation(fields: [tenantId], references: [id])
+  // Relationships (optional to allow system/anonymous logs)
+  actor          User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  tenant         Tenant?  @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  
+  // Indexes for performance
+  @@index([action])
+  @@index([resource])
+  @@index([actorId])
+  @@index([tenantId])
+  @@index([timestamp])
+  @@index([severity])
+  @@index([category])
+  @@index([resourceId])
+  @@index([targetId])
 }
 
 // Notifications

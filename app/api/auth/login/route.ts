@@ -69,6 +69,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authService } from '@/lib/auth/auth.service';
 import { withOptionalAuth } from '@/lib/auth/middleware';
+import { audit } from '@/lib/audit';
+import { createAuditContextFromRequest } from '@/lib/audit/helpers';
 
 // POST /api/auth/login - User login
 export async function POST(request: NextRequest) {
@@ -88,6 +90,19 @@ export async function POST(request: NextRequest) {
     const result = await authService.login({ email, password });
 
     if (!result.success) {
+      // Log failed login attempt
+      const context = createAuditContextFromRequest(request, {
+        id: 'anonymous',
+        name: email,
+        email: email,
+      });
+
+      await audit.logAuth(context, 'user.login_failed', {
+        method: 'email',
+        reason: result.error || 'Invalid credentials',
+        requiresVerification: result.requiresVerification,
+      });
+
       // Handle email verification requirement
       if (result.requiresVerification) {
         return NextResponse.json(
@@ -115,6 +130,13 @@ export async function POST(request: NextRequest) {
       message: result.message,
     });
 
+    // Log successful login
+    const context = createAuditContextFromRequest(request, result.user);
+    await audit.logAuth(context, 'user.login', {
+      method: 'email',
+      success: true,
+    });
+
     // Return tokens in JSON response for localStorage authentication
     return NextResponse.json({
       success: true,
@@ -125,6 +147,21 @@ export async function POST(request: NextRequest) {
     });
   } catch (error: any) {
     console.error('Login API error:', error);
+
+    // Log login error
+    try {
+      const context = createAuditContextFromRequest(request, {
+        id: 'anonymous',
+        name: 'Unknown',
+      });
+      await audit.logError(context, 'api.error', error, {
+        endpoint: '/api/auth/login',
+        method: 'POST',
+      });
+    } catch (auditError) {
+      console.error('Audit logging error:', auditError);
+    }
+
     return NextResponse.json(
       { success: false, error: 'Login failed' },
       { status: 500 }

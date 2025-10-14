@@ -5,11 +5,23 @@
  */
 
 export const auditConfig = {
+  // Audit Provider Selection
+  provider: process.env.AUDIT_PROVIDER || 'prisma', // 'retraced', 'custom', or 'prisma'
+
   // Retraced Configuration
   retraced: {
     apiToken: process.env.RETRACED_API_TOKEN,
     projectId: process.env.RETRACED_PROJECT_ID,
     endpoint: process.env.RETRACED_ENDPOINT || 'https://api.retraced.io',
+  },
+
+  // Custom Database Configuration
+  custom: {
+    tableName: process.env.AUDIT_TABLE_NAME || 'audit_logs',
+    batchSize: parseInt(process.env.AUDIT_BATCH_SIZE || '100'),
+    flushInterval: parseInt(process.env.AUDIT_FLUSH_INTERVAL || '5000'),
+    maxRetries: parseInt(process.env.AUDIT_MAX_RETRIES || '3'),
+    retryDelay: parseInt(process.env.AUDIT_RETRY_DELAY || '1000'),
   },
 
   // Feature Flags
@@ -128,17 +140,24 @@ export const auditConfig = {
 export function validateAuditConfig() {
   const errors: string[] = [];
 
-  if (auditConfig.features.enabled) {
+  // Only validate Retraced config if using Retraced provider
+  if (auditConfig.features.enabled && auditConfig.provider === 'retraced') {
     if (!auditConfig.retraced.apiToken) {
       errors.push(
-        'RETRACED_API_TOKEN is required when audit logging is enabled'
+        'RETRACED_API_TOKEN is required when using Retraced provider'
       );
     }
     if (!auditConfig.retraced.projectId) {
       errors.push(
-        'RETRACED_PROJECT_ID is required when audit logging is enabled'
+        'RETRACED_PROJECT_ID is required when using Retraced provider'
       );
     }
+  }
+
+  // For prisma/custom providers, no additional validation needed
+  if (auditConfig.provider === 'prisma' || auditConfig.provider === 'custom') {
+    // Database URL is already validated by Prisma
+    return true;
   }
 
   if (errors.length > 0) {
@@ -151,6 +170,12 @@ export function validateAuditConfig() {
 
 // Helper functions
 export function isAuditEnabled(): boolean {
+  // For prisma/custom providers, just check if enabled
+  if (auditConfig.provider === 'prisma' || auditConfig.provider === 'custom') {
+    return auditConfig.features.enabled;
+  }
+
+  // For Retraced, validate config
   return auditConfig.features.enabled && validateAuditConfig();
 }
 

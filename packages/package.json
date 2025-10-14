@@ -1,0 +1,57 @@
+{
+  "name": "@your-org/saas-modules",
+  "version": "1.0.0",
+  "description": "Complete SaaS modules collection - Authentication, Audit, Stripe, UI Components, and more",
+  "private": true,
+  "workspaces": [
+    "../lib/audit",
+    "../lib/auth",
+    "../lib/stripe",
+    "../lib/email-verification",
+    "../lib/google-oauth",
+    "../components"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "dev": "npm run dev --workspaces",
+    "test": "npm run test --workspaces",
+    "lint": "npm run lint --workspaces",
+    "lint:fix": "npm run lint:fix --workspaces",
+    "clean": "npm run clean --workspaces",
+    "publish:all": "npm run prepublishOnly --workspaces",
+    "install:all": "npm install --workspaces"
+  },
+  "keywords": [
+    "saas",
+    "modules",
+    "authentication",
+    "audit",
+    "stripe",
+    "ui-components",
+    "nextjs",
+    "react",
+    "typescript"
+  ],
+  "author": "Your Organization",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/saas-modules.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-org/saas-modules/issues"
+  },
+  "homepage": "https://github.com/your-org/saas-modules#readme",
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "eslint": "^8.0.0",
+    "jest": "^29.0.0",
+    "typescript": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=16.0.0",
+    "npm": ">=8.0.0"
+  }
+}

@@ -134,6 +134,45 @@ A **modern, designer-quality** Next.js SaaS Starter with TypeScript, Tailwind CS
    npm run db:seed
    ```
 
+   **Available Seed Commands:**
+
+   ```bash
+   # Development seed (creates test users and demo data)
+   npm run db:seed
+
+   # Production seed (creates realistic demo tenants and users)
+   npm run db:seed-production
+
+   # Auth-specific seed (creates authentication test data)
+   npm run db:seed-auth
+
+   # Plans seed (creates subscription plans)
+   npm run db:seed-plans
+
+   # Create a test user
+   npm run db:create-test-user
+   ```
+
+   **Super Admin Access:**
+
+   After running the seed, you'll have access to these accounts:
+
+   **Development Seed (`npm run db:seed`):**
+   - **Super Admin**: `superadmin@example.com` / `password123`
+   - **Admin User**: `admin@example.com` / `password123`
+   - **Regular User**: `test@example.com` / `password123`
+
+   **Production Seed (`npm run db:seed-production`):**
+   - **Super Admin**: `admin@yourapp.com` / `admin123`
+   - **Demo Tenants**: Multiple demo organizations with users
+
+   **Super Admin Features:**
+   - Full system access across all tenants
+   - User management and role assignment
+   - Tenant creation and management
+   - System-wide audit logs
+   - Billing and subscription management
+
 6. **Start the development server**
 
    ```bash
@@ -305,14 +344,88 @@ npm run lint
 - **Integration Tests**: Full user flows
 - **Accessibility Tests**: WCAG compliance
 
+## 🗄️ Database Management
+
+### **Available Commands**
+
+```bash
+# Database setup
+npm run db:generate    # Generate Prisma client
+npm run db:push        # Push schema to database
+npm run db:migrate     # Run database migrations
+npm run db:studio      # Open Prisma Studio
+
+# Seeding commands
+npm run db:seed                    # Development seed
+npm run db:seed-production         # Production seed
+npm run db:seed-auth              # Auth-specific seed
+npm run db:seed-plans             # Subscription plans seed
+npm run db:create-test-user       # Create a test user
+
+# Database utilities
+npm run db:reset                  # Reset database (development only)
+npm run db:backup                 # Create database backup
+```
+
+### **Super Admin Setup**
+
+The application includes a comprehensive super admin system:
+
+**Development Environment:**
+
+```bash
+npm run db:seed
+# Login with: superadmin@example.com / password123
+```
+
+**Production Environment:**
+
+```bash
+npm run db:seed-production
+# Login with: admin@yourapp.com / admin123
+```
+
+**Super Admin Capabilities:**
+
+- 🏢 **Tenant Management**: Create, update, delete tenants
+- 👥 **User Management**: Manage users across all tenants
+- 🔐 **Role Management**: Assign roles and permissions
+- 📊 **System Analytics**: View system-wide statistics
+- 📝 **Audit Logs**: Monitor all system activities
+- 💳 **Billing Management**: Manage subscriptions and payments
+- ⚙️ **System Configuration**: Global settings and features
+
 ## 🚀 Deployment
+
+### **Pre-Deployment Setup**
+
+1. **Set up production database**
+
+   ```bash
+   # For production, use PostgreSQL or MySQL
+   DATABASE_URL="postgresql://user:password@localhost:5432/your_db"
+   ```
+
+2. **Run production seed**
+
+   ```bash
+   npm run db:seed-production
+   ```
+
+3. **Set environment variables**
+   ```env
+   NEXTAUTH_URL="https://yourapp.com"
+   NEXTAUTH_SECRET="your-production-secret"
+   APP_DOMAIN="yourapp.com"
+   ```
 
 ### **Vercel (Recommended)**
 
 1. Push your code to GitHub
 2. Connect your repository to Vercel
 3. Set environment variables in Vercel dashboard
-4. Deploy automatically on push
+4. Run production seed after deployment
+5. Deploy automatically on push
 
 ### **Docker**
 
@@ -388,6 +501,38 @@ Complete documentation is available in the `docs/` folder:
 - [Auth Module Setup](./docs/auth-module/README.md) - Authentication & authorization
 - [Usage Examples](./docs/payment-system/USAGE_EXAMPLES.md) - Code examples
 - [Deployment Guide](./docs/setup/DEPLOYMENT.md) - Production deployment
+
+## ⚡ Quick Reference
+
+### **Essential Commands**
+
+```bash
+# Setup (first time)
+npm install
+npm run db:generate
+npm run db:push
+npm run db:seed
+
+# Development
+npm run dev                    # Start development server
+npm run db:studio             # Open database browser
+
+# Production Setup
+npm run db:seed-production    # Create production data
+npm run build                 # Build for production
+npm start                     # Start production server
+
+# Super Admin Access
+# Development: superadmin@example.com / password123
+# Production: admin@yourapp.com / admin123
+```
+
+### **Key URLs**
+
+- **Main App**: `http://localhost:3000`
+- **Admin Dashboard**: `http://localhost:3000/admin`
+- **Super Admin**: `http://localhost:3000/super-admin`
+- **Database Studio**: Run `npm run db:studio`
 
 ## 📞 Support
 

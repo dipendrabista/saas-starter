@@ -30,7 +30,22 @@ export function useTenant(): UseTenantReturn {
       setIsLoading(true);
       setError(null);
 
-      const response = await fetch('/api/tenants/simple');
+      // Get token from localStorage (Google OAuth) or cookies
+      const accessToken = localStorage.getItem('access_token');
+
+      const headers: HeadersInit = {
+        'Content-Type': 'application/json',
+      };
+
+      // Add Authorization header if token exists in localStorage
+      if (accessToken) {
+        headers['Authorization'] = `Bearer ${accessToken}`;
+      }
+
+      const response = await fetch('/api/tenants/simple', {
+        credentials: 'include', // For cookie-based auth
+        headers,
+      });
       if (!response.ok) {
         throw new Error('Failed to fetch tenant information');
       }
@@ -51,11 +66,22 @@ export function useTenant(): UseTenantReturn {
       try {
         setError(null);
 
+        // Get token from localStorage (Google OAuth) or cookies
+        const accessToken = localStorage.getItem('access_token');
+
+        const headers: HeadersInit = {
+          'Content-Type': 'application/json',
+        };
+
+        // Add Authorization header if token exists in localStorage
+        if (accessToken) {
+          headers['Authorization'] = `Bearer ${accessToken}`;
+        }
+
         const response = await fetch('/api/tenants', {
           method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-          },
+          credentials: 'include', // For cookie-based auth
+          headers,
           body: JSON.stringify(data),
         });
 

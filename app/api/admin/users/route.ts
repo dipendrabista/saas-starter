@@ -356,6 +356,14 @@ export async function PUT(request: NextRequest) {
       }
     }
 
+    // Track changes for audit
+    const changes: string[] = [];
+    if (name && name !== existingUser.name) changes.push('name');
+    if (email && email !== existingUser.email) changes.push('email');
+    if (role && role !== existingUser.role) changes.push('role');
+    if (isActive !== undefined && isActive !== existingUser.isActive)
+      changes.push('isActive');
+
     // Update user
     const updatedUser = await prisma.user.update({
       where: { id },
@@ -376,6 +384,27 @@ export async function PUT(request: NextRequest) {
         updatedAt: true,
       },
     });
+
+    // Create audit context and log user update
+    const auditContext = createAuditContextFromHeaders(request);
+    await audit.logUser(
+      auditContext,
+      AUDIT_EVENTS.USER.UPDATED,
+      updatedUser.id,
+      updatedUser.name || updatedUser.email,
+      {
+        email: updatedUser.email,
+        role: updatedUser.role,
+        isActive: updatedUser.isActive,
+        changes,
+        oldValues: {
+          name: existingUser.name,
+          email: existingUser.email,
+          role: existingUser.role,
+          isActive: existingUser.isActive,
+        },
+      }
+    );
 
     return createTenantResponse(
       {
@@ -466,6 +495,21 @@ export async function DELETE(request: NextRequest) {
     await prisma.user.delete({
       where: { id },
     });
+
+    // Create audit context and log user deletion
+    const auditContext = createAuditContextFromHeaders(request);
+    await audit.logUser(
+      auditContext,
+      AUDIT_EVENTS.USER.DELETED,
+      existingUser.id,
+      existingUser.name || existingUser.email,
+      {
+        email: existingUser.email,
+        role: existingUser.role,
+        deletedBy: userId,
+        severity: 'HIGH',
+      }
+    );
 
     return createTenantResponse(
       {

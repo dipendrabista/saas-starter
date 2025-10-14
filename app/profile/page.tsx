@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
+import { useOrganization } from '@/contexts/OrganizationContext';
 import { Button } from '@/components/common/Button';
 import {
   Card,
@@ -18,7 +19,6 @@ import { Badge } from '@/components/common/Badge';
 import {
   User,
   Mail,
-  Shield,
   Calendar,
   Save,
   Edit3,
@@ -50,6 +50,7 @@ interface ProfileResponse {
 export default function ProfilePage() {
   const router = useRouter();
   const { user, logout } = useAuth();
+  const { currentOrganization } = useOrganization();
   const [isEditing, setIsEditing] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -225,48 +226,6 @@ export default function ProfilePage() {
       }
     } catch (error) {
       console.error('Password change error:', error);
-      setError('Network error. Please try again.');
-      toast.error('Network error', {
-        description: 'Please check your connection and try again.',
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleDeleteAccount = async () => {
-    if (
-      !confirm(
-        'Are you sure you want to delete your account? This action cannot be undone.'
-      )
-    ) {
-      return;
-    }
-
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const response = await fetch('/api/user/delete-account', {
-        method: 'DELETE',
-      });
-
-      const data: ProfileResponse = await response.json();
-
-      if (data.success) {
-        toast.success('Account deleted successfully!', {
-          description: 'Your account has been permanently deleted.',
-        });
-        logout();
-        router.push('/');
-      } else {
-        setError(data.error || 'Failed to delete account');
-        toast.error('Failed to delete account', {
-          description: data.error || 'Please try again later.',
-        });
-      }
-    } catch (error) {
-      console.error('Account deletion error:', error);
       setError('Network error. Please try again.');
       toast.error('Network error', {
         description: 'Please check your connection and try again.',
@@ -557,52 +516,6 @@ export default function ProfilePage() {
                   </P>
                 </div>
               )}
-            </CardContent>
-          </Card>
-
-          {/* Account Actions */}
-          <Card className="border-destructive/20">
-            <CardHeader>
-              <CardTitle className="flex items-center space-x-2 text-destructive">
-                <AlertCircle className="w-5 h-5" />
-                <span>Danger Zone</span>
-              </CardTitle>
-              <CardDescription>
-                Irreversible and destructive actions
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between p-4 border border-destructive/20 rounded-lg">
-                  <div>
-                    <H2 className="text-lg font-semibold text-destructive">
-                      Delete Account
-                    </H2>
-                    <P className="text-sm text-muted-foreground">
-                      Permanently delete your account and all associated data
-                    </P>
-                  </div>
-                  <Button
-                    variant="destructive"
-                    onClick={handleDeleteAccount}
-                    disabled={isLoading || user?.role === 'ADMIN'}
-                    title={
-                      user?.role === 'ADMIN'
-                        ? 'Admin accounts cannot be deleted'
-                        : 'Delete your account permanently'
-                    }
-                  >
-                    {isLoading ? (
-                      <>
-                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
-                        Deleting...
-                      </>
-                    ) : (
-                      'Delete Account'
-                    )}
-                  </Button>
-                </div>
-              </div>
             </CardContent>
           </Card>
         </div>

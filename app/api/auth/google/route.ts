@@ -6,7 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
-import { audit, createAuditContextFromHeaders } from '@/lib/audit/service';
+import { audit, createAuditContextFromHeaders } from '@/lib/audit';
 import { AUDIT_EVENTS } from '@/lib/audit/types';
 import { jwtService } from '@/lib/auth/jwt.service';
 
@@ -153,16 +153,14 @@ export async function POST(request: NextRequest) {
     if (user) {
       // User exists, check if they're active
       if (!user.isActive) {
-        await audit.logAuth(
-          auditContext,
-          AUDIT_EVENTS.AUTH.LOGIN_FAILED,
-          false,
-          {
-            reason: 'Account inactive',
-            email,
-            provider: 'google',
-          }
-        );
+        // Create context with user info for failed login
+        const failedContext = createAuditContextFromHeaders(request, user);
+        await audit.logAuth(failedContext, AUDIT_EVENTS.AUTH.LOGIN_FAILED, {
+          reason: 'Account inactive',
+          email,
+          provider: 'google',
+          success: false,
+        });
 
         return NextResponse.json(
           {
@@ -231,11 +229,16 @@ export async function POST(request: NextRequest) {
         });
       }
 
-      // Log successful login
-      await audit.logAuth(auditContext, AUDIT_EVENTS.AUTH.LOGIN, true, {
+      // Log successful login with updated user context (including tenantId)
+      const updatedContext = createAuditContextFromHeaders(
+        request,
+        updatedUser
+      );
+      await audit.logAuth(updatedContext, AUDIT_EVENTS.AUTH.LOGIN, {
         userId: updatedUser.id,
         userRole: updatedUser.role,
         provider: 'google',
+        tenantName: updatedUser.tenant?.name,
       });
 
       // Generate JWT tokens using our JWT service

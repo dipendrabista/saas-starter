@@ -11,29 +11,74 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const [loading, setLoading] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
-    // Simple check - if user is not on login page, assume they're authenticated
-    // In a real app, you'd check for JWT tokens or session cookies
-    const currentPath = window.location.pathname;
+    const checkAuth = async () => {
+      try {
+        // Get token from localStorage (Google OAuth) or cookies
+        const accessToken = localStorage.getItem('access_token');
 
-    // For demo purposes, allow access to admin pages
-    // In production, you'd implement proper authentication here
-    setTimeout(() => {
-      setLoading(false);
-    }, 1000);
-  }, []);
+        // Check if user is authenticated
+        const headers: HeadersInit = {
+          'Content-Type': 'application/json',
+        };
+
+        // Add Authorization header if token exists in localStorage
+        if (accessToken) {
+          headers['Authorization'] = `Bearer ${accessToken}`;
+        }
+
+        const response = await fetch('/api/auth/me', {
+          credentials: 'include', // For cookie-based auth
+          headers,
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+
+          // Check if user is admin or super admin
+          if (
+            data.user &&
+            (data.user.role === 'ADMIN' || data.user.role === 'SUPER_ADMIN')
+          ) {
+            setIsAuthenticated(true);
+          } else {
+            // Not an admin, redirect to dashboard
+            router.push('/dashboard');
+            return;
+          }
+        } else {
+          // Not authenticated, redirect to login
+          router.push('/auth/login?redirect=/admin');
+          return;
+        }
+      } catch (error) {
+        console.error('Auth check failed:', error);
+        router.push('/auth/login?redirect=/admin');
+        return;
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    checkAuth();
+  }, [router]);
 
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading admin dashboard...</p>
+          <p className="text-muted-foreground">Checking authentication...</p>
         </div>
       </div>
     );
+  }
+
+  if (!isAuthenticated) {
+    return null; // Will be redirected by useEffect
   }
 
   return (

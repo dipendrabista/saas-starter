@@ -63,6 +63,18 @@ export function MemberDashboard() {
           <Lead className="text-muted-foreground mt-2">
             Welcome to your personalized dashboard
           </Lead>
+          {/* Tenant Information */}
+          {user?.tenant && (
+            <div className="flex items-center gap-2 mt-3">
+              <Building2 className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm text-muted-foreground">
+                Working in:{' '}
+                <span className="font-medium text-foreground">
+                  {user.tenant.name}
+                </span>
+              </span>
+            </div>
+          )}
         </div>
         <div className="flex items-center space-x-2">
           <Badge variant={getRoleBadgeVariant(user?.role || 'MEMBER')}>
@@ -70,6 +82,79 @@ export function MemberDashboard() {
           </Badge>
         </div>
       </div>
+
+      {/* Organization Information - Only for USER role */}
+      {user?.role === 'USER' && currentOrganization && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Building2 className="h-5 w-5" />
+              Organization Information
+            </CardTitle>
+            <CardDescription>
+              Your organization details and contact information
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="space-y-2">
+                <h4 className="text-sm font-medium text-foreground">
+                  Organization Name
+                </h4>
+                <p className="text-sm text-muted-foreground">
+                  {currentOrganization.name}
+                </p>
+              </div>
+
+              {currentOrganization.description && (
+                <div className="space-y-2">
+                  <h4 className="text-sm font-medium text-foreground">
+                    Description
+                  </h4>
+                  <p className="text-sm text-muted-foreground">
+                    {currentOrganization.description}
+                  </p>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <h4 className="text-sm font-medium text-foreground">Created</h4>
+                <p className="text-sm text-muted-foreground">
+                  {new Date(currentOrganization.createdAt).toLocaleDateString()}
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="text-sm font-medium text-foreground">
+                  Your Role
+                </h4>
+                <Badge variant={getRoleBadgeVariant(user.role)}>
+                  {user.role}
+                </Badge>
+              </div>
+
+              {currentOrganization.description && (
+                <div className="space-y-2">
+                  <h4 className="text-sm font-medium text-foreground">
+                    Features
+                  </h4>
+                  <div className="flex flex-wrap gap-1">
+                    <Badge variant="outline" className="text-xs">
+                      Organization Management
+                    </Badge>
+                    <Badge variant="outline" className="text-xs">
+                      Team Collaboration
+                    </Badge>
+                    <Badge variant="outline" className="text-xs">
+                      Project Tracking
+                    </Badge>
+                  </div>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Organization Info */}
       {currentOrganization && (
@@ -86,8 +171,12 @@ export function MemberDashboard() {
           <CardContent>
             <div className="flex items-center justify-between">
               <div>
-                <H2 className="text-xl font-semibold">{currentOrganization.name}</H2>
-                <P className="text-muted-foreground">{currentOrganization.slug}</P>
+                <H2 className="text-xl font-semibold">
+                  {currentOrganization.name}
+                </H2>
+                <P className="text-muted-foreground">
+                  {currentOrganization.slug}
+                </P>
                 <div className="flex items-center space-x-2 mt-2">
                   <Badge variant="outline" className="text-xs">
                     {currentOrganization.role}
@@ -101,7 +190,9 @@ export function MemberDashboard() {
               </div>
               <Button
                 variant="outline"
-                onClick={() => router.push(`/organization/${currentOrganization.id}`)}
+                onClick={() =>
+                  router.push(`/organization/${currentOrganization.id}`)
+                }
               >
                 View Organization
               </Button>
@@ -132,16 +223,17 @@ export function MemberDashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {currentOrganization?.joinedAt 
-                ? new Date(currentOrganization.joinedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-                : 'N/A'
-              }
+              {currentOrganization?.joinedAt
+                ? new Date(currentOrganization.joinedAt).toLocaleDateString(
+                    'en-US',
+                    { month: 'short', day: 'numeric' }
+                  )
+                : 'N/A'}
             </div>
             <P className="text-xs text-muted-foreground">
-              {currentOrganization?.joinedAt 
+              {currentOrganization?.joinedAt
                 ? new Date(currentOrganization.joinedAt).getFullYear()
-                : 'Unknown'
-              }
+                : 'Unknown'}
             </P>
           </CardContent>
         </Card>
@@ -153,16 +245,20 @@ export function MemberDashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {user?.lastLoginAt 
-                ? new Date(user.lastLoginAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-                : 'Today'
-              }
+              {user?.lastLoginAt
+                ? new Date(user.lastLoginAt).toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                  })
+                : 'Today'}
             </div>
             <P className="text-xs text-muted-foreground">
-              {user?.lastLoginAt 
-                ? new Date(user.lastLoginAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
-                : 'Just now'
-              }
+              {user?.lastLoginAt
+                ? new Date(user.lastLoginAt).toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })
+                : 'Just now'}
             </P>
           </CardContent>
         </Card>
@@ -207,10 +303,11 @@ export function MemberDashboard() {
                 <div className="flex-1">
                   <P className="text-sm font-medium">Joined organization</P>
                   <P className="text-xs text-muted-foreground">
-                    {currentOrganization?.joinedAt 
-                      ? new Date(currentOrganization.joinedAt).toLocaleDateString()
-                      : 'Recently'
-                    }
+                    {currentOrganization?.joinedAt
+                      ? new Date(
+                          currentOrganization.joinedAt
+                        ).toLocaleDateString()
+                      : 'Recently'}
                   </P>
                 </div>
               </div>
@@ -224,9 +321,7 @@ export function MemberDashboard() {
               <Settings className="h-5 w-5" />
               <span>Quick Actions</span>
             </CardTitle>
-            <CardDescription>
-              Common tasks you can perform
-            </CardDescription>
+            <CardDescription>Common tasks you can perform</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
@@ -250,7 +345,9 @@ export function MemberDashboard() {
                 <Button
                   variant="outline"
                   className="w-full justify-start"
-                  onClick={() => router.push(`/organization/${currentOrganization.id}`)}
+                  onClick={() =>
+                    router.push(`/organization/${currentOrganization.id}`)
+                  }
                 >
                   <Building2 className="h-4 w-4 mr-2" />
                   View Organization
@@ -272,7 +369,8 @@ export function MemberDashboard() {
         <CardContent>
           <div className="space-y-2 text-blue-800">
             <P className="text-sm">
-              As a <strong>{user?.role || 'MEMBER'}</strong>, you have access to:
+              As a <strong>{user?.role || 'MEMBER'}</strong>, you have access
+              to:
             </P>
             <ul className="text-sm space-y-1 ml-4">
               <li>• View organization information</li>
@@ -281,8 +379,9 @@ export function MemberDashboard() {
               <li>• View your activity history</li>
             </ul>
             <P className="text-sm mt-3">
-              For administrative tasks like organization settings, tenant management, 
-              or subscription changes, please contact your organization owner or admin.
+              For administrative tasks like organization settings, tenant
+              management, or subscription changes, please contact your
+              organization owner or admin.
             </P>
           </div>
         </CardContent>

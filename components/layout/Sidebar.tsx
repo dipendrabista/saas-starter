@@ -38,6 +38,7 @@ const adminNavigation = [
   { name: 'Organizations', href: '/organizations', icon: Building2 },
   { name: 'Tenant Settings', href: '/tenant/settings', icon: Settings },
   { name: 'Admin Panel', href: '/admin', icon: Shield },
+  { name: 'Audit Logs', href: '/admin/audit', icon: FileText },
   { name: 'API Docs', href: '/api-docs', icon: BookOpen },
   { name: 'Subscription', href: '/subscription', icon: CreditCard },
 ];
@@ -46,7 +47,7 @@ const adminNavigation = [
 const superAdminNavigation = [
   { name: 'Super Admin', href: '/super-admin', icon: Building2 },
   { name: 'Tenant Management', href: '/super-admin/tenants', icon: Building2 },
-  { name: 'Audit Logs', href: '/super-admin/audit-logs', icon: BarChart3 },
+  { name: 'System Audit', href: '/admin/audit', icon: FileText },
 ];
 
 interface SidebarProps {

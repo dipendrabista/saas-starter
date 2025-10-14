@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import bcrypt from 'bcryptjs';
+import { PrismaClient } from '@prisma/client';
+import { audit, createAuditContextFromHeaders } from '@/lib/audit';
+import { AUDIT_EVENTS } from '@/lib/audit/types';
+import { withAuth } from '@/lib/auth/middleware';
+
+const prisma = new PrismaClient();
 
 // Validation schema
 const changePasswordSchema = z.object({
@@ -14,37 +20,33 @@ const changePasswordSchema = z.object({
     ),
 });
 
-// Mock function to verify current password
-// In production, this would check the current password against the stored hash
+// Verify current password against stored hash
 async function verifyCurrentPassword(userId: string, currentPassword: string): Promise<boolean> {
   try {
-    // Mock password verification
-    // In production, you would:
-    // 1. Get the user from database
-    // 2. Compare the current password with the stored hash using bcrypt
-    
-    // For demo purposes, accept any current password
-    return true;
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { password: true },
+    });
+
+    if (!user || !user.password) {
+      return false;
+    }
+
+    return await bcrypt.compare(currentPassword, user.password);
   } catch (error) {
     console.error('Password verification error:', error);
     return false;
   }
 }
 
-// Mock function to update user password
-// In production, this would update the password hash in your database
+// Update user password in database
 async function updateUserPassword(userId: string, hashedPassword: string): Promise<boolean> {
   try {
-    // Mock password update
-    // In production, you would:
-    // 1. Find the user by ID
-    // 2. Update their password hash
-    // 3. Invalidate any existing sessions if needed
+    await prisma.user.update({
+      where: { id: userId },
+      data: { password: hashedPassword },
+    });
     
-    console.log(`Updating password for user ${userId}`);
-    console.log(`New password hash: ${hashedPassword}`);
-    
-    // For demo purposes, always return true
     return true;
   } catch (error) {
     console.error('Password update error:', error);
@@ -52,13 +54,27 @@ async function updateUserPassword(userId: string, hashedPassword: string): Promi
   }
 }
 
-export async function PUT(request: NextRequest) {
+export const PUT = withAuth(async (request: NextRequest, { user }: any) => {
   try {
     const body = await request.json();
-    
+
+    // Create audit context
+    const auditContext = createAuditContextFromHeaders(request, user);
+
     // Validate input
     const validationResult = changePasswordSchema.safeParse(body);
     if (!validationResult.success) {
+      // Log validation failure
+      await audit.logDataModification(
+        auditContext,
+        'user.password.change.validation_failed',
+        {
+          userId: user.id,
+          error: validationResult.error.errors[0]?.message,
+          success: false,
+        }
+      );
+
       return NextResponse.json(
         {
           success: false,
@@ -70,18 +86,21 @@ export async function PUT(request: NextRequest) {
 
     const { currentPassword, newPassword } = validationResult.data;
 
-    // In production, you would:
-    // 1. Get the user ID from the JWT token or session
-    // 2. Verify the current password
-    // 3. Hash the new password
-    // 4. Update the user's password
-    
-    // For demo purposes, we'll use a mock user ID
-    const userId = 'mock-user-id';
-    
     // Verify current password
-    const isCurrentPasswordValid = await verifyCurrentPassword(userId, currentPassword);
+    const isCurrentPasswordValid = await verifyCurrentPassword(
+      user.id,
+      currentPassword
+    );
+
     if (!isCurrentPasswordValid) {
+      // Log failed password verification (security event)
+      await audit.logAuth(auditContext, 'user.password.verification_failed', {
+        userId: user.id,
+        reason: 'Incorrect current password',
+        success: false,
+        severity: 'HIGH',
+      });
+
       return NextResponse.json(
         {
           success: false,
@@ -96,9 +115,19 @@ export async function PUT(request: NextRequest) {
     const hashedPassword = await bcrypt.hash(newPassword, saltRounds);
 
     // Update user password
-    const updated = await updateUserPassword(userId, hashedPassword);
-    
+    const updated = await updateUserPassword(user.id, hashedPassword);
+
     if (!updated) {
+      // Log update failure
+      await audit.logError(
+        auditContext,
+        'user.password.change.failed',
+        new Error('Password update failed'),
+        {
+          userId: user.id,
+        }
+      );
+
       return NextResponse.json(
         {
           success: false,
@@ -108,13 +137,34 @@ export async function PUT(request: NextRequest) {
       );
     }
 
+    // Log successful password change (critical security event)
+    await audit.logAuth(auditContext, AUDIT_EVENTS.USER.PASSWORD_CHANGED, {
+      userId: user.id,
+      success: true,
+      severity: 'HIGH',
+      requiresNotification: true,
+    });
+
     return NextResponse.json({
       success: true,
       message: 'Password updated successfully.',
     });
-
   } catch (error) {
     console.error('Password change error:', error);
+
+    // Log error
+    try {
+      const auditContext = createAuditContextFromHeaders(request);
+      await audit.logError(
+        auditContext,
+        'user.password.change.error',
+        error as Error,
+        { userId: (error as any).userId }
+      );
+    } catch (auditError) {
+      console.error('Failed to log audit error:', auditError);
+    }
+
     return NextResponse.json(
       {
         success: false,
@@ -123,4 +173,4 @@ export async function PUT(request: NextRequest) {
       { status: 500 }
     );
   }
-}
+});

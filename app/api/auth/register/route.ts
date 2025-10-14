@@ -94,6 +94,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authService } from '@/lib/auth/auth.service';
 import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
+import { audit, createAuditContextFromHeaders } from '@/lib/audit';
+import { AUDIT_EVENTS } from '@/lib/audit/types';
 
 const prisma = new PrismaClient();
 
@@ -110,9 +112,19 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
 
+    // Create audit context (user not authenticated yet)
+    const auditContext = createAuditContextFromHeaders(request);
+
     // Validate input
     const validationResult = registerSchema.safeParse(body);
     if (!validationResult.success) {
+      // Log validation failure
+      await audit.logAuth(auditContext, 'user.registration.validation_failed', {
+        email: body.email,
+        error: validationResult.error.errors[0]?.message,
+        success: false,
+      });
+
       return NextResponse.json(
         {
           success: false,
@@ -134,52 +146,80 @@ export async function POST(request: NextRequest) {
     });
 
     if (!result.success) {
+      // Log registration failure
+      await audit.logAuth(auditContext, 'user.registration.failed', {
+        email,
+        reason: result.error,
+        success: false,
+      });
+
       return NextResponse.json(
         { success: false, error: result.error },
         { status: 400 }
       );
     }
 
-    // Set HTTP-only cookies for tokens
-    const response = NextResponse.json({
-      success: true,
-      user: result.user,
-      message: result.message,
-    });
-
-    // Get tenant subdomain for redirection (like Google OAuth)
+    // Get tenant subdomain for redirection
     const userTenant = result.user.tenantId
       ? await prisma.tenant.findUnique({
           where: { id: result.user.tenantId },
-          select: { subdomain: true },
+          select: { subdomain: true, name: true },
         })
       : null;
 
-    // Handle redirect based on domain and user role (like Google OAuth)
+    // Create audit context with new user data
+    const newUserContext = createAuditContextFromHeaders(request, result.user);
+
+    // Log successful registration
+    await audit.logAuth(newUserContext, AUDIT_EVENTS.USER.REGISTERED, {
+      userId: result.user.id,
+      userEmail: result.user.email,
+      userName: result.user.name,
+      userRole: result.user.role,
+      tenantId: result.user.tenantId,
+      tenantName: userTenant?.name,
+      tenantSubdomain: userTenant?.subdomain,
+      success: true,
+    });
+
+    // Handle redirect based on domain and user role
     const redirectParam = body.redirect;
     let redirectUrl;
 
     if (redirectParam) {
-      // Use the redirect parameter if provided
       redirectUrl = redirectParam;
     } else {
-      // New users need to verify email first, then go to subdomain redirect
+      // New users need to verify email first
       redirectUrl = `/auth/verify-email?email=${encodeURIComponent(result.user.email)}&subdomain=${userTenant?.subdomain}&name=${encodeURIComponent(result.user.name)}&role=${result.user.role}`;
     }
 
-    // Return tokens in JSON response for localStorage authentication
+    // Return tokens in JSON response
     return NextResponse.json({
       success: true,
       user: result.user,
       accessToken: result.accessToken,
       refreshToken: result.refreshToken,
-      setupCompleted: false, // New users need to complete setup
+      setupCompleted: false,
       redirectTo: redirectUrl,
       tenantSubdomain: userTenant?.subdomain,
       message: 'Registration successful',
     });
   } catch (error: any) {
     console.error('Register API error:', error);
+
+    // Log error
+    try {
+      const auditContext = createAuditContextFromHeaders(request);
+      await audit.logError(
+        auditContext,
+        'user.registration.error',
+        error,
+        { email: (error as any).email }
+      );
+    } catch (auditError) {
+      console.error('Failed to log audit error:', auditError);
+    }
+
     return NextResponse.json(
       { success: false, error: 'Registration failed' },
       { status: 500 }
