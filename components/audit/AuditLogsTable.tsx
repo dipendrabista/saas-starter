@@ -44,6 +44,12 @@ interface AuditLog {
   timestamp: string;
 }
 
+interface FilterOption {
+  value: string;
+  label: string;
+  count: number;
+}
+
 interface AuditLogsTableProps {
   tenantId?: string;
   userId?: string;
@@ -63,10 +69,68 @@ export function AuditLogsTable({
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
+  // Database-driven filter options
+  const [categories, setCategories] = useState<FilterOption[]>([]);
+  const [severities, setSeverities] = useState<FilterOption[]>([]);
+  const [isLoadingFilters, setIsLoadingFilters] = useState(true);
+
+  // Fetch filter options from database
+  useEffect(() => {
+    fetchFilterOptions();
+  }, [tenantId]);
+
   // Fetch audit logs
   useEffect(() => {
     fetchAuditLogs();
   }, [page, categoryFilter, severityFilter, tenantId, userId]);
+
+  const fetchFilterOptions = async () => {
+    try {
+      setIsLoadingFilters(true);
+
+      // Get token from localStorage (Google OAuth) or cookies
+      const accessToken = localStorage.getItem('access_token');
+
+      const headers: HeadersInit = {
+        'Content-Type': 'application/json',
+      };
+
+      // Add Authorization header if token exists in localStorage
+      if (accessToken) {
+        headers['Authorization'] = `Bearer ${accessToken}`;
+      }
+
+      const response = await fetch('/api/audit/filters', {
+        credentials: 'include',
+        headers,
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setCategories(data.data.categories || []);
+        setSeverities(data.data.severities || []);
+      }
+    } catch (error) {
+      console.error('Failed to fetch filter options:', error);
+      // Set default options if fetch fails
+      setCategories([
+        { value: 'AUTHENTICATION', label: 'Authentication', count: 0 },
+        { value: 'AUTHORIZATION', label: 'Authorization', count: 0 },
+        { value: 'DATA_ACCESS', label: 'Data Access', count: 0 },
+        { value: 'DATA_MODIFICATION', label: 'Data Modification', count: 0 },
+        { value: 'SYSTEM_ADMINISTRATION', label: 'System Admin', count: 0 },
+        { value: 'ERROR', label: 'Errors', count: 0 },
+      ]);
+      setSeverities([
+        { value: 'CRITICAL', label: 'Critical', count: 0 },
+        { value: 'HIGH', label: 'High', count: 0 },
+        { value: 'MEDIUM', label: 'Medium', count: 0 },
+        { value: 'LOW', label: 'Low', count: 0 },
+      ]);
+    } finally {
+      setIsLoadingFilters(false);
+    }
+  };
 
   const fetchAuditLogs = async () => {
     try {
@@ -189,26 +253,32 @@ export function AuditLogsTable({
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
               className="px-3 py-2 border rounded-md text-sm"
+              disabled={isLoadingFilters}
             >
-              <option value="all">All Categories</option>
-              <option value="AUTHENTICATION">Authentication</option>
-              <option value="AUTHORIZATION">Authorization</option>
-              <option value="DATA_ACCESS">Data Access</option>
-              <option value="DATA_MODIFICATION">Data Modification</option>
-              <option value="SYSTEM_ADMINISTRATION">System Admin</option>
-              <option value="ERROR">Errors</option>
+              <option value="all">
+                All Categories {!isLoadingFilters && `(${logs.length})`}
+              </option>
+              {categories.map((cat) => (
+                <option key={cat.value} value={cat.value}>
+                  {cat.label} ({cat.count})
+                </option>
+              ))}
             </select>
 
             <select
               value={severityFilter}
               onChange={(e) => setSeverityFilter(e.target.value)}
               className="px-3 py-2 border rounded-md text-sm"
+              disabled={isLoadingFilters}
             >
-              <option value="all">All Severities</option>
-              <option value="CRITICAL">Critical</option>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
+              <option value="all">
+                All Severities {!isLoadingFilters && `(${logs.length})`}
+              </option>
+              {severities.map((sev) => (
+                <option key={sev.value} value={sev.value}>
+                  {sev.label} ({sev.count})
+                </option>
+              ))}
             </select>
 
             <Button onClick={handleExport} variant="outline">
