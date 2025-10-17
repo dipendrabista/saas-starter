@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { usePermissions } from '@/hooks/usePermissions';
 import { useOrganization } from '@/contexts/OrganizationContext';
 import {
   Card,
@@ -13,6 +14,7 @@ import {
 import { Button } from '@/components/common/Button';
 import { Badge } from '@/components/common/Badge';
 import { H1, H2, P, Lead } from '@/components/common/Typography';
+import { RoleBadge } from '@/components/rbac/RoleBadge';
 import {
   User,
   Building2,
@@ -29,6 +31,7 @@ import { useRouter } from 'next/navigation';
 
 export function MemberDashboard() {
   const { user } = useAuth();
+  const { hasPermission } = usePermissions();
   const { currentOrganization } = useOrganization();
   const router = useRouter();
 
@@ -41,11 +44,11 @@ export function MemberDashboard() {
 
   const getRoleBadgeVariant = (role: string) => {
     switch (role) {
-      case 'OWNER':
+      case 'tenant_admin':
         return 'default';
-      case 'ADMIN':
+      case 'tenant_admin':
         return 'secondary';
-      case 'MEMBER':
+      case 'member':
         return 'outline';
       default:
         return 'outline';
@@ -77,14 +80,12 @@ export function MemberDashboard() {
           )}
         </div>
         <div className="flex items-center space-x-2">
-          <Badge variant={getRoleBadgeVariant(user?.role || 'MEMBER')}>
-            {user?.role || 'MEMBER'}
-          </Badge>
+          <RoleBadge role={user?.role || 'member'} showIcon={true} />
         </div>
       </div>
 
-      {/* Organization Information - Only for USER role */}
-      {user?.role === 'USER' && currentOrganization && (
+      {/* ✅ Database-driven: Organization Information - Based on permissions */}
+      {hasPermission('organization:view_own') && currentOrganization && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -209,7 +210,7 @@ export function MemberDashboard() {
             <User className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{user?.role || 'MEMBER'}</div>
+            <div className="text-2xl font-bold">{user?.role || 'member'}</div>
             <P className="text-xs text-muted-foreground">
               In {currentOrganization?.name || 'organization'}
             </P>
@@ -292,14 +293,14 @@ export function MemberDashboard() {
           <CardContent>
             <div className="space-y-3">
               <div className="flex items-center space-x-3 p-3 rounded-lg border">
-                <div className="h-2 w-2 bg-green-500 rounded-full" />
+                <div className="h-2 w-2 bg-green-500/100 rounded-full" />
                 <div className="flex-1">
                   <P className="text-sm font-medium">Logged in successfully</P>
                   <P className="text-xs text-muted-foreground">Just now</P>
                 </div>
               </div>
               <div className="flex items-center space-x-3 p-3 rounded-lg border">
-                <div className="h-2 w-2 bg-blue-500 rounded-full" />
+                <div className="h-2 w-2 bg-blue-500/100 rounded-full" />
                 <div className="flex-1">
                   <P className="text-sm font-medium">Joined organization</P>
                   <P className="text-xs text-muted-foreground">
@@ -359,7 +360,7 @@ export function MemberDashboard() {
       </div>
 
       {/* Information Card */}
-      <Card className="border-blue-200 bg-blue-50/50">
+      <Card className="border-blue-200 bg-blue-500/10/50">
         <CardHeader>
           <CardTitle className="flex items-center space-x-2 text-blue-900">
             <Bell className="h-5 w-5" />
@@ -369,7 +370,7 @@ export function MemberDashboard() {
         <CardContent>
           <div className="space-y-2 text-blue-800">
             <P className="text-sm">
-              As a <strong>{user?.role || 'MEMBER'}</strong>, you have access
+              As a <strong>{user?.role || 'member'}</strong>, you have access
               to:
             </P>
             <ul className="text-sm space-y-1 ml-4">

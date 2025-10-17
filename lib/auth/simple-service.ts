@@ -45,7 +45,7 @@ const testUsers: SimpleUser[] = [
     name: 'Test User',
     email: 'test@example.com',
     password: '$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4J/8.8.8.8', // password123
-    role: 'USER',
+    role: 'member',
     isActive: true,
     emailVerified: new Date(),
     createdAt: new Date(),
@@ -58,7 +58,7 @@ const testUsers: SimpleUser[] = [
     name: 'Admin User',
     email: 'admin@example.com',
     password: '$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4J/8.8.8.8', // password123
-    role: 'ADMIN',
+    role: 'tenant_admin',
     isActive: true,
     emailVerified: new Date(),
     createdAt: new Date(),
@@ -155,7 +155,7 @@ export class SimpleAuthService {
         name: data.name,
         email: data.email,
         password: hashedPassword,
-        role: 'USER',
+        role: 'member',
         isActive: true,
         emailVerified: new Date(),
         createdAt: new Date(),

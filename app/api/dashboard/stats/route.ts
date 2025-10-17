@@ -8,8 +8,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { audit, createAuditContextFromHeaders } from '@/lib/audit/service';
 import { AUDIT_EVENTS } from '@/lib/audit/types';
+import { jwtService } from '@/lib/auth/jwt.service';
+import { userHasPermission } from '@/lib/rbac/permission-service';
 
 const prisma = new PrismaClient();
+
+export const dynamic = 'force-dynamic';
 
 // GET /api/dashboard/stats - Get dashboard statistics
 export async function GET(request: NextRequest) {
@@ -17,30 +21,47 @@ export async function GET(request: NextRequest) {
     // Create audit context
     const auditContext = createAuditContextFromHeaders(request);
 
-    // Extract user info from token
-    const authToken = request.headers.get('authorization')?.split(' ')[1];
-    if (!authToken) {
+    // Extract and verify JWT token
+    const authHeader = request.headers.get('authorization');
+    const cookieToken = request.cookies.get('access_token')?.value;
+    const token = authHeader?.replace('Bearer ', '') || cookieToken;
+
+    if (!token) {
+      console.log('Dashboard Stats - No token found');
       return NextResponse.json(
         { success: false, error: 'Authentication required' },
         { status: 401 }
       );
     }
 
-    let userId: string;
-    let userRole: string;
-    let tenantId: string;
-
-    try {
-      const decoded = JSON.parse(Buffer.from(authToken, 'base64').toString());
-      userId = decoded.userId;
-      userRole = decoded.role;
-      tenantId = decoded.tenantId;
-    } catch (error) {
+    // Verify JWT token
+    const user = await jwtService.getUserFromToken(token);
+    if (!user) {
+      console.log('Dashboard Stats - Invalid token');
       return NextResponse.json(
-        { success: false, error: 'Invalid authentication token' },
+        { success: false, error: 'Invalid or expired token' },
         { status: 401 }
       );
     }
+
+    const userId = user.id;
+    const userRole = user.role;
+    const tenantId = user.tenantId || '';
+
+    // ✅ Database-driven: Check permissions
+    const hasPermission = await userHasPermission(userId, 'dashboard:view_stats');
+    if (!hasPermission) {
+      return NextResponse.json(
+        { success: false, error: 'You do not have permission to view dashboard statistics' },
+        { status: 403 }
+      );
+    }
+
+    console.log('Dashboard Stats - Authenticated user:', {
+      userId,
+      userRole,
+      tenantId,
+    });
 
     // Get current date ranges
     const now = new Date();
@@ -48,12 +69,13 @@ export async function GET(request: NextRequest) {
     const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
 
-    // Base query conditions based on user role
+    // ✅ Database-driven: Base query conditions based on permissions
+    const isSuperAdmin = await userHasPermission(userId, 'admin:super_access');
     let userQueryConditions: any = {};
     let subscriptionQueryConditions: any = {};
     let auditQueryConditions: any = {};
 
-    if (userRole === 'SUPER_ADMIN') {
+    if (isSuperAdmin) {
       // Super admin can see all data
       userQueryConditions = {};
       subscriptionQueryConditions = {};
@@ -210,8 +232,8 @@ export async function GET(request: NextRequest) {
     });
 
     // Calculate revenue based on subscription tiers
-    const monthlyRevenue = (proSubscriptions * 29) + (enterpriseSubscriptions * 99);
-    
+    const monthlyRevenue = proSubscriptions * 29 + enterpriseSubscriptions * 99;
+
     // Calculate last month's revenue for comparison
     const lastMonthProSubscriptions = await prisma.tenant.count({
       where: {
@@ -233,8 +255,9 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    const lastMonthRevenue = (lastMonthProSubscriptions * 29) + (lastMonthEnterpriseSubscriptions * 99);
-    
+    const lastMonthRevenue =
+      lastMonthProSubscriptions * 29 + lastMonthEnterpriseSubscriptions * 99;
+
     const revenueGrowth =
       lastMonthRevenue > 0
         ? ((monthlyRevenue - lastMonthRevenue) / lastMonthRevenue) * 100
@@ -252,8 +275,8 @@ export async function GET(request: NextRequest) {
     const systemHealth = {
       uptime: 99.9, // This would come from actual monitoring data
       performance: Math.min(100, Math.max(0, 100 - (totalUsers / 1000) * 5)), // Performance degrades with more users
-      storage: Math.min(100, (totalUsers * 0.1)), // Storage usage based on user count
-      bandwidth: Math.min(100, (totalUsers * 0.05)), // Bandwidth usage based on user count
+      storage: Math.min(100, totalUsers * 0.1), // Storage usage based on user count
+      bandwidth: Math.min(100, totalUsers * 0.05), // Bandwidth usage based on user count
     };
 
     // Format recent activity
@@ -312,9 +335,20 @@ export async function GET(request: NextRequest) {
       generatedAt: new Date().toISOString(),
     });
   } catch (error) {
-    console.error('Error fetching dashboard stats:', error);
+    console.error('❌ Dashboard Stats API Error:', error);
+    console.error('Error details:', {
+      message: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? error.stack : undefined,
+      userId,
+      userRole,
+      tenantId,
+    });
     return NextResponse.json(
-      { success: false, error: 'Failed to fetch dashboard statistics' },
+      {
+        success: false,
+        error: 'Failed to fetch dashboard statistics',
+        details: error instanceof Error ? error.message : 'Unknown error',
+      },
       { status: 500 }
     );
   } finally {

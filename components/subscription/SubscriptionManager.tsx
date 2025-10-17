@@ -244,13 +244,13 @@ export function SubscriptionManager({
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
       case 'active':
-        return 'bg-green-100 text-green-800';
+        return 'bg-green-500/100/20 text-green-800';
       case 'canceled':
-        return 'bg-red-100 text-red-800';
+        return 'bg-red-500/100/20 text-red-800';
       case 'past_due':
-        return 'bg-yellow-100 text-yellow-800';
+        return 'bg-yellow-500/100/20 text-yellow-800';
       default:
-        return 'bg-gray-100 text-gray-800';
+        return 'bg-muted text-foreground';
     }
   };
 
@@ -332,9 +332,9 @@ export function SubscriptionManager({
           </div>
 
           {currentSubscription.cancelAtPeriodEnd && (
-            <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+            <div className="p-4 bg-yellow-500/10 border border-yellow-200 rounded-lg">
               <div className="flex items-center gap-2">
-                <X className="h-5 w-5 text-yellow-600" />
+                <X className="h-5 w-5 text-yellow-600 dark:text-yellow-400" />
                 <P className="text-yellow-800 font-medium">
                   Your subscription will be canceled on{' '}
                   {formatDate(currentSubscription.stripeCurrentPeriodEnd)}
@@ -389,7 +389,7 @@ export function SubscriptionManager({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {getPlanFeatures(currentSubscription.plan).map((feature, index) => (
               <div key={index} className="flex items-center gap-2">
-                <Check className="h-4 w-4 text-green-600 flex-shrink-0" />
+                <Check className="h-4 w-4 text-green-600 dark:text-green-400 flex-shrink-0" />
                 <P className="text-sm">{feature}</P>
               </div>
             ))}

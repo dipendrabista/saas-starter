@@ -126,46 +126,56 @@ export default function LoginPage() {
             const data = await backendResponse.json();
 
             if (data.success) {
-              // Set authentication data for subdomain support
-              if (typeof window !== 'undefined' && data.accessToken) {
-                setSubdomainAuth({
-                  accessToken: data.accessToken,
-                  refreshToken: data.refreshToken || '',
-                  user: data.user,
-                  timestamp: Date.now(),
-                });
-              }
-
               // Handle redirect based on response
               console.log('Login - Redirect data:', {
                 redirectTo: data.redirectTo,
                 hasRedirect: !!data.redirectTo,
                 isFullUrl: data.redirectTo?.startsWith('http'),
+                tenantSubdomain: data.tenantSubdomain,
               });
 
               if (data.redirectTo) {
-                // Use the redirect URL from the backend
+                // Check if redirect is to a different domain (subdomain)
                 if (
                   data.redirectTo.startsWith('http://') ||
                   data.redirectTo.startsWith('https://')
                 ) {
-                  // Full URL redirect (to tenant subdomain)
+                  // Full URL redirect (to tenant subdomain with tokens in URL)
+                  // Don't store tokens yet - let the callback page handle it
                   console.log(
-                    'Login - Redirecting to full URL:',
+                    'Google OAuth - Redirecting to tenant subdomain:',
                     data.redirectTo
                   );
                   window.location.href = data.redirectTo;
                 } else {
-                  // Relative URL redirect
+                  // Relative URL redirect (same domain)
+                  // Store tokens locally since we're not changing domains
+                  if (typeof window !== 'undefined' && data.accessToken) {
+                    setSubdomainAuth({
+                      accessToken: data.accessToken,
+                      refreshToken: data.refreshToken || '',
+                      user: data.user,
+                      timestamp: Date.now(),
+                    });
+                  }
                   console.log(
-                    'Login - Redirecting to relative URL:',
+                    'Google OAuth - Redirecting to relative URL:',
                     data.redirectTo
                   );
                   window.location.href = data.redirectTo;
                 }
               } else {
                 // Fallback redirect
-                console.log('Login - No redirect URL, using fallback');
+                // Store tokens locally
+                if (typeof window !== 'undefined' && data.accessToken) {
+                  setSubdomainAuth({
+                    accessToken: data.accessToken,
+                    refreshToken: data.refreshToken || '',
+                    user: data.user,
+                    timestamp: Date.now(),
+                  });
+                }
+                console.log('Google OAuth - No redirect URL, using fallback');
                 window.location.href = '/dashboard';
               }
             } else {
@@ -245,9 +255,37 @@ export default function LoginPage() {
     try {
       const response = await login(formData);
       if (response.success) {
-        // For regular login, we'll check setup completion in the dashboard
-        // Force a page reload to refresh the authentication context
-        window.location.href = '/dashboard';
+        console.log('Email Login - Response data:', {
+          redirectTo: response.redirectTo,
+          hasRedirect: !!response.redirectTo,
+          isFullUrl: response.redirectTo?.startsWith('http'),
+        });
+
+        if (response.redirectTo) {
+          // Use the redirect URL from the backend
+          if (
+            response.redirectTo.startsWith('http://') ||
+            response.redirectTo.startsWith('https://')
+          ) {
+            // Full URL redirect (to tenant subdomain)
+            console.log(
+              'Email Login - Redirecting to full URL:',
+              response.redirectTo
+            );
+            window.location.href = response.redirectTo;
+          } else {
+            // Relative URL redirect
+            console.log(
+              'Email Login - Redirecting to relative URL:',
+              response.redirectTo
+            );
+            window.location.href = response.redirectTo;
+          }
+        } else {
+          // Fallback redirect
+          console.log('Email Login - No redirect URL, using fallback');
+          window.location.href = '/dashboard';
+        }
       }
     } catch (error) {
       console.error('Login error:', error);
@@ -270,9 +308,9 @@ export default function LoginPage() {
         </div>
 
         {/* Domain Information */}
-        <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+        <div className="mb-6 p-4 bg-blue-500/10 border border-blue-200 rounded-lg">
           <div className="flex items-center space-x-2 mb-2">
-            <div className="h-2 w-2 bg-blue-500 rounded-full"></div>
+            <div className="h-2 w-2 bg-blue-500/100 rounded-full"></div>
             <span className="text-sm font-medium text-blue-900">
               {isMainDomain
                 ? 'Main Domain'
@@ -281,13 +319,6 @@ export default function LoginPage() {
                   : 'Unknown Domain'}
             </span>
           </div>
-          <p className="text-xs text-blue-700">
-            {isMainDomain
-              ? 'This is the main domain. You will be redirected to your tenant subdomain after login.'
-              : isTenantSubdomain
-                ? 'This is a tenant subdomain. You will access your tenant dashboard directly.'
-                : 'Please check your domain configuration.'}
-          </p>
         </div>
 
         {/* Header */}

@@ -21,7 +21,7 @@ export interface TenantContext {
 export function getTenantContext(request: NextRequest): TenantContext | null {
   const tenantId = request.headers.get('x-tenant-id');
   const userId = request.headers.get('x-user-id');
-  const userRole = request.headers.get('x-user-role') || 'USER';
+  const userRole = request.headers.get('x-user-role') || 'member';
   const isAdmin = request.headers.get('x-is-admin') === 'true';
 
   if (!tenantId || !userId) {
@@ -113,11 +113,11 @@ export function createTenantErrorResponse(
  */
 export function hasTenantPermission(
   context: TenantContext,
-  requiredRole: 'USER' | 'ADMIN' | 'SUPER_ADMIN' = 'USER'
+  requiredRole: 'USER' | 'tenant_admin' | 'super_admin' = 'member'
 ): boolean {
   const roleHierarchy = {
     USER: 1,
-    ADMIN: 2,
+    TENANT_ADMIN: 2,
     SUPER_ADMIN: 3,
   };
 
@@ -137,7 +137,7 @@ export function canAccessTenant(
   targetTenantId: string
 ): boolean {
   // Super admins can access any tenant
-  if (context.userRole === 'SUPER_ADMIN') {
+  if (context.userRole === 'super_admin') {
     return true;
   }
 

@@ -41,7 +41,7 @@ export default function AdminLayout({
           // Check if user is admin or super admin
           if (
             data.user &&
-            (data.user.role === 'ADMIN' || data.user.role === 'SUPER_ADMIN')
+            (data.user.role === 'tenant_admin' || data.user.role === 'super_admin')
           ) {
             setIsAuthenticated(true);
           } else {

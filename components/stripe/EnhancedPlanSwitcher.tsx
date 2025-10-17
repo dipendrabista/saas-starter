@@ -274,7 +274,7 @@ export function EnhancedPlanSwitcher({
           >
             <span
               className={cn(
-                'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
+                'inline-block h-4 w-4 transform rounded-full bg-background transition-transform',
                 selectedInterval === 'year' ? 'translate-x-6' : 'translate-x-1'
               )}
             />
@@ -291,7 +291,7 @@ export function EnhancedPlanSwitcher({
         >
           Yearly
           {selectedInterval === 'year' && (
-            <span className="ml-1 text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">
+            <span className="ml-1 text-xs bg-green-500/100/20 text-green-800 px-2 py-1 rounded-full">
               Save 20%
             </span>
           )}
@@ -339,7 +339,7 @@ export function EnhancedPlanSwitcher({
                     /{selectedInterval === 'year' ? 'year' : 'month'}
                   </span>
                   {savings > 0 && (
-                    <div className="text-sm text-green-600">
+                    <div className="text-sm text-green-600 dark:text-green-400">
                       Save ${savings}/year
                     </div>
                   )}

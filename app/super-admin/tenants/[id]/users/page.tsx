@@ -113,7 +113,7 @@ export default function TenantUsersPage() {
       return;
     }
 
-    if (user.role !== 'SUPER_ADMIN') {
+    if (user.role !== 'super_admin') {
       router.push('/dashboard');
       return;
     }
@@ -127,7 +127,7 @@ export default function TenantUsersPage() {
 
   const fetchTenantInfo = async () => {
     try {
-      const token = localStorage.getItem('auth_token');
+      const token = localStorage.getItem('access_token');
       if (!token) {
         throw new Error('Authentication token not found');
       }
@@ -155,7 +155,7 @@ export default function TenantUsersPage() {
       setIsLoading(true);
       setError(null);
 
-      const token = localStorage.getItem('auth_token');
+      const token = localStorage.getItem('access_token');
       if (!token) {
         throw new Error('Authentication token not found');
       }
@@ -186,7 +186,7 @@ export default function TenantUsersPage() {
 
   const fetchUserStats = async () => {
     try {
-      const token = localStorage.getItem('auth_token');
+      const token = localStorage.getItem('access_token');
       if (!token) {
         console.error('Authentication token not found');
         return;
@@ -218,7 +218,7 @@ export default function TenantUsersPage() {
     currentStatus: boolean
   ) => {
     try {
-      const token = localStorage.getItem('auth_token');
+      const token = localStorage.getItem('access_token');
       if (!token) {
         toast.error('Authentication token not found');
         return;
@@ -263,7 +263,7 @@ export default function TenantUsersPage() {
     }
 
     try {
-      const token = localStorage.getItem('auth_token');
+      const token = localStorage.getItem('access_token');
       if (!token) {
         toast.error('Authentication token not found');
         return;
@@ -315,13 +315,13 @@ export default function TenantUsersPage() {
 
   const getRoleBadge = (role: string) => {
     switch (role) {
-      case 'SUPER_ADMIN':
+      case 'super_admin':
         return <Badge variant="destructive">Super Admin</Badge>;
-      case 'ADMIN':
+      case 'tenant_admin':
         return <Badge variant="default">Admin</Badge>;
-      case 'MANAGER':
+      case 'organization_manager':
         return <Badge variant="secondary">Manager</Badge>;
-      case 'USER':
+      case 'member':
         return <Badge variant="outline">User</Badge>;
       default:
         return <Badge variant="outline">{role}</Badge>;
@@ -339,7 +339,7 @@ export default function TenantUsersPage() {
     );
   }
 
-  if (!isAuthenticated || user?.role !== 'SUPER_ADMIN') {
+  if (!isAuthenticated || user?.role !== 'super_admin') {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Card className="w-full max-w-md">
@@ -498,10 +498,10 @@ export default function TenantUsersPage() {
               className="px-3 py-2 border border-border rounded-md bg-background text-foreground"
             >
               <option value="all">All Roles</option>
-              <option value="SUPER_ADMIN">Super Admin</option>
-              <option value="ADMIN">Admin</option>
-              <option value="MANAGER">Manager</option>
-              <option value="USER">User</option>
+              <option value="super_admin">Super Admin</option>
+              <option value="tenant_admin">Admin</option>
+              <option value="organization_manager">Manager</option>
+              <option value="member">User</option>
             </select>
             <select
               value={filterStatus}

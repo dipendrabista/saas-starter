@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Header } from '@/components/layout/Header';
+import { usePermissions } from '@/hooks/usePermissions';
 
 export default function TenantLayout({
   children,
@@ -12,10 +13,11 @@ export default function TenantLayout({
   children: React.ReactNode;
 }) {
   const { user, isLoading } = useAuth();
+  const { hasPermission, isLoading: permissionsLoading } = usePermissions();
   const router = useRouter();
 
   useEffect(() => {
-    if (isLoading) return; // Still loading
+    if (isLoading || permissionsLoading) return; // Still loading
 
     if (!user) {
       // Check if we're on a subdomain
@@ -27,10 +29,10 @@ export default function TenantLayout({
         // No valid localStorage data, redirect to main domain for authentication
         const mainDomain =
           process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-        
+
         // Show a loading message before redirect
         const redirectUrl = `${mainDomain}/auth/login?redirect=${encodeURIComponent(window.location.href)}`;
-        
+
         // Add a small delay to show the loading state
         setTimeout(() => {
           window.location.href = redirectUrl;
@@ -42,14 +44,14 @@ export default function TenantLayout({
       return;
     }
 
-    // Check if user has admin role
-    if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
+    // ✅ Database-driven: Check if user has permission to access tenant settings
+    if (!hasPermission('tenant_settings:view_page')) {
       router.push('/dashboard');
       return;
     }
-  }, [user, isLoading, router]);
+  }, [user, isLoading, permissionsLoading, hasPermission, router]);
 
-  if (isLoading) {
+  if (isLoading || permissionsLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <div className="text-center">

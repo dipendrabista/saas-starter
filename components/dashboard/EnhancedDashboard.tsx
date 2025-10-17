@@ -9,6 +9,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
+import { usePermissions } from '@/hooks/usePermissions';
 import { useTenant } from '@/hooks/useTenant';
 import {
   Card,
@@ -119,6 +120,7 @@ interface QuickAction {
 export function EnhancedDashboard() {
   const router = useRouter();
   const { user } = useAuth();
+  const { hasPermission } = usePermissions();
   const { tenant } = useTenant();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [recentActivity, setRecentActivity] = useState<RecentActivity[]>([]);
@@ -126,7 +128,7 @@ export function EnhancedDashboard() {
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
 
-  // Quick actions based on user role
+  // ✅ Database-driven: Quick actions based on user permissions
   const getQuickActions = (): QuickAction[] => {
     const baseActions: QuickAction[] = [
       {
@@ -158,7 +160,8 @@ export function EnhancedDashboard() {
       },
     ];
 
-    if (user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN') {
+    // ✅ Database-driven: Admin and Super Admin actions based on permissions
+    if (hasPermission('user:read') || hasPermission('admin:access')) {
       baseActions.push(
         {
           id: 'users',
@@ -181,7 +184,11 @@ export function EnhancedDashboard() {
       );
     }
 
-    if (user?.role === 'SUPER_ADMIN') {
+    // ✅ Database-driven: Super Admin only actions
+    if (
+      hasPermission('admin:super_access') ||
+      hasPermission('tenant_management:read')
+    ) {
       baseActions.push({
         id: 'tenants',
         title: 'Manage Tenants',
@@ -202,9 +209,15 @@ export function EnhancedDashboard() {
       setLoading(true);
       setError(null);
 
+      const accessToken = localStorage.getItem('access_token');
+      console.log(
+        'EnhancedDashboard - Fetching stats with token:',
+        accessToken ? `${accessToken.substring(0, 20)}...` : 'NO TOKEN FOUND'
+      );
+
       const response = await fetch('/api/dashboard/stats', {
         headers: {
-          Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
+          Authorization: `Bearer ${accessToken}`,
         },
       });
       const result = await response.json();
@@ -251,13 +264,13 @@ export function EnhancedDashboard() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'success':
-        return 'text-green-600 bg-green-100';
+        return 'text-green-600 dark:text-green-400 bg-green-500/100/20';
       case 'warning':
-        return 'text-yellow-600 bg-yellow-100';
+        return 'text-yellow-600 dark:text-yellow-400 bg-yellow-500/100/20';
       case 'error':
-        return 'text-red-600 bg-red-100';
+        return 'text-red-600 dark:text-red-400 bg-red-500/100/20';
       default:
-        return 'text-blue-600 bg-blue-100';
+        return 'text-blue-600 dark:text-blue-400 bg-blue-500/20';
     }
   };
 
@@ -411,13 +424,15 @@ export function EnhancedDashboard() {
               </div>
               <div className="flex items-center text-xs text-muted-foreground">
                 {stats.users.growth >= 0 ? (
-                  <ArrowUpRight className="h-3 w-3 text-green-600 mr-1" />
+                  <ArrowUpRight className="h-3 w-3 text-green-600 dark:text-green-400 mr-1" />
                 ) : (
-                  <ArrowDownRight className="h-3 w-3 text-red-600 mr-1" />
+                  <ArrowDownRight className="h-3 w-3 text-red-600 dark:text-red-400 mr-1" />
                 )}
                 <span
                   className={cn(
-                    stats.users.growth >= 0 ? 'text-green-600' : 'text-red-600'
+                    stats.users.growth >= 0
+                      ? 'text-green-600 dark:text-green-400'
+                      : 'text-red-600 dark:text-red-400'
                   )}
                 >
                   {formatPercentage(stats.users.growth)} from last month
@@ -445,15 +460,15 @@ export function EnhancedDashboard() {
               </div>
               <div className="flex items-center text-xs text-muted-foreground">
                 {stats.revenue.growth >= 0 ? (
-                  <ArrowUpRight className="h-3 w-3 text-green-600 mr-1" />
+                  <ArrowUpRight className="h-3 w-3 text-green-600 dark:text-green-400 mr-1" />
                 ) : (
-                  <ArrowDownRight className="h-3 w-3 text-red-600 mr-1" />
+                  <ArrowDownRight className="h-3 w-3 text-red-600 dark:text-red-400 mr-1" />
                 )}
                 <span
                   className={cn(
                     stats.revenue.growth >= 0
-                      ? 'text-green-600'
-                      : 'text-red-600'
+                      ? 'text-green-600 dark:text-green-400'
+                      : 'text-red-600 dark:text-red-400'
                   )}
                 >
                   {formatPercentage(stats.revenue.growth)} from last month
@@ -490,15 +505,15 @@ export function EnhancedDashboard() {
               </div>
               <div className="flex items-center text-xs text-muted-foreground">
                 {stats.subscriptions.growth >= 0 ? (
-                  <ArrowUpRight className="h-3 w-3 text-green-600 mr-1" />
+                  <ArrowUpRight className="h-3 w-3 text-green-600 dark:text-green-400 mr-1" />
                 ) : (
-                  <ArrowDownRight className="h-3 w-3 text-red-600 mr-1" />
+                  <ArrowDownRight className="h-3 w-3 text-red-600 dark:text-red-400 mr-1" />
                 )}
                 <span
                   className={cn(
                     stats.subscriptions.growth >= 0
-                      ? 'text-green-600'
-                      : 'text-red-600'
+                      ? 'text-green-600 dark:text-green-400'
+                      : 'text-red-600 dark:text-red-400'
                   )}
                 >
                   {formatPercentage(stats.subscriptions.growth)} from last month
@@ -525,8 +540,10 @@ export function EnhancedDashboard() {
                 {stats.system.uptime.toFixed(1)}%
               </div>
               <div className="flex items-center text-xs text-muted-foreground">
-                <CheckCircle className="h-3 w-3 text-green-600 mr-1" />
-                <span className="text-green-600">All systems operational</span>
+                <CheckCircle className="h-3 w-3 text-green-600 dark:text-green-400 mr-1" />
+                <span className="text-green-600 dark:text-green-400">
+                  All systems operational
+                </span>
               </div>
               <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
                 <div className="flex items-center gap-1">

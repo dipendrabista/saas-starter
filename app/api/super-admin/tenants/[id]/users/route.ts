@@ -7,8 +7,11 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
+import { jwtService } from '@/lib/auth/jwt.service';
 
 const prisma = new PrismaClient();
+
+export const dynamic = 'force-dynamic';
 
 // GET /api/super-admin/tenants/[id]/users - List users in tenant
 export async function GET(
@@ -16,9 +19,14 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
-    // Get token from Authorization header
-    const authHeader = request.headers.get('Authorization');
-    const token = authHeader?.split(' ')[1];
+    // Get token from Authorization header or cookies
+    const authHeader = request.headers.get('authorization');
+    let token = authHeader?.replace('Bearer ', '');
+
+    // If no token in header, try cookies
+    if (!token) {
+      token = request.cookies.get('access_token')?.value;
+    }
 
     if (!token) {
       return NextResponse.json(
@@ -27,16 +35,18 @@ export async function GET(
       );
     }
 
-    let decodedPayload: any;
-    try {
-      // For testing, decode base64 token
-      decodedPayload = JSON.parse(Buffer.from(token, 'base64').toString());
-    } catch (err) {
-      return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
+    // Verify token using JWT service
+    const user = await jwtService.getUserFromToken(token);
+
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Invalid or expired token' },
+        { status: 401 }
+      );
     }
 
     // Verify user is super admin
-    if (decodedPayload.role !== 'SUPER_ADMIN') {
+    if (user.role !== 'super_admin') {
       return NextResponse.json(
         { error: 'Forbidden - Super admin access required' },
         { status: 403 }
@@ -58,8 +68,8 @@ export async function GET(
 
     if (search) {
       where.OR = [
-        { name: { contains: search, mode: 'insensitive' } },
-        { email: { contains: search, mode: 'insensitive' } },
+        { name: { contains: search } },
+        { email: { contains: search } },
       ];
     }
 
@@ -173,7 +183,7 @@ export async function POST(
     }
 
     // Verify user is super admin
-    if (decodedPayload.role !== 'SUPER_ADMIN') {
+    if (decodedPayload.role !== 'super_admin') {
       return NextResponse.json(
         { error: 'Forbidden - Super admin access required' },
         { status: 403 }

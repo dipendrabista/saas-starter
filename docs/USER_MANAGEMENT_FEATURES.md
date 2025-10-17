@@ -1,6 +1,7 @@
 # User Management Features
 
 ## Overview
+
 This document describes the user management features implemented in the application, including admin protection, user deactivation, and login restrictions.
 
 ## Features Implemented
@@ -8,15 +9,17 @@ This document describes the user management features implemented in the applicat
 ### 1. Admin Account Protection
 
 #### Profile Page Delete Protection
+
 - **Location**: `/profile` page
 - **Feature**: Admin users cannot delete their own accounts
-- **Implementation**: 
+- **Implementation**:
   - Delete button is disabled for admin users
   - Shows tooltip: "Admin accounts cannot be deleted"
   - Displays error message if admin tries to delete account
   - Error: "Admin accounts cannot be deleted. Please contact system administrator."
 
 #### User Management Delete Protection
+
 - **Location**: `/admin/users` page
 - **Feature**: Admin users cannot be deleted by other admins
 - **Implementation**:
@@ -27,6 +30,7 @@ This document describes the user management features implemented in the applicat
 ### 2. User Deactivation System
 
 #### Admin Can Deactivate Users
+
 - **Location**: `/admin/users` page
 - **Feature**: Admins can deactivate/activate users by clicking the status dot
 - **Implementation**:
@@ -36,6 +40,7 @@ This document describes the user management features implemented in the applicat
   - Changes are saved immediately via API
 
 #### User Status Display
+
 - **Active Users**: Green dot, can login
 - **Inactive Users**: Red dot, cannot login
 - **Visual Indicator**: Status dot is clickable with hover tooltip
@@ -43,6 +48,7 @@ This document describes the user management features implemented in the applicat
 ### 3. Login Restrictions for Inactive Users
 
 #### Authentication Blocking
+
 - **Location**: Login system (`/auth/login`)
 - **Feature**: Inactive users cannot login to the application
 - **Implementation**:
@@ -51,9 +57,10 @@ This document describes the user management features implemented in the applicat
   - Error type: "Account deactivated"
 
 #### Test Users Available
+
 1. **Active Users**:
    - `test@example.com` / `password123` (USER role)
-   - `admin@example.com` / `password123` (ADMIN role)
+   - `admin@example.com` / `password123` (TENANT_ADMIN role)
    - `punojbista55@gmail.com` / `Dipen@455` (USER role)
 
 2. **Inactive User**:
@@ -62,27 +69,32 @@ This document describes the user management features implemented in the applicat
 ## API Endpoints
 
 ### User Management API (`/api/admin/users`)
+
 - **GET**: Fetch users with filters (search, role, status)
 - **POST**: Create new users
 - **PUT**: Update user information and status
 - **DELETE**: Delete users (admin protection included)
 
 ### User Profile API (`/api/user/delete-account`)
+
 - **DELETE**: Delete user account (admin protection included)
 
 ## Security Features
 
 ### Admin Protection
+
 - Admins cannot delete themselves from profile page
 - Admins cannot be deleted by other admins
 - Admin accounts are protected at both frontend and backend levels
 
 ### User Deactivation
+
 - Admins can deactivate users without deleting them
 - Deactivated users cannot login
 - User data is preserved when deactivated
 
 ### Login Security
+
 - Active status is checked during authentication
 - Inactive users receive clear error messages
 - No sensitive information is exposed in error messages
@@ -90,6 +102,7 @@ This document describes the user management features implemented in the applicat
 ## Usage Examples
 
 ### For Admins
+
 1. **Deactivate a User**:
    - Go to User Management page
    - Find the user you want to deactivate
@@ -106,12 +119,14 @@ This document describes the user management features implemented in the applicat
    - Click the "Delete" button (only available for non-admin users)
 
 ### For Regular Users
+
 1. **Delete Your Account**:
    - Go to Profile page
    - Scroll to "Delete Account" section
    - Click "Delete Account" button (not available for admins)
 
 ### Testing Inactive User Login
+
 1. **Try to Login as Inactive User**:
    - Go to login page
    - Use credentials: `inactive@example.com` / `password123`
@@ -120,36 +135,42 @@ This document describes the user management features implemented in the applicat
 ## Error Messages
 
 ### Profile Page
+
 - **Admin Delete Attempt**: "Admin accounts cannot be deleted. Please contact system administrator."
 
 ### User Management
+
 - **Admin Delete Attempt**: "Admin users cannot be deleted"
 - **Delete Admin User**: "Cannot delete admin users. Use deactivation instead."
 
 ### Login System
+
 - **Inactive User Login**: "Your account has been deactivated. Please contact administrator."
 
 ## Technical Implementation
 
 ### Frontend
+
 - React state management for user status
 - Real-time API calls for status updates
 - Conditional rendering based on user role
 - Toast notifications for user feedback
 
 ### Backend
+
 - API route protection for admin operations
 - User status validation in authentication
 - Mock database with user status tracking
 - Error handling with appropriate HTTP status codes
 
 ### Database Schema
+
 ```typescript
 interface User {
   id: string;
   name: string;
   email: string;
-  role: 'ADMIN' | 'USER' | 'MODERATOR';
+  role: 'TENANT_ADMIN' | 'USER' | 'MODERATOR';
   isActive: boolean; // Key field for deactivation
   // ... other fields
 }

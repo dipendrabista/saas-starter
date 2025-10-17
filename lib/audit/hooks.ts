@@ -22,7 +22,7 @@ export function useAudit() {
       userId: user?.id || 'anonymous',
       userEmail: user?.email || 'anonymous@example.com',
       userName: user?.name || 'Anonymous User',
-      userRole: user?.role || 'USER',
+      userRole: user?.role || 'member',
       tenantId: tenant?.id,
       projectId: tenant?.projectId,
       organizationId: tenant?.organizationId,

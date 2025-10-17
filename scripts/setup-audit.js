@@ -159,7 +159,7 @@ if (validateAuditConfig()) {
       userId: 'test-user',
       userName: 'Test User',
       userEmail: 'test@example.com',
-      userRole: 'USER',
+      userRole: 'member',
       ipAddress: '127.0.0.1',
       userAgent: 'Test Agent',
       sessionId: 'test-session',

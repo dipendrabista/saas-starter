@@ -58,7 +58,7 @@ export default function ApiDocsPage() {
         '/api/auth/me',
         '/api/auth/logout',
       ],
-      color: 'bg-blue-500',
+      color: 'bg-blue-500/100',
     },
     {
       name: 'Users',
@@ -69,7 +69,7 @@ export default function ApiDocsPage() {
         '/api/users/profile',
         '/api/users/change-password',
       ],
-      color: 'bg-green-500',
+      color: 'bg-green-500/100',
     },
     {
       name: 'Tenants',
@@ -102,7 +102,7 @@ export default function ApiDocsPage() {
         '/api/auth/send-verification',
         '/api/auth/forgot-password',
       ],
-      color: 'bg-red-500',
+      color: 'bg-red-500/100',
     },
     {
       name: 'Admin',
@@ -113,17 +113,17 @@ export default function ApiDocsPage() {
         '/api/admin/tenants',
         '/api/admin/analytics',
       ],
-      color: 'bg-gray-500',
+      color: 'bg-muted0',
     },
   ];
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="min-h-screen bg-muted py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-            <p className="mt-4 text-gray-600">Loading API documentation...</p>
+            <p className="mt-4 text-muted-foreground">Loading API documentation...</p>
           </div>
         </div>
       </div>
@@ -131,20 +131,20 @@ export default function ApiDocsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-muted">
       {/* Header */}
-      <div className="bg-white shadow-sm border-b">
+      <div className="bg-background shadow-sm border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              <div className="flex items-center justify-center w-12 h-12 bg-blue-100 rounded-lg">
-                <BookOpen className="w-6 h-6 text-blue-600" />
+              <div className="flex items-center justify-center w-12 h-12 bg-blue-500/20 rounded-lg">
+                <BookOpen className="w-6 h-6 text-blue-600 dark:text-blue-400" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">
+                <h1 className="text-2xl font-bold text-foreground">
                   API Documentation
                 </h1>
-                <p className="text-gray-600">
+                <p className="text-muted-foreground">
                   Interactive API documentation for SaaS Starter
                 </p>
               </div>
@@ -179,20 +179,20 @@ export default function ApiDocsPage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-600">Base URL</span>
-                    <code className="bg-gray-100 px-2 py-1 rounded text-xs">
+                    <span className="text-muted-foreground">Base URL</span>
+                    <code className="bg-muted px-2 py-1 rounded text-xs">
                       {process.env.NEXT_PUBLIC_APP_URL ||
                         'http://localhost:3000'}
                     </code>
                   </div>
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-600">Authentication</span>
+                    <span className="text-muted-foreground">Authentication</span>
                     <Badge variant="outline" className="text-xs">
                       JWT
                     </Badge>
                   </div>
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-600">Format</span>
+                    <span className="text-muted-foreground">Format</span>
                     <Badge variant="outline" className="text-xs">
                       JSON
                     </Badge>
@@ -219,14 +219,14 @@ export default function ApiDocsPage() {
                           {category.name}
                         </span>
                       </div>
-                      <p className="text-xs text-gray-600 ml-5">
+                      <p className="text-xs text-muted-foreground ml-5">
                         {category.description}
                       </p>
                       <div className="ml-5 space-y-1">
                         {category.endpoints.slice(0, 2).map((endpoint, idx) => (
                           <div
                             key={idx}
-                            className="text-xs text-gray-500 font-mono"
+                            className="text-xs text-muted-foreground font-mono"
                           >
                             {endpoint}
                           </div>

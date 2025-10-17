@@ -14,7 +14,6 @@ import {
   HelpCircle,
   ChevronLeft,
   ChevronRight,
-  Shield,
   Key,
   User,
   CreditCard,
@@ -23,6 +22,7 @@ import {
   LogOut,
   Building2,
   BookOpen,
+  Search,
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { useAuth } from '@/hooks/useAuth';
@@ -32,22 +32,45 @@ const memberNavigation = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
 ];
 
+// Organization Manager navigation (moderate access)
+const managerNavigation = [
+  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+  {
+    name: 'Permissions Explorer',
+    href: '/admin/rbac/permissions-explorer',
+    icon: Search,
+  },
+  { name: 'Organizations', href: '/organizations', icon: Building2 },
+  { name: 'Analytics', href: '/analytics', icon: BarChart3 },
+  { name: 'Audit Logs', href: '/audit', icon: FileText },
+];
+
 // Admin/Owner navigation (full access)
 const adminNavigation = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { name: 'Organizations', href: '/organizations', icon: Building2 },
   { name: 'Tenant Settings', href: '/tenant/settings', icon: Settings },
-  { name: 'Admin Panel', href: '/admin', icon: Shield },
-  { name: 'Audit Logs', href: '/admin/audit', icon: FileText },
-  { name: 'API Docs', href: '/api-docs', icon: BookOpen },
+  { name: 'Organizations', href: '/organizations', icon: Building2 },
+  { name: 'RBAC Management', href: '/admin/rbac', icon: Key },
+  { name: 'Audit Logs', href: '/audit', icon: FileText },
   { name: 'Subscription', href: '/subscription', icon: CreditCard },
+  {
+    name: 'Permissions Explorer',
+    href: '/admin/rbac/permissions-explorer',
+    icon: Search,
+  },
 ];
 
 // Super Admin navigation (full system access)
 const superAdminNavigation = [
   { name: 'Super Admin', href: '/super-admin', icon: Building2 },
   { name: 'Tenant Management', href: '/super-admin/tenants', icon: Building2 },
-  { name: 'System Audit', href: '/admin/audit', icon: FileText },
+  { name: 'RBAC Management', href: '/admin/rbac', icon: Key },
+  {
+    name: 'Permissions Explorer',
+    href: '/admin/rbac/permissions-explorer',
+    icon: Search,
+  },
+  { name: 'Audit Logs', href: '/audit', icon: FileText },
 ];
 
 interface SidebarProps {
@@ -64,13 +87,16 @@ export function Sidebar({ className }: SidebarProps) {
     if (!user) return memberNavigation;
 
     switch (user.role) {
-      case 'SUPER_ADMIN':
+      case 'super_admin':
         return superAdminNavigation;
-      case 'ADMIN':
-      case 'OWNER':
+      case 'tenant_admin':
         return adminNavigation;
-      case 'MEMBER':
-      case 'USER':
+      case 'organization_manager':
+        return managerNavigation;
+      case 'member':
+      case 'viewer':
+      case 'guest':
+      case 'user':
       default:
         return memberNavigation;
     }

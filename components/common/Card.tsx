@@ -14,7 +14,7 @@ const Card = React.forwardRef<
       'rounded-xl border bg-card/80 backdrop-blur-sm text-card-foreground shadow-soft transition-all duration-300 ease-out',
       hover &&
         'hover:shadow-medium hover:-translate-y-1 hover:border-primary/20',
-      glass && 'bg-white/20 border-white/30 backdrop-blur-sm',
+      glass && 'bg-background/20 border-border/30 backdrop-blur-sm',
       className
     )}
     {...props}

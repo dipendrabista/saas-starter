@@ -9,10 +9,10 @@ import { audit } from './index';
 import { shouldLogPath } from './config';
 
 export async function auditMiddleware(
-  request: NextRequest,
+    request: NextRequest,
   handler: () => Promise<NextResponse>
-): Promise<NextResponse> {
-  const startTime = Date.now();
+  ): Promise<NextResponse> {
+      const startTime = Date.now();
   const path = request.nextUrl.pathname;
 
   // Skip audit logging for excluded paths

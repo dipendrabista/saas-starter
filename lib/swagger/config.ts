@@ -70,9 +70,9 @@ const options: swaggerJsdoc.Options = {
             },
             role: {
               type: 'string',
-              enum: ['SUPER_ADMIN', 'ADMIN', 'USER'],
+              enum: ['super_admin', 'tenant_admin', 'member'],
               description: 'User role',
-              example: 'ADMIN',
+              example: 'tenant_admin',
             },
             tenantId: {
               type: 'string',

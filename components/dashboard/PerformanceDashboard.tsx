@@ -124,10 +124,10 @@ export function PerformanceDashboard() {
     thresholds: { good: number; needsImprovement: number }
   ) => {
     if (value <= thresholds.good)
-      return { grade: 'A', color: 'text-green-600', bg: 'bg-green-100' };
+      return { grade: 'A', color: 'text-green-600 dark:text-green-400', bg: 'bg-green-500/100/20' };
     if (value <= thresholds.needsImprovement)
-      return { grade: 'B', color: 'text-yellow-600', bg: 'bg-yellow-100' };
-    return { grade: 'C', color: 'text-red-600', bg: 'bg-red-100' };
+      return { grade: 'B', color: 'text-yellow-600 dark:text-yellow-400', bg: 'bg-yellow-500/100/20' };
+    return { grade: 'C', color: 'text-red-600 dark:text-red-400', bg: 'bg-red-500/100/20' };
   };
 
   // Get Core Web Vitals status
@@ -138,18 +138,18 @@ export function PerformanceDashboard() {
   }) => {
     const total = metric.good + metric.needsImprovement + metric.poor;
     if (total === 0)
-      return { status: 'No Data', icon: XCircle, color: 'text-gray-500' };
+      return { status: 'No Data', icon: XCircle, color: 'text-muted-foreground' };
 
     const goodPercentage = (metric.good / total) * 100;
     if (goodPercentage >= 75)
-      return { status: 'Good', icon: CheckCircle, color: 'text-green-600' };
+      return { status: 'Good', icon: CheckCircle, color: 'text-green-600 dark:text-green-400' };
     if (goodPercentage >= 50)
       return {
         status: 'Needs Improvement',
         icon: AlertTriangle,
-        color: 'text-yellow-600',
+        color: 'text-yellow-600 dark:text-yellow-400',
       };
-    return { status: 'Poor', icon: XCircle, color: 'text-red-600' };
+    return { status: 'Poor', icon: XCircle, color: 'text-red-600 dark:text-red-400' };
   };
 
   if (loading) {

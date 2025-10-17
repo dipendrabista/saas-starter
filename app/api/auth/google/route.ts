@@ -9,6 +9,7 @@ import { PrismaClient } from '@prisma/client';
 import { audit, createAuditContextFromHeaders } from '@/lib/audit';
 import { AUDIT_EVENTS } from '@/lib/audit/types';
 import { jwtService } from '@/lib/auth/jwt.service';
+import { getUserPermissions } from '@/lib/rbac/permission-service';
 
 const prisma = new PrismaClient();
 
@@ -41,15 +42,8 @@ async function verifyGoogleCode(
       origin;
   }
 
-  console.log('Google OAuth - Redirect URI selection:', {
-    clientRedirectUri,
-    finalRedirectUri: redirectUri,
-    origin,
-  });
-
   if (!clientId || !clientSecret) {
     // Fallback to demo mode if credentials not configured
-    console.warn('Google OAuth credentials not configured. Using demo mode.');
     return {
       email: 'demo@gmail.com',
       name: 'Demo User',
@@ -171,6 +165,29 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      // Check if tenant is active
+      if (user.tenant && !user.tenant.isActive) {
+        // Create context with user info for failed login
+        const failedContext = createAuditContextFromHeaders(request, user);
+        await audit.logAuth(failedContext, AUDIT_EVENTS.AUTH.LOGIN_FAILED, {
+          reason: 'Tenant inactive',
+          email,
+          provider: 'google',
+          tenantId: user.tenantId,
+          tenantName: user.tenant.name,
+          success: false,
+        });
+
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              'Your organization account has been deactivated. Please contact your administrator.',
+          },
+          { status: 403 }
+        );
+      }
+
       // Update last login time and ensure they have a tenant
       let updatedUser = user;
       if (!user.tenantId) {
@@ -196,8 +213,8 @@ export async function POST(request: NextRequest) {
           },
         });
 
-        // Set role to ADMIN for all Google OAuth users (they will be tenant admins)
-        const userRole = 'ADMIN';
+        // Set role to TENANT_ADMIN for all Google OAuth users (they will be tenant admins)
+        const userRole = 'tenant_admin';
 
         // Update user with tenant and assign role based on domain
         updatedUser = await prisma.user.update({
@@ -205,7 +222,7 @@ export async function POST(request: NextRequest) {
           data: {
             lastLoginAt: new Date(),
             tenantId: tenant.id,
-            role: userRole, // SUPER_ADMIN for main domain, ADMIN for tenant subdomains
+            role: userRole, // SUPER_ADMIN for main domain, TENANT_ADMIN for tenant subdomains
           },
           include: {
             tenant: true,
@@ -241,12 +258,16 @@ export async function POST(request: NextRequest) {
         tenantName: updatedUser.tenant?.name,
       });
 
-      // Generate JWT tokens using our JWT service
+      // Fetch user permissions from database
+      const userPerms = await getUserPermissions(updatedUser.id);
+
+      // Generate JWT tokens using our JWT service with permissions
       const accessToken = jwtService.generateAccessToken({
         userId: updatedUser.id,
         email: updatedUser.email,
         role: updatedUser.role,
         tenantId: updatedUser.tenantId || undefined,
+        permissions: userPerms.permissions, // Add permissions array
       });
 
       const refreshToken = jwtService.generateRefreshToken({
@@ -296,11 +317,15 @@ export async function POST(request: NextRequest) {
       if (redirectParam) {
         // Use the redirect parameter if provided
         redirectUrl = redirectParam;
-      } else if (updatedUser.role === 'SUPER_ADMIN') {
+      } else if (updatedUser.role === 'super_admin') {
         // Super Admin always goes to super admin dashboard
         redirectUrl = '/super-admin';
-      } else if (isMainDomain && updatedUser.role === 'ADMIN') {
-        // Admin logging in on main domain - redirect to tenant subdomain with auth tokens
+      } else if (
+        isMainDomain &&
+        (updatedUser.role === 'tenant_admin' ||
+          updatedUser.role === 'tenant_admin')
+      ) {
+        // Tenant Admin logging in on main domain - redirect to tenant subdomain with auth tokens
         const tenantSubdomain = userTenant?.subdomain;
         console.log('Google OAuth - Admin on main domain:', {
           tenantSubdomain,
@@ -332,8 +357,12 @@ export async function POST(request: NextRequest) {
           redirectUrl = '/setup/organization';
           console.log('Google OAuth - No tenant found, redirecting to setup');
         }
-      } else if (subdomain && updatedUser.role === 'ADMIN') {
-        // Admin logging in on subdomain - check if they belong to this tenant
+      } else if (
+        subdomain &&
+        (updatedUser.role === 'tenant_admin' ||
+          updatedUser.role === 'tenant_admin')
+      ) {
+        // Tenant Admin logging in on subdomain - check if they belong to this tenant
         const tenantSubdomain = userTenant?.subdomain;
         console.log('Google OAuth - Admin on subdomain:', {
           currentSubdomain: subdomain,
@@ -432,9 +461,9 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      // Always assign ADMIN role for new users (not SUPER_ADMIN)
+      // Always assign TENANT_ADMIN role for new users (not SUPER_ADMIN)
       // Super Admin role should be manually assigned, not through regular signup
-      const userRole = 'ADMIN';
+      const userRole = 'tenant_admin';
 
       // Create new user with domain-based role
       const newUser = await prisma.user.create({
@@ -442,7 +471,7 @@ export async function POST(request: NextRequest) {
           name,
           email,
           password: '', // No password for OAuth users
-          role: userRole, // SUPER_ADMIN for main domain, ADMIN for tenant subdomains
+          role: userRole, // SUPER_ADMIN for main domain, TENANT_ADMIN for tenant subdomains
           isActive: true,
           emailVerified: new Date(), // Google emails are pre-verified
           tenantId: tenant.id,
@@ -465,20 +494,25 @@ export async function POST(request: NextRequest) {
         }
       );
 
-      // Log successful login
-      await audit.logAuth(auditContext, AUDIT_EVENTS.AUTH.LOGIN, true, {
+      // Log successful login with updated user context
+      const newUserContext = createAuditContextFromHeaders(request, newUser);
+      await audit.logAuth(newUserContext, AUDIT_EVENTS.AUTH.LOGIN, {
         userId: newUser.id,
         userRole: newUser.role,
         provider: 'google',
         isNewUser: true,
       });
 
-      // Generate JWT tokens using our JWT service
+      // Fetch user permissions from database
+      const newUserPerms = await getUserPermissions(newUser.id);
+
+      // Generate JWT tokens using our JWT service with permissions
       const accessToken = jwtService.generateAccessToken({
         userId: newUser.id,
         email: newUser.email,
         role: newUser.role,
         tenantId: newUser.tenantId || undefined,
+        permissions: newUserPerms.permissions, // Add permissions array
       });
 
       const refreshToken = jwtService.generateRefreshToken({
@@ -521,8 +555,25 @@ export async function POST(request: NextRequest) {
         // Use the redirect parameter if provided
         redirectUrl = redirectParam;
       } else if (isMainDomain) {
-        // New ADMIN users on main domain go to subdomain redirect page to show their tenant URL
-        redirectUrl = `/auth/subdomain-redirect?subdomain=${tenant.subdomain}&name=${encodeURIComponent(name)}&role=${userRole}`;
+        // New TENANT_ADMIN users on main domain - redirect to their tenant subdomain with auth tokens
+        const authParams = new URLSearchParams({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+          user_data: JSON.stringify({
+            id: newUser.id,
+            email: newUser.email,
+            name: newUser.name,
+            role: newUser.role,
+            tenantId: newUser.tenantId,
+          }),
+          auth_timestamp: Date.now().toString(),
+          auth_method: 'google',
+        });
+        redirectUrl = `http://${tenant.subdomain}.localhost:3000/auth/callback?${authParams.toString()}`;
+        console.log(
+          'Google OAuth - New user on main domain, redirecting to tenant subdomain:',
+          redirectUrl
+        );
       } else if (subdomain && subdomain === tenant.subdomain) {
         // New user logging in on their own subdomain - go to setup
         redirectUrl = '/setup/organization';

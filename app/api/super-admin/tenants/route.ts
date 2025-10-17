@@ -10,15 +10,23 @@ import { PrismaClient } from '@prisma/client';
 import { tenantService } from '@/lib/tenant';
 import { audit, createAuditContextFromHeaders } from '@/lib/audit/service';
 import { AUDIT_EVENTS } from '@/lib/audit/types';
+import { jwtService } from '@/lib/auth/jwt.service';
 
 const prisma = new PrismaClient();
+
+export const dynamic = 'force-dynamic';
 
 // GET /api/super-admin/tenants - List all tenants
 export async function GET(request: NextRequest) {
   try {
-    // Get token from Authorization header
-    const authHeader = request.headers.get('Authorization');
-    const token = authHeader?.split(' ')[1];
+    // Get token from Authorization header or cookies
+    const authHeader = request.headers.get('authorization');
+    let token = authHeader?.replace('Bearer ', '');
+
+    // If no token in header, try cookies
+    if (!token) {
+      token = request.cookies.get('access_token')?.value;
+    }
 
     if (!token) {
       return NextResponse.json(
@@ -27,16 +35,18 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    let decodedPayload: any;
-    try {
-      // For testing, decode base64 token
-      decodedPayload = JSON.parse(Buffer.from(token, 'base64').toString());
-    } catch (err) {
-      return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
+    // Verify token using JWT service
+    const user = await jwtService.getUserFromToken(token);
+
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Invalid or expired token' },
+        { status: 401 }
+      );
     }
 
     // Verify user is super admin
-    if (decodedPayload.role !== 'SUPER_ADMIN') {
+    if (user.role !== 'super_admin') {
       return NextResponse.json(
         { error: 'Forbidden - Super admin access required' },
         { status: 403 }
@@ -56,10 +66,10 @@ export async function GET(request: NextRequest) {
 
     if (search) {
       where.OR = [
-        { name: { contains: search, mode: 'insensitive' } },
-        { slug: { contains: search, mode: 'insensitive' } },
-        { subdomain: { contains: search, mode: 'insensitive' } },
-        { domain: { contains: search, mode: 'insensitive' } },
+        { name: { contains: search } },
+        { slug: { contains: search } },
+        { subdomain: { contains: search } },
+        { domain: { contains: search } },
       ];
     }
 
@@ -122,9 +132,14 @@ export async function GET(request: NextRequest) {
 // POST /api/super-admin/tenants - Create new tenant
 export async function POST(request: NextRequest) {
   try {
-    // Get token from Authorization header
-    const authHeader = request.headers.get('Authorization');
-    const token = authHeader?.split(' ')[1];
+    // Get token from Authorization header or cookies
+    const authHeader = request.headers.get('authorization');
+    let token = authHeader?.replace('Bearer ', '');
+
+    // If no token in header, try cookies
+    if (!token) {
+      token = request.cookies.get('access_token')?.value;
+    }
 
     if (!token) {
       return NextResponse.json(
@@ -133,16 +148,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    let decodedPayload: any;
-    try {
-      // For testing, decode base64 token
-      decodedPayload = JSON.parse(Buffer.from(token, 'base64').toString());
-    } catch (err) {
-      return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
+    // Verify token using JWT service
+    const user = await jwtService.getUserFromToken(token);
+
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Invalid or expired token' },
+        { status: 401 }
+      );
     }
 
     // Verify user is super admin
-    if (decodedPayload.role !== 'SUPER_ADMIN') {
+    if (user.role !== 'super_admin') {
       return NextResponse.json(
         { error: 'Forbidden - Super admin access required' },
         { status: 403 }

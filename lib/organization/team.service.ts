@@ -26,7 +26,7 @@ export class TeamService {
     inviterId: string,
     inviteDto: InviteTeamMemberDto
   ): Promise<{ success: boolean; message: string }> {
-    const { email, role = 'MEMBER' } = inviteDto;
+    const { email, role = 'member' } = inviteDto;
 
     // Check if inviter is organization owner
     const inviterOrg = await this.prisma.userOrganizationss.findUnique({
@@ -38,7 +38,7 @@ export class TeamService {
       },
     });
 
-    if (!inviterOrg || inviterOrg.role !== 'OWNER') {
+    if (!inviterOrg || inviterOrg.role !== 'tenant_admin') {
       throw new Error('Only organization owners can invite team members');
     }
 
@@ -270,7 +270,7 @@ export class TeamService {
       },
     });
 
-    if (!userOrg || userOrg.role !== 'OWNER') {
+    if (!userOrg || userOrg.role !== 'tenant_admin') {
       throw new Error('Only organization owners can view pending invitations');
     }
 
@@ -315,7 +315,7 @@ export class TeamService {
       },
     });
 
-    if (!updaterOrg || updaterOrg.role !== 'OWNER') {
+    if (!updaterOrg || updaterOrg.role !== 'tenant_admin') {
       throw new Error('Only organization owners can update member roles');
     }
 
@@ -370,7 +370,7 @@ export class TeamService {
       },
     });
 
-    if (!removerOrg || removerOrg.role !== 'OWNER') {
+    if (!removerOrg || removerOrg.role !== 'tenant_admin') {
       throw new Error('Only organization owners can remove members');
     }
 
@@ -389,11 +389,11 @@ export class TeamService {
     }
 
     // Don't allow removing the last owner
-    if (memberOrg.role === 'OWNER') {
+    if (memberOrg.role === 'tenant_admin') {
       const ownerCount = await this.prisma.userOrganizations.count({
         where: {
           organizationId,
-          role: 'OWNER',
+          role: 'tenant_admin',
           isActive: true,
         },
       });
@@ -440,7 +440,7 @@ export class TeamService {
       },
     });
 
-    if (!userOrg || userOrg.role !== 'OWNER') {
+    if (!userOrg || userOrg.role !== 'tenant_admin') {
       throw new Error('Only organization owners can cancel invitations');
     }
 
@@ -488,7 +488,7 @@ export class TeamService {
       },
     });
 
-    if (!userOrg || userOrg.role !== 'OWNER') {
+    if (!userOrg || userOrg.role !== 'tenant_admin') {
       throw new Error('Only organization owners can resend invitations');
     }
 

@@ -205,7 +205,7 @@ export function AuditLogsTable({
   const getSeverityDisplay = (severity: string) => {
     switch (severity) {
       case 'CRITICAL':
-        return { icon: XCircle, color: 'text-red-600', bg: 'bg-red-50' };
+        return { icon: XCircle, color: 'text-red-600 dark:text-red-400', bg: 'bg-red-500/10' };
       case 'HIGH':
         return {
           icon: AlertCircle,
@@ -213,15 +213,15 @@ export function AuditLogsTable({
           bg: 'bg-orange-50',
         };
       case 'MEDIUM':
-        return { icon: Info, color: 'text-yellow-600', bg: 'bg-yellow-50' };
+        return { icon: Info, color: 'text-yellow-600 dark:text-yellow-400', bg: 'bg-yellow-500/10' };
       case 'LOW':
         return {
           icon: CheckCircle,
-          color: 'text-green-600',
-          bg: 'bg-green-50',
+          color: 'text-green-600 dark:text-green-400',
+          bg: 'bg-green-500/10',
         };
       default:
-        return { icon: Info, color: 'text-gray-600', bg: 'bg-gray-50' };
+        return { icon: Info, color: 'text-muted-foreground', bg: 'bg-muted' };
     }
   };
 
@@ -299,27 +299,27 @@ export function AuditLogsTable({
         <div className="border rounded-lg overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 border-b">
+              <thead className="bg-muted border-b">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
                     Time
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
                     Action
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
                     Actor
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
                     Resource
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
                     Category
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
                     Severity
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
                     IP
                   </th>
                 </tr>
@@ -330,37 +330,37 @@ export function AuditLogsTable({
                   const SeverityIcon = severityDisplay.icon;
 
                   return (
-                    <tr key={log.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-3 text-sm text-gray-900">
+                    <tr key={log.id} className="hover:bg-muted">
+                      <td className="px-4 py-3 text-sm text-foreground">
                         {format(new Date(log.timestamp), 'MMM dd, HH:mm:ss')}
                       </td>
-                      <td className="px-4 py-3 text-sm font-medium text-gray-900">
+                      <td className="px-4 py-3 text-sm font-medium text-foreground">
                         {log.action}
                       </td>
                       <td className="px-4 py-3 text-sm">
                         <div>
-                          <div className="font-medium text-gray-900">
+                          <div className="font-medium text-foreground">
                             {log.actorName}
                           </div>
                           {log.actorEmail && (
-                            <div className="text-xs text-gray-500">
+                            <div className="text-xs text-muted-foreground">
                               {log.actorEmail}
                             </div>
                           )}
                         </div>
                       </td>
                       <td className="px-4 py-3 text-sm">
-                        <div className="font-medium text-gray-900">
+                        <div className="font-medium text-foreground">
                           {log.resource}
                         </div>
                         {log.resourceId && (
-                          <div className="text-xs text-gray-500 font-mono">
+                          <div className="text-xs text-muted-foreground font-mono">
                             {log.resourceId.slice(0, 8)}...
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-600">
-                        <span className="text-xs bg-gray-100 px-2 py-1 rounded">
+                      <td className="px-4 py-3 text-sm text-muted-foreground">
+                        <span className="text-xs bg-muted px-2 py-1 rounded">
                           {log.category}
                         </span>
                       </td>
@@ -374,7 +374,7 @@ export function AuditLogsTable({
                           </span>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-600 font-mono">
+                      <td className="px-4 py-3 text-sm text-muted-foreground font-mono">
                         {log.ipAddress}
                       </td>
                     </tr>
@@ -396,7 +396,7 @@ export function AuditLogsTable({
           >
             Previous
           </Button>
-          <span className="text-sm text-gray-600">
+          <span className="text-sm text-muted-foreground">
             Page {page} of {totalPages}
           </span>
           <Button

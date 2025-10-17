@@ -163,7 +163,7 @@ export const GET = withAuth(
 
       // Format the organizations with user role and joined date
       const formattedOrganizations = userOrganizations.map((org) => {
-        let userRole = 'MEMBER';
+        let userRole = 'member';
         let joinedAt = org.createdAt.toISOString();
 
         // Parse organization settings to get user's role and joined date
@@ -176,7 +176,7 @@ export const GET = withAuth(
             );
 
             if (userMember) {
-              userRole = userMember.role || 'MEMBER';
+              userRole = userMember.role || 'member';
               joinedAt = userMember.joinedAt || org.createdAt.toISOString();
             }
           }
@@ -415,7 +415,7 @@ export const POST = withAuth(
             id: user.id,
             name: user.name,
             email: user.email,
-            role: 'OWNER',
+            role: 'tenant_admin',
             joinedAt: new Date().toISOString(),
           };
 
@@ -473,7 +473,7 @@ export const POST = withAuth(
                 id: user.id,
                 name: user.name || user.email.split('@')[0],
                 email: user.email,
-                role: 'OWNER',
+                role: 'tenant_admin',
                 joinedAt: new Date().toISOString(),
               },
             ],

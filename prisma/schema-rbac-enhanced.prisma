@@ -1,0 +1,288 @@
+// ===== ENHANCED RBAC SYSTEM FOR SAAS STARTER =====
+// This extends the existing schema with dynamic RBAC capabilities
+//
+// To integrate: Copy these model updates to your schema.prisma
+// and run: npx prisma db push
+
+// ===== UPDATED ROLE MODEL (Enhanced) =====
+model Role {
+  id             String   @id @default(cuid())
+  name           String
+  description    String?
+  slug           String
+  level          Int      @default(0) // 0=lowest, 100=highest (for hierarchy)
+  color          String?  // UI color for badges
+  icon           String?  // UI icon
+  isSystem       Boolean  @default(false) // System roles cannot be deleted
+  isActive       Boolean  @default(true)
+  isDefault      Boolean  @default(false) // Default role for new users
+  
+  // Multi-tenant & Multi-org support
+  projectId      String?
+  organizationId String?
+  tenantId       String?
+  
+  // Metadata
+  metadata       String?  // JSON for custom fields
+  createdBy      String?  // User ID who created this role
+  updatedBy      String?  // User ID who last updated
+  
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relationships
+  tenant         Tenant?          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project        Project?         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  organization   Organization?    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userRoles      UserRole[]
+  rolePermissions RolePermission[]
+
+  @@unique([slug, projectId, organizationId, tenantId])
+  @@index([tenantId, isActive])
+  @@index([organizationId, isActive])
+  @@index([level])
+  @@index([isSystem])
+}
+
+// ===== UPDATED PERMISSION MODEL (Enhanced) =====
+model Permission {
+  id          String   @id @default(cuid())
+  name        String
+  displayName String?  // User-friendly name
+  description String?
+  resource    String   // e.g., 'user', 'project', 'billing', 'organization'
+  action      String   // e.g., 'create', 'read', 'update', 'delete', 'invite', 'export'
+  scope       String   @default("tenant") // tenant, organization, project, global
+  conditions  String?  // JSON string for conditional permissions
+  
+  // Grouping & UI
+  category    String   @default("general") // general, admin, billing, security
+  group       String?  // Permission group for UI display
+  icon        String?  // UI icon
+  color       String?  // UI color
+  sortOrder   Int      @default(0)
+  
+  // Multi-tenant support
+  projectId   String?
+  tenantId    String?
+  
+  // System permissions
+  isSystem    Boolean  @default(false) // Cannot be deleted
+  isActive    Boolean  @default(true)
+  isDangerous Boolean  @default(false) // Requires extra confirmation
+  
+  // Metadata
+  metadata    String?  // JSON for custom fields
+  createdBy   String?  // User ID who created
+  updatedBy   String?  // User ID who updated
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relationships
+  tenant         Tenant?          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project        Project?         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  rolePermissions RolePermission[]
+  userPermissions UserPermission[]
+
+  @@unique([resource, action, scope, projectId, tenantId])
+  @@index([tenantId, isActive])
+  @@index([resource, action])
+  @@index([category])
+  @@index([isSystem])
+}
+
+// ===== UPDATED USER-ROLE MODEL (Enhanced) =====
+model UserRole {
+  id         String    @id @default(cuid())
+  userId     String
+  roleId     String
+  
+  // Context - where this role applies
+  contextType String   @default("tenant") // tenant, organization, project
+  contextId   String?  // ID of tenant/org/project
+  
+  // Assignment tracking
+  assignedAt DateTime  @default(now())
+  assignedBy String?   // User ID who assigned
+  expiresAt  DateTime? // Optional expiration
+  isActive   Boolean   @default(true)
+  
+  // Metadata
+  metadata   String?   // JSON for custom fields
+  reason     String?   // Reason for assignment
+  
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  // Relationships
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId, contextType, contextId])
+  @@index([userId, isActive])
+  @@index([roleId, isActive])
+  @@index([contextType, contextId])
+  @@index([expiresAt])
+}
+
+// ===== UPDATED ROLE-PERMISSION MODEL (Enhanced) =====
+model RolePermission {
+  id           String    @id @default(cuid())
+  roleId       String
+  permissionId String
+  
+  // Assignment tracking
+  grantedAt    DateTime  @default(now())
+  grantedBy    String?   // User ID who granted
+  expiresAt    DateTime? // Optional expiration
+  isActive     Boolean   @default(true)
+  
+  // Conditional grants
+  conditions   String?   // JSON for conditional permissions
+  scope        String?   // Override permission scope
+  
+  // Metadata
+  metadata     String?   // JSON for custom fields
+  
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  // Relationships
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@index([roleId, isActive])
+  @@index([permissionId, isActive])
+  @@index([expiresAt])
+}
+
+// ===== UPDATED USER-PERMISSION MODEL (Enhanced) =====
+model UserPermission {
+  id           String    @id @default(cuid())
+  userId       String
+  permissionId String
+  
+  // Context - where this permission applies
+  contextType  String    @default("tenant") // tenant, organization, project
+  contextId    String?   // ID of tenant/org/project
+  
+  // Assignment tracking
+  grantedAt    DateTime  @default(now())
+  grantedBy    String?   // User ID who granted
+  expiresAt    DateTime? // Optional expiration
+  isActive     Boolean   @default(true)
+  
+  // Direct permission overrides role permissions
+  isDeny       Boolean   @default(false) // Explicitly deny this permission
+  
+  // Metadata
+  metadata     String?   // JSON for custom fields
+  reason       String?   // Reason for grant/deny
+  
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  // Relationships
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, permissionId, contextType, contextId])
+  @@index([userId, isActive])
+  @@index([permissionId, isActive])
+  @@index([contextType, contextId])
+  @@index([expiresAt])
+}
+
+// ===== NEW: PERMISSION GROUP MODEL =====
+// For organizing permissions in UI
+model PermissionGroup {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  slug        String   @unique
+  icon        String?
+  color       String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  tenantId    String?
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relationships
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, isActive])
+  @@index([sortOrder])
+}
+
+// ===== NEW: ROLE HIERARCHY MODEL =====
+// Define parent-child relationships between roles
+model RoleHierarchy {
+  id         String   @id @default(cuid())
+  parentId   String   // Parent role ID
+  childId    String   // Child role ID
+  tenantId   String?
+  
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relationships
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([parentId, childId])
+  @@index([parentId])
+  @@index([childId])
+  @@index([tenantId])
+}
+
+// ===== NEW: PERMISSION DEPENDENCY MODEL =====
+// Define dependencies between permissions
+model PermissionDependency {
+  id               String   @id @default(cuid())
+  permissionId     String   // Permission that has dependency
+  dependsOnId      String   // Permission it depends on
+  isRequired       Boolean  @default(true) // Must have both or just recommended
+  
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([permissionId, dependsOnId])
+  @@index([permissionId])
+  @@index([dependsOnId])
+}
+
+// ===== NEW: ACCESS CONTROL LIST (ACL) MODEL =====
+// Fine-grained resource-level permissions
+model Acl {
+  id          String   @id @default(cuid())
+  userId      String
+  resourceType String  // e.g., 'project', 'organization', 'document'
+  resourceId   String  // Specific resource ID
+  action       String  // e.g., 'read', 'write', 'delete'
+  isAllowed    Boolean @default(true)
+  tenantId     String?
+  
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  expiresAt    DateTime?
+
+  // Relationships
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, resourceType, resourceId, action])
+  @@index([userId, resourceType])
+  @@index([resourceType, resourceId])
+  @@index([tenantId])
+  @@index([expiresAt])
+}
+
+// ===== RELATIONSHIPS TO ADD TO EXISTING MODELS =====
+
+// Add to Tenant model:
+// roleHierarchies RoleHierarchy[]
+// permissionGroups PermissionGroup[]
+// acls Acl[]
+

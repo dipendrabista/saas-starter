@@ -51,7 +51,7 @@ This is a **production-ready, comprehensive SaaS starter** designed for rapid cl
 
 ### **User Roles & Permissions**
 
-- ✅ **Role-based Access**: USER, ADMIN, SUPER_ADMIN
+- ✅ **Role-based Access**: USER, TENANT_ADMIN, SUPER_ADMIN
 - ✅ **User Status**: Active/Inactive user management
 - ✅ **Last Login Tracking**: Monitor user activity
 - ✅ **User Preferences**: JSON-based preference storage

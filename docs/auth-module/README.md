@@ -574,7 +574,7 @@ export const AUTH_CONFIG = {
 
 ```typescript
 export const DEFAULT_ROLES = {
-  ADMIN: {
+  TENANT_ADMIN: {
     name: 'Administrator',
     description: 'Full system access',
     permissions: ['*'], // All permissions

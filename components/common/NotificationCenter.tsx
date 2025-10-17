@@ -75,13 +75,13 @@ export function NotificationCenter({
   const getTypeColor = (type: Notification['type']) => {
     switch (type) {
       case 'success':
-        return 'border-l-green-500 bg-green-50 dark:bg-green-950';
+        return 'border-l-green-500 bg-green-500/10 dark:bg-green-950';
       case 'warning':
-        return 'border-l-yellow-500 bg-yellow-50 dark:bg-yellow-950';
+        return 'border-l-yellow-500 bg-yellow-500/10 dark:bg-yellow-950';
       case 'error':
-        return 'border-l-red-500 bg-red-50 dark:bg-red-950';
+        return 'border-l-red-500 bg-red-500/10 dark:bg-red-950';
       default:
-        return 'border-l-blue-500 bg-blue-50 dark:bg-blue-950';
+        return 'border-l-blue-500 bg-blue-500/10 dark:bg-blue-950';
     }
   };
 

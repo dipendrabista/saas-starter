@@ -1,0 +1,214 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Debug JWT Token</title>
+    <style>
+      body {
+        font-family: monospace;
+        background: #1e1e1e;
+        color: #00ff00;
+        padding: 20px;
+      }
+      .container {
+        max-width: 1000px;
+        margin: 0 auto;
+        background: #2d2d2d;
+        padding: 20px;
+        border-radius: 8px;
+      }
+      h1 {
+        color: #00ff00;
+      }
+      .section {
+        background: #000;
+        padding: 15px;
+        margin: 15px 0;
+        border-radius: 4px;
+        border: 1px solid #00ff00;
+      }
+      .error {
+        color: #ff0000;
+      }
+      .warning {
+        color: #ffaa00;
+      }
+      .success {
+        color: #00ff00;
+      }
+      pre {
+        background: #000;
+        padding: 10px;
+        border-radius: 4px;
+        overflow-x: auto;
+        white-space: pre-wrap;
+      }
+      button {
+        background: #00ff00;
+        color: #000;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-weight: bold;
+        margin: 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🔍 JWT Token Debugger</h1>
+
+      <button onclick="analyzeToken()">🔄 Analyze Token</button>
+      <button onclick="location.reload()">Refresh Page</button>
+
+      <div id="output"></div>
+    </div>
+
+    <script>
+      function analyzeToken() {
+        const output = document.getElementById('output');
+        const token = localStorage.getItem('access_token');
+
+        if (!token) {
+          output.innerHTML =
+            '<div class="section error">❌ No token found</div>';
+          return;
+        }
+
+        try {
+          // Decode JWT
+          const parts = token.split('.');
+          const payload = JSON.parse(atob(parts[1]));
+
+          let html = '';
+
+          // Role Check
+          html += '<div class="section">';
+          html += '<h3>👤 Role Information:</h3>';
+          html += `<p>Role: <strong>${payload.role || 'NOT FOUND'}</strong></p>`;
+
+          if (payload.role === 'tenant_admin') {
+            html += '<p class="success">✅ Correct role (tenant_admin)</p>';
+          } else if (payload.role === 'OWNER' || payload.role === 'USER') {
+            html += '<p class="error">❌ OLD ROLE! Need to refresh token</p>';
+          } else {
+            html += '<p class="warning">⚠️ Unexpected role</p>';
+          }
+          html += '</div>';
+
+          // Permissions Check
+          html += '<div class="section">';
+          html += '<h3>🔑 Permissions:</h3>';
+
+          // Check if permissions is array or object
+          let permsArray = [];
+          if (payload.permissions) {
+            if (Array.isArray(payload.permissions)) {
+              permsArray = payload.permissions;
+            } else if (typeof payload.permissions === 'object') {
+              html +=
+                '<p class="warning">⚠️ Permissions is an object, not array</p>';
+              html +=
+                '<pre>' +
+                JSON.stringify(payload.permissions, null, 2) +
+                '</pre>';
+            }
+          }
+
+          if (permsArray.length > 0) {
+            html += `<p>Total: <strong>${permsArray.length}</strong></p>`;
+
+            // Check critical permissions
+            const criticalPerms = [
+              'audit:read',
+              'tenant_settings:view_page',
+              'organization:read',
+              'dashboard:view_admin',
+            ];
+
+            html += '<h4>Critical Permissions:</h4>';
+            criticalPerms.forEach((perm) => {
+              const has = permsArray.includes(perm);
+              const status = has ? '✅' : '❌';
+              const color = has ? 'success' : 'error';
+              html += `<p class="${color}">${status} ${perm}</p>`;
+            });
+
+            // Show first 20 permissions
+            html += '<h4>First 20 Permissions:</h4>';
+            html += '<pre>' + permsArray.slice(0, 20).join('\n') + '</pre>';
+          } else {
+            html += '<p class="error">❌ No permissions array found!</p>';
+            html += '<p>Type: ' + typeof payload.permissions + '</p>';
+            if (payload.permissions) {
+              html +=
+                '<pre>' +
+                JSON.stringify(payload.permissions, null, 2) +
+                '</pre>';
+            }
+          }
+          html += '</div>';
+
+          // Token Expiry
+          html += '<div class="section">';
+          html += '<h3>⏰ Token Expiry:</h3>';
+          if (payload.exp) {
+            const expDate = new Date(payload.exp * 1000);
+            const now = new Date();
+            const isExpired = now > expDate;
+
+            html += `<p>Expires: ${expDate.toLocaleString()}</p>`;
+            html += isExpired
+              ? '<p class="error">❌ Token EXPIRED!</p>'
+              : '<p class="success">✅ Token valid</p>';
+          }
+          html += '</div>';
+
+          // Full Payload
+          html += '<div class="section">';
+          html += '<h3>📄 Full Token Payload:</h3>';
+          html += '<pre>' + JSON.stringify(payload, null, 2) + '</pre>';
+          html += '</div>';
+
+          // Recommendations
+          html += '<div class="section">';
+          html += '<h3>💡 Recommendations:</h3>';
+
+          // Get perms array for check
+          let checkPerms = [];
+          if (Array.isArray(payload.permissions)) {
+            checkPerms = payload.permissions;
+          }
+
+          if (payload.role !== 'tenant_admin') {
+            html +=
+              '<p class="error">❌ Wrong role - Visit: <a href="/fix-permissions.html">Fix Permissions</a></p>';
+          } else if (checkPerms.length < 100) {
+            html +=
+              '<p class="warning">⚠️ Low permission count - Visit: <a href="/fix-permissions.html">Fix Permissions</a></p>';
+          } else if (!checkPerms.includes('audit:read')) {
+            html +=
+              '<p class="error">❌ Missing audit:read - Visit: <a href="/fix-permissions.html">Fix Permissions</a></p>';
+          } else {
+            html += '<p class="success">✅ Token looks good!</p>';
+            html += "<p>If you still can't access /audit, try:</p>";
+            html += '<ol>';
+            html += '<li>Hard refresh (Ctrl+Shift+R)</li>';
+            html += '<li>Clear browser cache</li>';
+            html +=
+              '<li>Visit <a href="/fix-permissions.html">Fix Permissions</a></li>';
+            html += '</ol>';
+          }
+          html += '</div>';
+
+          output.innerHTML = html;
+        } catch (error) {
+          output.innerHTML = `<div class="section error">❌ Error: ${error.message}</div>`;
+        }
+      }
+
+      // Auto-analyze on load
+      window.addEventListener('load', analyzeToken);
+    </script>
+  </body>
+</html>

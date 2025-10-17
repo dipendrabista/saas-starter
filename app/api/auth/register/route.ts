@@ -37,9 +37,9 @@
  *                 example: John Doe
  *               role:
  *                 type: string
- *                 enum: [SUPER_ADMIN, ADMIN, USER]
- *                 description: User role (optional, defaults to ADMIN for new users)
- *                 example: ADMIN
+ *                 enum: [SUPER_ADMIN, TENANT_ADMIN, USER]
+ *                 description: User role (optional, defaults to TENANT_ADMIN for new users)
+ *                 example: TENANT_ADMIN
  *     responses:
  *       200:
  *         description: Registration successful
@@ -210,12 +210,9 @@ export async function POST(request: NextRequest) {
     // Log error
     try {
       const auditContext = createAuditContextFromHeaders(request);
-      await audit.logError(
-        auditContext,
-        'user.registration.error',
-        error,
-        { email: (error as any).email }
-      );
+      await audit.logError(auditContext, 'user.registration.error', error, {
+        email: (error as any).email,
+      });
     } catch (auditError) {
       console.error('Failed to log audit error:', auditError);
     }

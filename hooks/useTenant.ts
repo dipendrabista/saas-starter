@@ -46,6 +46,16 @@ export function useTenant(): UseTenantReturn {
         credentials: 'include', // For cookie-based auth
         headers,
       });
+
+      // If 401, user might be Super Admin or not logged in
+      // Don't treat this as an error, just set tenant to null
+      if (response.status === 401) {
+        setTenant(null);
+        setStats(null);
+        setError(null); // Don't set error for 401
+        return;
+      }
+
       if (!response.ok) {
         throw new Error('Failed to fetch tenant information');
       }

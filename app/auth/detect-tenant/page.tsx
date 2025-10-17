@@ -30,12 +30,12 @@ export default function DetectTenantPage() {
       return;
     }
 
-    if (user.role === 'SUPER_ADMIN') {
+    if (user.role === 'super_admin') {
       router.push('/super-admin');
       return;
     }
 
-    if (user.role !== 'ADMIN') {
+    if (user.role !== 'tenant_admin') {
       setError('Only admin users can access tenant detection');
       setDetecting(false);
       return;
@@ -106,11 +106,11 @@ export default function DetectTenantPage() {
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted p-4">
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
-            <div className="mx-auto mb-4 h-16 w-16 rounded-full bg-red-100 flex items-center justify-center">
-              <AlertCircle className="h-8 w-8 text-red-600" />
+            <div className="mx-auto mb-4 h-16 w-16 rounded-full bg-red-500/100/20 flex items-center justify-center">
+              <AlertCircle className="h-8 w-8 text-red-600 dark:text-red-400" />
             </div>
             <CardTitle className="text-2xl font-bold text-red-900">Error</CardTitle>
-            <CardDescription className="text-red-700">
+            <CardDescription className="text-red-700 dark:text-red-300">
               {error}
             </CardDescription>
           </CardHeader>
@@ -132,18 +132,18 @@ export default function DetectTenantPage() {
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted p-4">
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
-            <div className="mx-auto mb-4 h-16 w-16 rounded-full bg-green-100 flex items-center justify-center">
-              <CheckCircle className="h-8 w-8 text-green-600" />
+            <div className="mx-auto mb-4 h-16 w-16 rounded-full bg-green-500/100/20 flex items-center justify-center">
+              <CheckCircle className="h-8 w-8 text-green-600 dark:text-green-400" />
             </div>
             <CardTitle className="text-2xl font-bold text-green-900">
               Tenant Found!
             </CardTitle>
-            <CardDescription className="text-green-700">
+            <CardDescription className="text-green-700 dark:text-green-300">
               Redirecting to your tenant subdomain...
             </CardDescription>
           </CardHeader>
           <CardContent className="text-center space-y-4">
-            <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+            <div className="p-4 bg-green-500/10 border border-green-200 rounded-lg">
               <P className="text-sm text-green-800 mb-2">
                 <strong>Tenant:</strong> {tenantInfo.name}
               </P>
@@ -152,8 +152,8 @@ export default function DetectTenantPage() {
               </P>
             </div>
             <div className="flex items-center justify-center space-x-2">
-              <Loader2 className="h-4 w-4 animate-spin text-green-600" />
-              <P className="text-sm text-green-700">Redirecting...</P>
+              <Loader2 className="h-4 w-4 animate-spin text-green-600 dark:text-green-400" />
+              <P className="text-sm text-green-700 dark:text-green-300">Redirecting...</P>
             </div>
             <Button onClick={handleManualRedirect} variant="outline" className="w-full">
               Go to Tenant Now

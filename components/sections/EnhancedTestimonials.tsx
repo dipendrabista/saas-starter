@@ -234,7 +234,7 @@ export function EnhancedTestimonials() {
                     ))}
                   </div>
                   {testimonial.isVerified && (
-                    <div className="text-xs text-green-600 font-medium">
+                    <div className="text-xs text-green-600 dark:text-green-400 font-medium">
                       ✓ Verified
                     </div>
                   )}

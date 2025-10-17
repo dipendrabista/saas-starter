@@ -73,7 +73,7 @@ export default function SignupPage() {
         if (data.success) {
           // Store token in localStorage
           if (typeof window !== 'undefined') {
-            localStorage.setItem('auth_token', data.accessToken);
+            localStorage.setItem('access_token', data.accessToken);
           }
 
           // Redirect to dashboard
@@ -114,7 +114,7 @@ export default function SignupPage() {
             if (data.success) {
               // Store token in localStorage
               if (typeof window !== 'undefined') {
-                localStorage.setItem('auth_token', data.accessToken);
+                localStorage.setItem('access_token', data.accessToken);
               }
 
               // Redirect to dashboard
@@ -424,7 +424,7 @@ export default function SignupPage() {
                     type="checkbox"
                     checked={acceptTerms}
                     onChange={(e) => setAcceptTerms(e.target.checked)}
-                    className="mt-1 rounded border-gray-300"
+                    className="mt-1 rounded border-border"
                     disabled={loading}
                   />
                   <label

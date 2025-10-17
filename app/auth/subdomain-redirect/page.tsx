@@ -13,7 +13,7 @@ export default function SubdomainRedirectPage() {
 
   const tenantSubdomain = searchParams.get('subdomain');
   const userName = searchParams.get('name') || user?.name || 'User';
-  const userRole = searchParams.get('role') || user?.role || 'ADMIN';
+  const userRole = searchParams.get('role') || user?.role || 'tenant_admin';
 
   useEffect(() => {
     // If no subdomain provided, redirect to dashboard

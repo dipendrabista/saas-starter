@@ -16,10 +16,13 @@ export const GET = withAuth(
     try {
       const user = authContext.user;
 
-      // Only allow ADMIN users to use this endpoint
-      if (user.role !== 'ADMIN') {
+      // Only allow TENANT_ADMIN users to use this endpoint
+      if (user.role !== 'tenant_admin') {
         return NextResponse.json(
-          { success: false, error: 'Only admin users can use tenant detection' },
+          {
+            success: false,
+            error: 'Only admin users can use tenant detection',
+          },
           { status: 403 }
         );
       }
@@ -60,9 +63,10 @@ export const GET = withAuth(
 
       // Generate redirect URL
       const tenantSubdomain = userWithTenant.tenant.subdomain;
-      const redirectUrl = hasOrganizations > 0 
-        ? `http://${tenantSubdomain}.localhost:3000/dashboard`
-        : `http://${tenantSubdomain}.localhost:3000/setup/organization`;
+      const redirectUrl =
+        hasOrganizations > 0
+          ? `http://${tenantSubdomain}.localhost:3000/dashboard`
+          : `http://${tenantSubdomain}.localhost:3000/setup/organization`;
 
       return NextResponse.json({
         success: true,
@@ -83,5 +87,5 @@ export const GET = withAuth(
       );
     }
   },
-  { requiredRole: 'ADMIN' }
+  { requiredRole: 'tenant_admin' }
 );

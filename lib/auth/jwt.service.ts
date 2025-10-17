@@ -134,19 +134,18 @@ class JWTService {
    * Check if user has required role
    */
   hasRole(userRole: string, requiredRole: string): boolean {
-    const roleHierarchy = {
-      SUPER_ADMIN: 4,
-      ADMIN: 3,
-      USER: 2,
-      GUEST: 1,
-    };
+    // Use the centralized role hierarchy system
+    // This uses constants that sync with database via migration scripts
+    // For better performance, we use a sync version with fallback
+    const { hasRoleLevelSync } = require('@/lib/rbac/role-hierarchy');
 
-    const userLevel =
-      roleHierarchy[userRole as keyof typeof roleHierarchy] || 0;
-    const requiredLevel =
-      roleHierarchy[requiredRole as keyof typeof roleHierarchy] || 0;
-
-    return userLevel >= requiredLevel;
+    try {
+      return hasRoleLevelSync(userRole, requiredRole);
+    } catch (error) {
+      console.error('Error in hasRole:', error);
+      // Fallback: if roles can't be checked, deny access
+      return false;
+    }
   }
 
   /**
@@ -188,8 +187,8 @@ class JWTService {
 
       if (!user) return false;
 
-      // Super admin can access all tenants
-      if (user.role === 'SUPER_ADMIN') return true;
+      // Super admin can access all tenants (use lowercase slug)
+      if (user.role === 'super_admin') return true;
 
       // User can only access their own tenant
       return user.tenantId === tenantId;

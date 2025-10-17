@@ -129,8 +129,8 @@ export function OrganizationSwitcher() {
           }}
           className="cursor-pointer px-3 py-2.5 hover:bg-muted/50"
         >
-          <div className="h-8 w-8 rounded-lg bg-green-100 dark:bg-green-900 flex items-center justify-center mr-3">
-            <Plus className="h-4 w-4 text-green-600 dark:text-green-400" />
+          <div className="h-8 w-8 rounded-lg bg-green-500/100/20 dark:bg-green-900 flex items-center justify-center mr-3">
+            <Plus className="h-4 w-4 text-green-600 dark:text-green-400 dark:text-green-400" />
           </div>
           <div>
             <div className="font-medium text-sm">Create Organization</div>
@@ -147,8 +147,8 @@ export function OrganizationSwitcher() {
           }}
           className="cursor-pointer px-3 py-2.5 hover:bg-muted/50"
         >
-          <div className="h-8 w-8 rounded-lg bg-blue-100 dark:bg-blue-900 flex items-center justify-center mr-3">
-            <Settings className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+          <div className="h-8 w-8 rounded-lg bg-blue-500/20 dark:bg-blue-900 flex items-center justify-center mr-3">
+            <Settings className="h-4 w-4 text-blue-600 dark:text-blue-400 dark:text-blue-400" />
           </div>
           <div>
             <div className="font-medium text-sm">Manage Organizations</div>

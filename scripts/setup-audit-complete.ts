@@ -1,6 +1,6 @@
 /**
  * Complete Audit System Setup Script
- * 
+ *
  * Sets up and tests the audit system
  */
 
@@ -35,7 +35,7 @@ async function setupAuditSystem() {
       userId: 'test-user',
       userName: 'Test User',
       userEmail: 'test@example.com',
-      userRole: 'ADMIN',
+      userRole: 'tenant_admin',
       ipAddress: '127.0.0.1',
       userAgent: 'Test Script',
       sessionId: 'test-session',
@@ -110,7 +110,6 @@ async function setupAuditSystem() {
     console.log('   3. Query logs using prismaAudit.getAuditTrail()');
     console.log('   4. View logs in admin dashboard (coming soon)');
     console.log();
-
   } catch (error) {
     console.error('❌ Setup failed:', error);
     process.exit(1);
@@ -121,4 +120,3 @@ async function setupAuditSystem() {
 
 // Run setup
 setupAuditSystem();
-

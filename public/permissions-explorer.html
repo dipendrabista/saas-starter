@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🔍 Permissions Explorer</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        padding: 30px;
+      }
+
+      h1 {
+        color: #333;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .subtitle {
+        color: #666;
+        margin-bottom: 30px;
+      }
+
+      .search-box {
+        width: 100%;
+        padding: 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        font-size: 16px;
+        margin-bottom: 20px;
+      }
+
+      .search-box:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      .filters {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+      }
+
+      .filter-btn {
+        padding: 8px 16px;
+        border: 2px solid #e0e0e0;
+        background: white;
+        border-radius: 20px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+
+      .filter-btn:hover {
+        border-color: #667eea;
+        background: #f0f4ff;
+      }
+
+      .filter-btn.active {
+        background: #667eea;
+        color: white;
+        border-color: #667eea;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        gap: 20px;
+      }
+
+      .perm-card {
+        background: #f8f9fa;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        padding: 20px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+
+      .perm-card:hover {
+        border-color: #667eea;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        transform: translateY(-2px);
+      }
+
+      .perm-name {
+        font-weight: bold;
+        color: #667eea;
+        font-size: 14px;
+        margin-bottom: 8px;
+        font-family: 'Courier New', monospace;
+      }
+
+      .perm-desc {
+        color: #666;
+        font-size: 14px;
+        margin-bottom: 12px;
+      }
+
+      .perm-meta {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .badge {
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .badge-page {
+        background: #e3f2fd;
+        color: #1976d2;
+      }
+
+      .badge-category {
+        background: #f3e5f5;
+        color: #7b1fa2;
+      }
+
+      .badge-ui {
+        background: #e8f5e9;
+        color: #388e3c;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-bottom: 30px;
+      }
+
+      .stat-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px;
+        border-radius: 10px;
+        text-align: center;
+      }
+
+      .stat-number {
+        font-size: 36px;
+        font-weight: bold;
+        margin-bottom: 5px;
+      }
+
+      .stat-label {
+        font-size: 14px;
+        opacity: 0.9;
+      }
+
+      .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.7);
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+      }
+
+      .modal.active {
+        display: flex;
+      }
+
+      .modal-content {
+        background: white;
+        border-radius: 20px;
+        padding: 30px;
+        max-width: 600px;
+        width: 90%;
+        max-height: 80vh;
+        overflow-y: auto;
+      }
+
+      .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+      }
+
+      .close-btn {
+        background: none;
+        border: none;
+        font-size: 24px;
+        cursor: pointer;
+        color: #999;
+      }
+
+      .close-btn:hover {
+        color: #333;
+      }
+
+      .ui-element {
+        background: #f0f4ff;
+        padding: 10px 15px;
+        border-radius: 8px;
+        margin: 8px 0;
+        border-left: 3px solid #667eea;
+      }
+
+      .copy-btn {
+        background: #667eea;
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 6px;
+        cursor: pointer;
+        margin-top: 10px;
+      }
+
+      .copy-btn:hover {
+        background: #5568d3;
+      }
+
+      .no-results {
+        text-align: center;
+        padding: 60px 20px;
+        color: #999;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🔍 Permissions Explorer</h1>
+      <p class="subtitle">
+        Find out which permission controls which UI element
+      </p>
+
+      <!-- Stats -->
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-number" id="totalPerms">-</div>
+          <div class="stat-label">Total Permissions</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number" id="filteredPerms">-</div>
+          <div class="stat-label">Showing</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number" id="categoryCount">-</div>
+          <div class="stat-label">Categories</div>
+        </div>
+      </div>
+
+      <!-- Search -->
+      <input
+        type="text"
+        class="search-box"
+        id="searchBox"
+        placeholder="🔍 Search permissions... (e.g., 'audit', 'edit', 'create')"
+      />
+
+      <!-- Filters -->
+      <div class="filters" id="filters"></div>
+
+      <!-- Permissions Grid -->
+      <div class="grid" id="permissionsGrid"></div>
+
+      <!-- No Results -->
+      <div class="no-results" id="noResults" style="display: none">
+        <p style="font-size: 48px; margin-bottom: 10px">🔍</p>
+        <p style="font-size: 18px; color: #666">No permissions found</p>
+        <p style="color: #999; margin-top: 10px">
+          Try different search terms or filters
+        </p>
+      </div>
+    </div>
+
+    <!-- Detail Modal -->
+    <div class="modal" id="detailModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="modalTitle"></h2>
+          <button class="close-btn" onclick="closeModal()">&times;</button>
+        </div>
+        <div id="modalContent"></div>
+      </div>
+    </div>
+
+    <script>
+      // Permission mapping data
+      const permissionMappings = {
+        // Dashboard
+        'dashboard:view': {
+          page: 'Dashboard',
+          ui: 'Page access',
+          element: 'Dashboard page',
+        },
+        'dashboard:view_admin': {
+          page: 'Dashboard',
+          ui: 'Admin view',
+          element: 'Admin dashboard with stats',
+        },
+        'dashboard:view_stats': {
+          page: 'Dashboard',
+          ui: 'Statistics',
+          element: 'Stats cards',
+        },
+
+        // Audit
+        'audit:read': {
+          page: 'Audit Logs',
+          ui: 'Page access',
+          element: 'Audit logs page',
+        },
+        'audit:export': {
+          page: 'Audit Logs',
+          ui: 'Export button',
+          element: '"Export" buttons',
+        },
+        'audit:view_reports': {
+          page: 'Audit Logs',
+          ui: 'Reports tab',
+          element: '"Reports" tab',
+        },
+        'audit:view_analytics': {
+          page: 'Audit Logs',
+          ui: 'Analytics tab',
+          element: '"Analytics" tab',
+        },
+        'audit:search': {
+          page: 'Audit Logs',
+          ui: 'Search box',
+          element: 'Search input field',
+        },
+        'audit:filter': {
+          page: 'Audit Logs',
+          ui: 'Filters',
+          element: 'Filter dropdowns',
+        },
+
+        // Tenant Settings
+        'tenant_settings:view_page': {
+          page: 'Tenant Settings',
+          ui: 'Page access',
+          element: 'Settings page',
+        },
+        'tenant_settings:edit_name': {
+          page: 'Tenant Settings',
+          ui: 'Name input',
+          element: 'Tenant name field',
+        },
+        'tenant_settings:edit_logo': {
+          page: 'Tenant Settings',
+          ui: 'Logo upload',
+          element: 'Logo upload button',
+        },
+        'tenant_settings:edit_primary_color': {
+          page: 'Tenant Settings',
+          ui: 'Color picker',
+          element: 'Primary color input',
+        },
+        'tenant_settings:save_basic': {
+          page: 'Tenant Settings',
+          ui: 'Save button',
+          element: '"Save Changes" button',
+        },
+
+        // Organizations
+        'organization:view_page': {
+          page: 'Organizations',
+          ui: 'Page access',
+          element: 'Organizations page',
+        },
+        'organization:create': {
+          page: 'Organizations',
+          ui: 'Create button',
+          element: '"+ Create Organization"',
+        },
+        'organization:update': {
+          page: 'Organizations',
+          ui: 'Edit button',
+          element: '"Edit" button',
+        },
+        'organization:delete': {
+          page: 'Organizations',
+          ui: 'Delete button',
+          element: '"Delete" button',
+        },
+        'organization:view_members': {
+          page: 'Organizations',
+          ui: 'Members tab',
+          element: 'Members list',
+        },
+        'organization:invite_members': {
+          page: 'Organizations',
+          ui: 'Invite button',
+          element: '"+ Invite Member"',
+        },
+
+        // RBAC
+        'rbac:view_page': {
+          page: 'RBAC',
+          ui: 'Page access',
+          element: 'RBAC management page',
+        },
+        'rbac:view_roles_tab': {
+          page: 'RBAC',
+          ui: 'Roles tab',
+          element: '"Roles" tab button',
+        },
+        'rbac:view_permissions_tab': {
+          page: 'RBAC',
+          ui: 'Permissions tab',
+          element: '"Permissions" tab',
+        },
+        'rbac:view_users_tab': {
+          page: 'RBAC',
+          ui: 'Users tab',
+          element: '"Users" tab',
+        },
+        'rbac_role:create': {
+          page: 'RBAC',
+          ui: 'Create button',
+          element: '"+ Create Role"',
+        },
+        'rbac_role:edit': {
+          page: 'RBAC',
+          ui: 'Edit button',
+          element: '"Edit" icon button',
+        },
+        'rbac_role:delete': {
+          page: 'RBAC',
+          ui: 'Delete button',
+          element: '"Delete" icon button',
+        },
+        'rbac_role:manage_permissions': {
+          page: 'RBAC',
+          ui: 'Manage button',
+          element: '"Manage Permissions"',
+        },
+      };
+
+      const categories = {
+        Dashboard: '#4CAF50',
+        'Audit Logs': '#2196F3',
+        'Tenant Settings': '#FF9800',
+        Organizations: '#9C27B0',
+        RBAC: '#F44336',
+      };
+
+      let allPermissions = [];
+      let filteredPermissions = [];
+      let currentFilter = 'All';
+
+      async function loadPermissions() {
+        try {
+          const token = localStorage.getItem('access_token');
+          const response = await fetch('/api/rbac/permissions', {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            allPermissions = data.data || [];
+
+            // Enrich with UI mappings
+            allPermissions = allPermissions.map((perm) => ({
+              ...perm,
+              mapping: permissionMappings[
+                `${perm.resource}:${perm.action}`
+              ] || {
+                page: 'Unknown',
+                ui: 'Not mapped',
+                element: 'Not yet mapped to UI',
+              },
+            }));
+
+            filteredPermissions = allPermissions;
+            renderPermissions();
+            renderFilters();
+            updateStats();
+          }
+        } catch (error) {
+          console.error('Error loading permissions:', error);
+        }
+      }
+
+      function renderFilters() {
+        const filtersDiv = document.getElementById('filters');
+        const pages = [
+          'All',
+          ...new Set(allPermissions.map((p) => p.mapping.page)),
+        ];
+
+        filtersDiv.innerHTML = pages
+          .map(
+            (page) =>
+              `<button class="filter-btn ${page === currentFilter ? 'active' : ''}" onclick="filterByPage('${page}')">${page}</button>`
+          )
+          .join('');
+      }
+
+      function filterByPage(page) {
+        currentFilter = page;
+        filteredPermissions =
+          page === 'All'
+            ? allPermissions
+            : allPermissions.filter((p) => p.mapping.page === page);
+        renderPermissions();
+        renderFilters();
+      }
+
+      function searchPermissions(query) {
+        const q = query.toLowerCase();
+        filteredPermissions = allPermissions.filter(
+          (p) =>
+            p.resource.toLowerCase().includes(q) ||
+            p.action.toLowerCase().includes(q) ||
+            p.description.toLowerCase().includes(q) ||
+            p.mapping.ui.toLowerCase().includes(q) ||
+            p.mapping.element.toLowerCase().includes(q)
+        );
+
+        if (currentFilter !== 'All') {
+          filteredPermissions = filteredPermissions.filter(
+            (p) => p.mapping.page === currentFilter
+          );
+        }
+
+        renderPermissions();
+      }
+
+      function renderPermissions() {
+        const grid = document.getElementById('permissionsGrid');
+        const noResults = document.getElementById('noResults');
+
+        if (filteredPermissions.length === 0) {
+          grid.style.display = 'none';
+          noResults.style.display = 'block';
+          return;
+        }
+
+        grid.style.display = 'grid';
+        noResults.style.display = 'none';
+
+        grid.innerHTML = filteredPermissions
+          .map(
+            (perm) => `
+          <div class="perm-card" onclick='showDetails(${JSON.stringify(perm).replace(/'/g, '&apos;')})'>
+            <div class="perm-name">${perm.resource}:${perm.action}</div>
+            <div class="perm-desc">${perm.description || 'No description'}</div>
+            <div class="perm-meta">
+              <span class="badge badge-page">${perm.mapping.page}</span>
+              <span class="badge badge-ui">${perm.mapping.ui}</span>
+            </div>
+          </div>
+        `
+          )
+          .join('');
+
+        updateStats();
+      }
+
+      function updateStats() {
+        document.getElementById('totalPerms').textContent =
+          allPermissions.length;
+        document.getElementById('filteredPerms').textContent =
+          filteredPermissions.length;
+        const categories = new Set(allPermissions.map((p) => p.mapping.page));
+        document.getElementById('categoryCount').textContent = categories.size;
+      }
+
+      function showDetails(perm) {
+        const modal = document.getElementById('detailModal');
+        const title = document.getElementById('modalTitle');
+        const content = document.getElementById('modalContent');
+
+        title.textContent = `${perm.resource}:${perm.action}`;
+
+        content.innerHTML = `
+          <div style="margin-bottom: 20px;">
+            <h3 style="color: #667eea; margin-bottom: 10px;">📄 Description</h3>
+            <p>${perm.description || 'No description available'}</p>
+          </div>
+
+          <div style="margin-bottom: 20px;">
+            <h3 style="color: #667eea; margin-bottom: 10px;">📍 Location</h3>
+            <p><strong>Page:</strong> ${perm.mapping.page}</p>
+          </div>
+
+          <div style="margin-bottom: 20px;">
+            <h3 style="color: #667eea; margin-bottom: 10px;">🎨 Controls</h3>
+            <div class="ui-element">
+              <strong>${perm.mapping.ui}</strong><br>
+              ${perm.mapping.element}
+            </div>
+          </div>
+
+          <div style="margin-bottom: 20px;">
+            <h3 style="color: #667eea; margin-bottom: 10px;">💡 Usage Example</h3>
+            <div style="background: #f5f5f5; padding: 15px; border-radius: 8px; font-family: monospace; font-size: 13px;">
+const { hasPermission } = usePermissions();<br><br>
+{hasPermission('${perm.resource}:${perm.action}') && (<br>
+&nbsp;&nbsp;&lt;Button&gt;Action&lt;/Button&gt;<br>
+)}
+            </div>
+          </div>
+
+          <div>
+            <h3 style="color: #667eea; margin-bottom: 10px;">🔧 Management</h3>
+            <p>To grant/revoke this permission:</p>
+            <ol style="margin-left: 20px; margin-top: 10px; line-height: 1.8;">
+              <li>Go to <a href="/admin/rbac" style="color: #667eea;">/admin/rbac</a></li>
+              <li>Select a role (e.g., "Tenant Administrator")</li>
+              <li>Click "Manage Permissions"</li>
+              <li>Search for: <code style="background: #f0f0f0; padding: 2px 6px; border-radius: 3px;">${perm.resource}:${perm.action}</code></li>
+              <li>Check/uncheck to grant/revoke</li>
+              <li>Save changes</li>
+            </ol>
+          </div>
+
+          <button class="copy-btn" onclick="copyPermissionName('${perm.resource}:${perm.action}')">
+            📋 Copy Permission Name
+          </button>
+        `;
+
+        modal.classList.add('active');
+      }
+
+      function closeModal() {
+        document.getElementById('detailModal').classList.remove('active');
+      }
+
+      function copyPermissionName(name) {
+        navigator.clipboard.writeText(name);
+        alert('✅ Copied: ' + name);
+      }
+
+      // Event listeners
+      document.getElementById('searchBox').addEventListener('input', (e) => {
+        searchPermissions(e.target.value);
+      });
+
+      // Close modal on outside click
+      document.getElementById('detailModal').addEventListener('click', (e) => {
+        if (e.target.id === 'detailModal') {
+          closeModal();
+        }
+      });
+
+      // Load on init
+      window.addEventListener('load', loadPermissions);
+    </script>
+  </body>
+</html>

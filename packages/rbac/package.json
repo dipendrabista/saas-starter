@@ -1,0 +1,28 @@
+{
+  "name": "@saas-starter/rbac",
+  "version": "1.0.0",
+  "description": "Modular RBAC system for SaaS applications with multi-tenant support",
+  "main": "index.ts",
+  "types": "index.ts",
+  "keywords": [
+    "rbac",
+    "permissions",
+    "roles",
+    "authorization",
+    "access-control",
+    "multi-tenant",
+    "saas"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "peerDependencies": {
+    "@prisma/client": "^5.0.0",
+    "react": "^18.0.0",
+    "next": "^14.0.0"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/react": "^18.0.0"
+  }
+}
+

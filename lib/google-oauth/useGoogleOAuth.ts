@@ -319,7 +319,7 @@ export function useGoogleOAuth(options: GoogleOAuthHookOptions) {
   // Check for existing authentication on mount
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('auth_token');
+      const token = localStorage.getItem('access_token');
       if (token) {
         // You might want to validate the token here
         debugLog('Found existing auth token');

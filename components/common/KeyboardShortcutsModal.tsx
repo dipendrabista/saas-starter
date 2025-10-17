@@ -72,7 +72,7 @@ export function KeyboardShortcutsModal() {
       />
 
       {/* Modal */}
-      <div className="relative z-10 w-full max-w-2xl mx-4 bg-white dark:bg-gray-800 rounded-lg shadow-xl">
+      <div className="relative z-10 w-full max-w-2xl mx-4 bg-background dark:bg-card rounded-lg shadow-xl">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b dark:border-gray-700">
           <div className="flex items-center gap-3">
@@ -80,10 +80,10 @@ export function KeyboardShortcutsModal() {
               <Keyboard className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+              <h2 className="text-xl font-semibold text-foreground dark:text-white">
                 Keyboard Shortcuts
               </h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
+              <p className="text-sm text-muted-foreground dark:text-gray-400">
                 Quick access to common actions
               </p>
             </div>
@@ -92,7 +92,7 @@ export function KeyboardShortcutsModal() {
             variant="ghost"
             size="icon"
             onClick={() => setIsOpen(false)}
-            className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+            className="text-muted-foreground hover:text-foreground dark:text-gray-400 dark:hover:text-gray-200"
           >
             <X className="h-5 w-5" />
           </Button>
@@ -102,16 +102,16 @@ export function KeyboardShortcutsModal() {
         <div className="p-6 space-y-6 max-h-96 overflow-y-auto">
           {shortcutGroups.map((group) => (
             <div key={group.title}>
-              <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
+              <h3 className="text-sm font-semibold text-foreground dark:text-gray-300 mb-3">
                 {group.title}
               </h3>
               <div className="space-y-2">
                 {group.shortcuts.map((shortcut, index) => (
                   <div
                     key={index}
-                    className="flex items-center justify-between py-2 px-3 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700/50"
+                    className="flex items-center justify-between py-2 px-3 rounded-md hover:bg-muted dark:hover:bg-gray-700/50"
                   >
-                    <span className="text-sm text-gray-600 dark:text-gray-300">
+                    <span className="text-sm text-muted-foreground dark:text-gray-300">
                       {shortcut.description}
                     </span>
                     <div className="flex items-center gap-1">
@@ -120,7 +120,7 @@ export function KeyboardShortcutsModal() {
                           {keyIndex > 0 && (
                             <span className="text-gray-400 mx-1">+</span>
                           )}
-                          <kbd className="px-2 py-1 text-xs font-semibold text-gray-800 bg-gray-100 border border-gray-200 rounded dark:bg-gray-700 dark:text-gray-100 dark:border-gray-600">
+                          <kbd className="px-2 py-1 text-xs font-semibold text-foreground bg-muted border border-border rounded dark:bg-gray-700 dark:text-gray-100 dark:border-gray-600">
                             {key === 'Ctrl' && (
                               <Command className="inline h-3 w-3 mr-1" />
                             )}
@@ -137,10 +137,10 @@ export function KeyboardShortcutsModal() {
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 bg-gray-50 dark:bg-gray-900/50 rounded-b-lg border-t dark:border-gray-700">
-          <p className="text-xs text-gray-500 dark:text-gray-400">
+        <div className="px-6 py-4 bg-muted dark:bg-card/50 rounded-b-lg border-t dark:border-gray-700">
+          <p className="text-xs text-muted-foreground dark:text-gray-400">
             Press{' '}
-            <kbd className="px-1.5 py-0.5 text-xs font-semibold text-gray-800 bg-gray-100 border border-gray-200 rounded dark:bg-gray-700 dark:text-gray-100 dark:border-gray-600">
+            <kbd className="px-1.5 py-0.5 text-xs font-semibold text-foreground bg-muted border border-border rounded dark:bg-gray-700 dark:text-gray-100 dark:border-gray-600">
               ?
             </kbd>{' '}
             to show this help again

@@ -1,6 +1,6 @@
 /**
  * Production Seed Script
- * 
+ *
  * Creates demo tenants, users, and data for production-ready SaaS application.
  * This script sets up a complete multitenant environment with realistic data.
  */
@@ -89,21 +89,21 @@ const demoUsers = [
   {
     name: 'John Smith',
     email: 'john.smith@acme.com',
-    role: 'ADMIN',
+    role: 'tenant_admin',
     tenantSlug: 'acme-corp',
     password: 'password123',
   },
   {
     name: 'Sarah Johnson',
     email: 'sarah.johnson@acme.com',
-    role: 'MANAGER',
+    role: 'organization_manager',
     tenantSlug: 'acme-corp',
     password: 'password123',
   },
   {
     name: 'Mike Wilson',
     email: 'mike.wilson@acme.com',
-    role: 'USER',
+    role: 'member',
     tenantSlug: 'acme-corp',
     password: 'password123',
   },
@@ -111,21 +111,21 @@ const demoUsers = [
   {
     name: 'Alice Brown',
     email: 'alice.brown@techstart.com',
-    role: 'ADMIN',
+    role: 'tenant_admin',
     tenantSlug: 'techstart',
     password: 'password123',
   },
   {
     name: 'Bob Davis',
     email: 'bob.davis@techstart.com',
-    role: 'MANAGER',
+    role: 'organization_manager',
     tenantSlug: 'techstart',
     password: 'password123',
   },
   {
     name: 'Carol Miller',
     email: 'carol.miller@techstart.com',
-    role: 'USER',
+    role: 'member',
     tenantSlug: 'techstart',
     password: 'password123',
   },
@@ -133,14 +133,14 @@ const demoUsers = [
   {
     name: 'David Garcia',
     email: 'david.garcia@smallbiz.com',
-    role: 'ADMIN',
+    role: 'tenant_admin',
     tenantSlug: 'small-business',
     password: 'password123',
   },
   {
     name: 'Emma Rodriguez',
     email: 'emma.rodriguez@smallbiz.com',
-    role: 'USER',
+    role: 'member',
     tenantSlug: 'small-business',
     password: 'password123',
   },
@@ -150,7 +150,7 @@ const demoUsers = [
 const superAdmin = {
   name: 'Super Admin',
   email: 'admin@yourapp.com',
-  role: 'SUPER_ADMIN',
+  role: 'super_admin',
   password: 'admin123',
 };
 
@@ -184,7 +184,13 @@ const demoPlans = [
       maxUsers: 50,
       maxStorage: 100,
       maxApiCalls: 10000,
-      features: ['Advanced Dashboard', 'User Management', 'File Upload', 'Analytics', 'Priority Support'],
+      features: [
+        'Advanced Dashboard',
+        'User Management',
+        'File Upload',
+        'Analytics',
+        'Priority Support',
+      ],
     }),
     maxUsers: 50,
     maxStorage: 100,
@@ -202,7 +208,15 @@ const demoPlans = [
       maxUsers: 200,
       maxStorage: 500,
       maxApiCalls: 50000,
-      features: ['Advanced Dashboard', 'User Management', 'File Upload', 'Analytics', 'API Access', 'Custom Domain', '24/7 Support'],
+      features: [
+        'Advanced Dashboard',
+        'User Management',
+        'File Upload',
+        'Analytics',
+        'API Access',
+        'Custom Domain',
+        '24/7 Support',
+      ],
     }),
     maxUsers: 200,
     maxStorage: 500,
@@ -250,31 +264,61 @@ const systemPermissions = [
   { name: 'Read User', resource: 'user', action: 'read', isSystem: true },
   { name: 'Update User', resource: 'user', action: 'update', isSystem: true },
   { name: 'Delete User', resource: 'user', action: 'delete', isSystem: true },
-  
+
   // Role management
   { name: 'Create Role', resource: 'role', action: 'create', isSystem: true },
   { name: 'Read Role', resource: 'role', action: 'read', isSystem: true },
   { name: 'Update Role', resource: 'role', action: 'update', isSystem: true },
   { name: 'Delete Role', resource: 'role', action: 'delete', isSystem: true },
-  
+
   // Permission management
-  { name: 'Create Permission', resource: 'permission', action: 'create', isSystem: true },
-  { name: 'Read Permission', resource: 'permission', action: 'read', isSystem: true },
-  { name: 'Update Permission', resource: 'permission', action: 'update', isSystem: true },
-  { name: 'Delete Permission', resource: 'permission', action: 'delete', isSystem: true },
-  
+  {
+    name: 'Create Permission',
+    resource: 'permission',
+    action: 'create',
+    isSystem: true,
+  },
+  {
+    name: 'Read Permission',
+    resource: 'permission',
+    action: 'read',
+    isSystem: true,
+  },
+  {
+    name: 'Update Permission',
+    resource: 'permission',
+    action: 'update',
+    isSystem: true,
+  },
+  {
+    name: 'Delete Permission',
+    resource: 'permission',
+    action: 'delete',
+    isSystem: true,
+  },
+
   // File management
   { name: 'Upload File', resource: 'file', action: 'create', isSystem: true },
   { name: 'Read File', resource: 'file', action: 'read', isSystem: true },
   { name: 'Update File', resource: 'file', action: 'update', isSystem: true },
   { name: 'Delete File', resource: 'file', action: 'delete', isSystem: true },
-  
+
   // Billing management
   { name: 'Read Billing', resource: 'billing', action: 'read', isSystem: true },
-  { name: 'Update Billing', resource: 'billing', action: 'update', isSystem: true },
-  
+  {
+    name: 'Update Billing',
+    resource: 'billing',
+    action: 'update',
+    isSystem: true,
+  },
+
   // Analytics
-  { name: 'Read Analytics', resource: 'analytics', action: 'read', isSystem: true },
+  {
+    name: 'Read Analytics',
+    resource: 'analytics',
+    action: 'read',
+    isSystem: true,
+  },
 ];
 
 async function main() {
@@ -312,7 +356,9 @@ async function main() {
     console.log('🔐 Creating system permissions...');
     const createdPermissions = [];
     for (const permission of systemPermissions) {
-      const createdPermission = await prisma.permission.create({ data: permission });
+      const createdPermission = await prisma.permission.create({
+        data: permission,
+      });
       createdPermissions.push(createdPermission);
     }
 
@@ -345,7 +391,7 @@ async function main() {
     });
 
     // Assign super admin role
-    const superAdminRole = createdRoles.find(r => r.slug === 'super-admin');
+    const superAdminRole = createdRoles.find((r) => r.slug === 'super-admin');
     if (superAdminRole) {
       await prisma.userRole.create({
         data: {
@@ -359,7 +405,7 @@ async function main() {
     // Create demo users
     console.log('👤 Creating demo users...');
     for (const userData of demoUsers) {
-      const tenant = createdTenants.find(t => t.slug === userData.tenantSlug);
+      const tenant = createdTenants.find((t) => t.slug === userData.tenantSlug);
       if (!tenant) continue;
 
       const hashedPassword = await bcrypt.hash(userData.password, 12);
@@ -376,7 +422,9 @@ async function main() {
       });
 
       // Assign appropriate role
-      const role = createdRoles.find(r => r.slug === userData.role.toLowerCase());
+      const role = createdRoles.find(
+        (r) => r.slug === userData.role.toLowerCase()
+      );
       if (role) {
         await prisma.userRole.create({
           data: {
@@ -478,7 +526,9 @@ async function main() {
     console.log('✅ Production seed completed successfully!');
     console.log('\n📋 Summary:');
     console.log(`- Created ${demoTenants.length} demo tenants`);
-    console.log(`- Created ${demoUsers.length + 1} users (including super admin)`);
+    console.log(
+      `- Created ${demoUsers.length + 1} users (including super admin)`
+    );
     console.log(`- Created ${demoPlans.length} subscription plans`);
     console.log(`- Created ${systemRoles.length} system roles`);
     console.log(`- Created ${systemPermissions.length} system permissions`);
@@ -486,10 +536,9 @@ async function main() {
     console.log('Super Admin: admin@yourapp.com / admin123');
     console.log('Demo Users: [email] / password123');
     console.log('\n🌐 Demo Tenants:');
-    demoTenants.forEach(tenant => {
+    demoTenants.forEach((tenant) => {
       console.log(`- ${tenant.name}: ${tenant.subdomain}.yourapp.com`);
     });
-
   } catch (error) {
     console.error('❌ Error during seeding:', error);
     throw error;
@@ -499,8 +548,7 @@ async function main() {
 }
 
 // Run the seed function
-main()
-  .catch((e) => {
-    console.error(e);
-    process.exit(1);
-  });
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

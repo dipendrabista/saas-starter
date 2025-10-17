@@ -16,6 +16,7 @@ import { Input } from '@/components/common/Input';
 import { Label } from '@/components/common/Label';
 import { H1, H2, P } from '@/components/common/Typography';
 import { Badge } from '@/components/common/Badge';
+import { RoleBadge } from '@/components/rbac/RoleBadge';
 import {
   User,
   Mail,
@@ -267,17 +268,13 @@ export default function ProfilePage() {
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">Role</span>
-                <Badge
-                  variant={user.role === 'ADMIN' ? 'default' : 'secondary'}
-                >
-                  {user.role}
-                </Badge>
+                <RoleBadge role={user.role || 'member'} showIcon={false} />
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">Status</span>
                 <div className="flex items-center space-x-2">
                   <div
-                    className={`w-2 h-2 rounded-full ${user.isActive ? 'bg-green-500' : 'bg-red-500'}`}
+                    className={`w-2 h-2 rounded-full ${user.isActive ? 'bg-green-500/100' : 'bg-red-500/100'}`}
                   />
                   <span className="text-sm font-medium">
                     {user.isActive ? 'Active' : 'Inactive'}

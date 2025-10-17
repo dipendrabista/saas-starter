@@ -600,7 +600,7 @@ export const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // System roles and permissions
 export const SYSTEM_ROLES = {
   SUPER_ADMIN: 'super_admin',
-  ADMIN: 'admin',
+  TENANT_ADMIN: 'admin',
   USER: 'user',
   GUEST: 'guest',
 };

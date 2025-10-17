@@ -35,7 +35,7 @@ import { useAuth, makeAuthenticatedRequest } from '@/hooks/useAuth';
 import { FileUpload } from '@/components/common/FileUpload';
 import { ColorPicker } from '@/components/common/ColorPicker';
 import { useTheme } from '@/hooks/useTheme';
-import { AdminOnly } from '@/lib/auth/role-guard';
+import { usePermissions } from '@/hooks/usePermissions';
 
 interface TenantData {
   id: string;
@@ -55,6 +55,7 @@ interface TenantData {
 export default function TenantSettingsPage() {
   const router = useRouter();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { hasPermission, isLoading: permissionsLoading } = usePermissions();
   const { colorScheme, setColorScheme } = useTheme();
   const [tenantData, setTenantData] = useState<TenantData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -228,7 +229,7 @@ export default function TenantSettingsPage() {
     });
   };
 
-  if (authLoading || loading) {
+  if (authLoading || loading || permissionsLoading) {
     return (
       <div className="animate-pulse space-y-6">
         <div className="h-8 bg-muted rounded w-1/3" />
@@ -236,6 +237,23 @@ export default function TenantSettingsPage() {
           <div className="h-96 bg-muted rounded" />
           <div className="lg:col-span-3 h-96 bg-muted rounded" />
         </div>
+      </div>
+    );
+  }
+
+  // ✅ Database-driven: Check if user has permission to view tenant settings
+  if (!hasPermission('tenant_settings:view_page')) {
+    return (
+      <div className="text-center py-12">
+        <H1 className="text-2xl font-bold text-destructive mb-4">
+          Access Denied
+        </H1>
+        <P className="text-muted-foreground mb-4">
+          You don't have permission to manage tenant settings.
+        </P>
+        <Button onClick={() => router.push('/dashboard')}>
+          Go to Dashboard
+        </Button>
       </div>
     );
   }
@@ -267,255 +285,137 @@ export default function TenantSettingsPage() {
   }
 
   return (
-    <AdminOnly>
-      <div>
-        {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-primary/10 rounded-lg">
-              <Settings className="h-6 w-6 text-primary" />
-            </div>
-            <div>
-              <H1 className="text-3xl font-bold">Tenant Settings</H1>
-              <Lead className="text-muted-foreground">
-                Manage your tenant's branding and configuration
-              </Lead>
-            </div>
+    <div>
+      {/* Header */}
+      <div className="mb-8">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-2 bg-primary/10 rounded-lg">
+            <Settings className="h-6 w-6 text-primary" />
+          </div>
+          <div>
+            <H1 className="text-3xl font-bold">Tenant Settings</H1>
+            <Lead className="text-muted-foreground">
+              Manage your tenant's branding and configuration
+            </Lead>
           </div>
         </div>
+      </div>
 
-        {/* Success/Error Messages */}
-        {success && (
-          <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center gap-3">
-            <CheckCircle className="h-5 w-5 text-green-600" />
-            <P className="text-green-800">{success}</P>
-          </div>
-        )}
+      {/* Success/Error Messages */}
+      {success && (
+        <div className="mb-6 p-4 bg-green-500/10 border border-green-200 rounded-lg flex items-center gap-3">
+          <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" />
+          <P className="text-green-800">{success}</P>
+        </div>
+      )}
 
-        {error && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center gap-3">
-            <AlertCircle className="h-5 w-5 text-red-600" />
-            <P className="text-red-800">{error}</P>
-          </div>
-        )}
+      {error && (
+        <div className="mb-6 p-4 bg-red-500/10 border border-red-200 rounded-lg flex items-center gap-3">
+          <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
+          <P className="text-red-800">{error}</P>
+        </div>
+      )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Settings Navigation */}
-          <div className="lg:col-span-1">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        {/* Settings Navigation */}
+        <div className="lg:col-span-1">
+          <Card>
+            <CardContent className="p-0">
+              <nav className="space-y-1">
+                <button
+                  onClick={() => setActiveTab('basic')}
+                  className={`w-full flex items-center space-x-3 px-4 py-3 text-left transition-colors ${
+                    activeTab === 'basic'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'hover:bg-muted'
+                  }`}
+                >
+                  <Building2 className="h-4 w-4" />
+                  <span>Basic Info</span>
+                </button>
+                <button
+                  onClick={() => setActiveTab('branding')}
+                  className={`w-full flex items-center space-x-3 px-4 py-3 text-left transition-colors ${
+                    activeTab === 'branding'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'hover:bg-muted'
+                  }`}
+                >
+                  <Palette className="h-4 w-4" />
+                  <span>Branding</span>
+                </button>
+                <button
+                  onClick={() => setActiveTab('domains')}
+                  className={`w-full flex items-center space-x-3 px-4 py-3 text-left transition-colors ${
+                    activeTab === 'domains'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'hover:bg-muted'
+                  }`}
+                >
+                  <Globe className="h-4 w-4" />
+                  <span>Domains</span>
+                </button>
+              </nav>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Settings Content */}
+        <div className="lg:col-span-3">
+          {/* Basic Information Tab */}
+          {activeTab === 'basic' && (
             <Card>
-              <CardContent className="p-0">
-                <nav className="space-y-1">
-                  <button
-                    onClick={() => setActiveTab('basic')}
-                    className={`w-full flex items-center space-x-3 px-4 py-3 text-left transition-colors ${
-                      activeTab === 'basic'
-                        ? 'bg-primary text-primary-foreground'
-                        : 'hover:bg-muted'
-                    }`}
-                  >
-                    <Building2 className="h-4 w-4" />
-                    <span>Basic Info</span>
-                  </button>
-                  <button
-                    onClick={() => setActiveTab('branding')}
-                    className={`w-full flex items-center space-x-3 px-4 py-3 text-left transition-colors ${
-                      activeTab === 'branding'
-                        ? 'bg-primary text-primary-foreground'
-                        : 'hover:bg-muted'
-                    }`}
-                  >
-                    <Palette className="h-4 w-4" />
-                    <span>Branding</span>
-                  </button>
-                  <button
-                    onClick={() => setActiveTab('domains')}
-                    className={`w-full flex items-center space-x-3 px-4 py-3 text-left transition-colors ${
-                      activeTab === 'domains'
-                        ? 'bg-primary text-primary-foreground'
-                        : 'hover:bg-muted'
-                    }`}
-                  >
-                    <Globe className="h-4 w-4" />
-                    <span>Domains</span>
-                  </button>
-                </nav>
-              </CardContent>
-            </Card>
-          </div>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Building2 className="h-5 w-5" />
+                  Basic Information
+                </CardTitle>
+                <CardDescription>
+                  Update your tenant's basic information
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="space-y-2">
+                  <Label htmlFor="name">Tenant Name</Label>
+                  <Input
+                    id="name"
+                    value={formData.name}
+                    onChange={(e) => handleInputChange('name', e.target.value)}
+                    placeholder="Enter tenant name"
+                  />
+                </div>
 
-          {/* Settings Content */}
-          <div className="lg:col-span-3">
-            {/* Basic Information Tab */}
-            {activeTab === 'basic' && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Building2 className="h-5 w-5" />
-                    Basic Information
-                  </CardTitle>
-                  <CardDescription>
-                    Update your tenant's basic information
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Tenant Name</Label>
-                    <Input
-                      id="name"
-                      value={formData.name}
-                      onChange={(e) =>
-                        handleInputChange('name', e.target.value)
-                      }
-                      placeholder="Enter tenant name"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Application Logo</Label>
-                    <div className="flex items-center space-x-4">
-                      {formData.logo && (
-                        <div className="h-16 w-16 rounded-lg border-2 border-dashed border-muted-foreground/25 flex items-center justify-center overflow-hidden">
-                          <img
-                            src={formData.logo}
-                            alt="Application logo"
-                            className="h-full w-full object-cover"
-                          />
-                        </div>
-                      )}
-                      <div className="flex-1">
-                        <FileUpload
-                          onFileSelect={handleFileUpload}
-                          maxFiles={1}
-                          maxSize={5}
-                          acceptedTypes={['image/*']}
-                          className="w-full"
+                <div className="space-y-2">
+                  <Label>Application Logo</Label>
+                  <div className="flex items-center space-x-4">
+                    {formData.logo && (
+                      <div className="h-16 w-16 rounded-lg border-2 border-dashed border-muted-foreground/25 flex items-center justify-center overflow-hidden">
+                        <img
+                          src={formData.logo}
+                          alt="Application logo"
+                          className="h-full w-full object-cover"
                         />
-                        <P className="text-sm text-muted-foreground mt-2">
-                          Upload a logo or enter a URL below
-                        </P>
                       </div>
-                    </div>
-                    <Input
-                      value={formData.logo}
-                      onChange={(e) =>
-                        handleInputChange('logo', e.target.value)
-                      }
-                      placeholder="https://example.com/logo.png"
-                    />
-                  </div>
-
-                  <Button
-                    onClick={handleSave}
-                    disabled={saving}
-                    className="w-full"
-                  >
-                    {saving ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Saving...
-                      </>
-                    ) : (
-                      <>
-                        <Save className="mr-2 h-4 w-4" />
-                        Save Changes
-                      </>
                     )}
-                  </Button>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Branding Tab */}
-            {activeTab === 'branding' && (
-              <div className="space-y-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Palette className="h-5 w-5" />
-                      Brand Colors
-                    </CardTitle>
-                    <CardDescription>
-                      Customize your organization's brand colors
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                      <div className="space-y-2">
-                        <Label>Primary Color</Label>
-                        <div className="flex items-center space-x-2">
-                          <div
-                            className="h-10 w-10 rounded border"
-                            style={{ backgroundColor: formData.primaryColor }}
-                          />
-                          <Input
-                            value={formData.primaryColor}
-                            onChange={(e) =>
-                              handleInputChange('primaryColor', e.target.value)
-                            }
-                            placeholder="#0066CC"
-                          />
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Secondary Color</Label>
-                        <div className="flex items-center space-x-2">
-                          <div
-                            className="h-10 w-10 rounded border"
-                            style={{ backgroundColor: formData.secondaryColor }}
-                          />
-                          <Input
-                            value={formData.secondaryColor}
-                            onChange={(e) =>
-                              handleInputChange(
-                                'secondaryColor',
-                                e.target.value
-                              )
-                            }
-                            placeholder="#FF6B35"
-                          />
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Accent Color</Label>
-                        <div className="flex items-center space-x-2">
-                          <div
-                            className="h-10 w-10 rounded border"
-                            style={{ backgroundColor: formData.accentColor }}
-                          />
-                          <Input
-                            value={formData.accentColor}
-                            onChange={(e) =>
-                              handleInputChange('accentColor', e.target.value)
-                            }
-                            placeholder="#00C896"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Typography</CardTitle>
-                    <CardDescription>
-                      Customize fonts and typography
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="fontFamily">Font Family</Label>
-                      <Input
-                        id="fontFamily"
-                        value={formData.fontFamily}
-                        onChange={(e) =>
-                          handleInputChange('fontFamily', e.target.value)
-                        }
-                        placeholder="Inter, sans-serif"
+                    <div className="flex-1">
+                      <FileUpload
+                        onFileSelect={handleFileUpload}
+                        maxFiles={1}
+                        maxSize={5}
+                        acceptedTypes={['image/*']}
+                        className="w-full"
                       />
+                      <P className="text-sm text-muted-foreground mt-2">
+                        Upload a logo or enter a URL below
+                      </P>
                     </div>
-                  </CardContent>
-                </Card>
+                  </div>
+                  <Input
+                    value={formData.logo}
+                    onChange={(e) => handleInputChange('logo', e.target.value)}
+                    placeholder="https://example.com/logo.png"
+                  />
+                </div>
 
                 <Button
                   onClick={handleSave}
@@ -530,176 +430,279 @@ export default function TenantSettingsPage() {
                   ) : (
                     <>
                       <Save className="mr-2 h-4 w-4" />
-                      Save Branding
+                      Save Changes
                     </>
                   )}
                 </Button>
-              </div>
-            )}
+              </CardContent>
+            </Card>
+          )}
 
-            {/* Domains Tab */}
-            {activeTab === 'domains' && (
+          {/* Branding Tab */}
+          {activeTab === 'branding' && (
+            <div className="space-y-6">
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Globe className="h-5 w-5" />
-                    Domain Settings
+                    <Palette className="h-5 w-5" />
+                    Brand Colors
                   </CardTitle>
                   <CardDescription>
-                    Configure your organization's domain and subdomain
+                    Customize your organization's brand colors
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="subdomain">Subdomain</Label>
-                    <div className="flex items-center space-x-2">
-                      <Input
-                        id="subdomain"
-                        value={formData.subdomain}
-                        onChange={(e) =>
-                          handleInputChange('subdomain', e.target.value)
-                        }
-                        placeholder="your-org"
-                        className="flex-1"
-                      />
-                      <span className="text-muted-foreground">
-                        .localhost:3000
-                      </span>
-                    </div>
-                    {formData.subdomain && (
-                      <div className="flex items-center space-x-2 p-3 bg-muted rounded-lg">
-                        <span className="text-sm font-medium">Your URL:</span>
-                        <code className="text-sm bg-background px-2 py-1 rounded">
-                          {generateSubdomainUrl()}
-                        </code>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() =>
-                            copyToClipboard(generateSubdomainUrl())
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="space-y-2">
+                      <Label>Primary Color</Label>
+                      <div className="flex items-center space-x-2">
+                        <div
+                          className="h-10 w-10 rounded border"
+                          style={{ backgroundColor: formData.primaryColor }}
+                        />
+                        <Input
+                          value={formData.primaryColor}
+                          onChange={(e) =>
+                            handleInputChange('primaryColor', e.target.value)
                           }
-                        >
-                          <Copy className="h-3 w-3" />
-                        </Button>
+                          placeholder="#0066CC"
+                        />
                       </div>
-                    )}
-                    <P className="text-sm text-muted-foreground">
-                      This will be your organization's unique subdomain
-                    </P>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Secondary Color</Label>
+                      <div className="flex items-center space-x-2">
+                        <div
+                          className="h-10 w-10 rounded border"
+                          style={{ backgroundColor: formData.secondaryColor }}
+                        />
+                        <Input
+                          value={formData.secondaryColor}
+                          onChange={(e) =>
+                            handleInputChange('secondaryColor', e.target.value)
+                          }
+                          placeholder="#FF6B35"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Accent Color</Label>
+                      <div className="flex items-center space-x-2">
+                        <div
+                          className="h-10 w-10 rounded border"
+                          style={{ backgroundColor: formData.accentColor }}
+                        />
+                        <Input
+                          value={formData.accentColor}
+                          onChange={(e) =>
+                            handleInputChange('accentColor', e.target.value)
+                          }
+                          placeholder="#00C896"
+                        />
+                      </div>
+                    </div>
                   </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="domain">Custom Domain</Label>
-                    <Input
-                      id="domain"
-                      value={formData.domain}
-                      onChange={(e) =>
-                        handleInputChange('domain', e.target.value)
-                      }
-                      placeholder="example.com"
-                    />
-                    <P className="text-sm text-muted-foreground">
-                      Optional custom domain for your organization
-                    </P>
-                  </div>
-
-                  <Button
-                    onClick={handleSave}
-                    disabled={saving}
-                    className="w-full"
-                  >
-                    {saving ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Saving...
-                      </>
-                    ) : (
-                      <>
-                        <Save className="mr-2 h-4 w-4" />
-                        Save Domain Settings
-                      </>
-                    )}
-                  </Button>
                 </CardContent>
               </Card>
-            )}
-          </div>
-        </div>
 
-        <div className="mt-8">
-          {/* Tenant Status */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Crown className="h-5 w-5" />
-                Organization Status
-              </CardTitle>
-              <CardDescription>
-                Current status and subscription information
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {tenantData && (
-                <>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <P className="font-medium">Status</P>
-                      <Badge
-                        variant={tenantData.isActive ? 'default' : 'secondary'}
-                      >
-                        {tenantData.isActive ? 'Active' : 'Inactive'}
-                      </Badge>
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <P className="font-medium">Subscription</P>
-                      <Badge
-                        variant={getSubscriptionBadgeVariant(
-                          tenantData.subscription
-                        )}
-                      >
-                        {tenantData.subscription}
-                      </Badge>
-                    </div>
-
-                    {tenantData.trialEndsAt && (
-                      <div className="flex items-center justify-between">
-                        <P className="font-medium">Trial Ends</P>
-                        <P className="text-sm text-muted-foreground">
-                          {formatDate(tenantData.trialEndsAt)}
-                        </P>
-                      </div>
-                    )}
-
-                    <div className="flex items-center justify-between">
-                      <P className="font-medium">Created</P>
-                      <P className="text-sm text-muted-foreground">
-                        {formatDate(tenantData.createdAt)}
-                      </P>
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <P className="font-medium">Last Updated</P>
-                      <P className="text-sm text-muted-foreground">
-                        {formatDate(tenantData.updatedAt)}
-                      </P>
-                    </div>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Typography</CardTitle>
+                  <CardDescription>
+                    Customize fonts and typography
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="fontFamily">Font Family</Label>
+                    <Input
+                      id="fontFamily"
+                      value={formData.fontFamily}
+                      onChange={(e) =>
+                        handleInputChange('fontFamily', e.target.value)
+                      }
+                      placeholder="Inter, sans-serif"
+                    />
                   </div>
+                </CardContent>
+              </Card>
 
-                  <div className="pt-4 border-t">
-                    <H2 className="text-lg font-semibold mb-3">
-                      Organization ID
-                    </H2>
-                    <P className="text-sm text-muted-foreground font-mono bg-muted p-2 rounded">
-                      {tenantData.id}
-                    </P>
+              <Button onClick={handleSave} disabled={saving} className="w-full">
+                {saving ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Save className="mr-2 h-4 w-4" />
+                    Save Branding
+                  </>
+                )}
+              </Button>
+            </div>
+          )}
+
+          {/* Domains Tab */}
+          {activeTab === 'domains' && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Globe className="h-5 w-5" />
+                  Domain Settings
+                </CardTitle>
+                <CardDescription>
+                  Configure your organization's domain and subdomain
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="space-y-2">
+                  <Label htmlFor="subdomain">Subdomain</Label>
+                  <div className="flex items-center space-x-2">
+                    <Input
+                      id="subdomain"
+                      value={formData.subdomain}
+                      onChange={(e) =>
+                        handleInputChange('subdomain', e.target.value)
+                      }
+                      placeholder="your-org"
+                      className="flex-1"
+                    />
+                    <span className="text-muted-foreground">
+                      .localhost:3000
+                    </span>
                   </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
+                  {formData.subdomain && (
+                    <div className="flex items-center space-x-2 p-3 bg-muted rounded-lg">
+                      <span className="text-sm font-medium">Your URL:</span>
+                      <code className="text-sm bg-background px-2 py-1 rounded">
+                        {generateSubdomainUrl()}
+                      </code>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => copyToClipboard(generateSubdomainUrl())}
+                      >
+                        <Copy className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  )}
+                  <P className="text-sm text-muted-foreground">
+                    This will be your organization's unique subdomain
+                  </P>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="domain">Custom Domain</Label>
+                  <Input
+                    id="domain"
+                    value={formData.domain}
+                    onChange={(e) =>
+                      handleInputChange('domain', e.target.value)
+                    }
+                    placeholder="example.com"
+                  />
+                  <P className="text-sm text-muted-foreground">
+                    Optional custom domain for your organization
+                  </P>
+                </div>
+
+                <Button
+                  onClick={handleSave}
+                  disabled={saving}
+                  className="w-full"
+                >
+                  {saving ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="mr-2 h-4 w-4" />
+                      Save Domain Settings
+                    </>
+                  )}
+                </Button>
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
-    </AdminOnly>
+
+      <div className="mt-8">
+        {/* Tenant Status */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Crown className="h-5 w-5" />
+              Organization Status
+            </CardTitle>
+            <CardDescription>
+              Current status and subscription information
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {tenantData && (
+              <>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <P className="font-medium">Status</P>
+                    <Badge
+                      variant={tenantData.isActive ? 'default' : 'secondary'}
+                    >
+                      {tenantData.isActive ? 'Active' : 'Inactive'}
+                    </Badge>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <P className="font-medium">Subscription</P>
+                    <Badge
+                      variant={getSubscriptionBadgeVariant(
+                        tenantData.subscription
+                      )}
+                    >
+                      {tenantData.subscription}
+                    </Badge>
+                  </div>
+
+                  {tenantData.trialEndsAt && (
+                    <div className="flex items-center justify-between">
+                      <P className="font-medium">Trial Ends</P>
+                      <P className="text-sm text-muted-foreground">
+                        {formatDate(tenantData.trialEndsAt)}
+                      </P>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between">
+                    <P className="font-medium">Created</P>
+                    <P className="text-sm text-muted-foreground">
+                      {formatDate(tenantData.createdAt)}
+                    </P>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <P className="font-medium">Last Updated</P>
+                    <P className="text-sm text-muted-foreground">
+                      {formatDate(tenantData.updatedAt)}
+                    </P>
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t">
+                  <H2 className="text-lg font-semibold mb-3">
+                    Organization ID
+                  </H2>
+                  <P className="text-sm text-muted-foreground font-mono bg-muted p-2 rounded">
+                    {tenantData.id}
+                  </P>
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
   );
 }

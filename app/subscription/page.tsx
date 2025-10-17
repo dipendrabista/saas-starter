@@ -109,15 +109,15 @@ export default function SubscriptionPage() {
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
       case 'active':
-        return 'bg-green-100 text-green-800';
+        return 'bg-green-500/100/20 text-green-800';
       case 'cancelled':
-        return 'bg-red-100 text-red-800';
+        return 'bg-red-500/100/20 text-red-800';
       case 'past_due':
-        return 'bg-yellow-100 text-yellow-800';
+        return 'bg-yellow-500/100/20 text-yellow-800';
       case 'trialing':
-        return 'bg-blue-100 text-blue-800';
+        return 'bg-blue-500/20 text-blue-800';
       default:
-        return 'bg-gray-100 text-gray-800';
+        return 'bg-muted text-foreground';
     }
   };
 
@@ -275,11 +275,11 @@ export default function SubscriptionPage() {
 
           {/* Trial Info */}
           {subscription.trialEndsAt && (
-            <div className="flex items-center space-x-2 p-4 bg-blue-50 rounded-lg">
+            <div className="flex items-center space-x-2 p-4 bg-blue-500/10 rounded-lg">
               <Clock className="h-5 w-5 text-blue-500" />
               <div>
                 <P className="font-medium text-blue-900">Trial Period Active</P>
-                <P className="text-sm text-blue-700">
+                <P className="text-sm text-blue-700 dark:text-blue-300">
                   Trial ends on {formatDate(subscription.trialEndsAt)}
                 </P>
               </div>
@@ -288,13 +288,13 @@ export default function SubscriptionPage() {
 
           {/* Cancellation Notice */}
           {subscription.cancelAtPeriodEnd && (
-            <div className="flex items-center space-x-2 p-4 bg-yellow-50 rounded-lg">
+            <div className="flex items-center space-x-2 p-4 bg-yellow-500/10 rounded-lg">
               <AlertCircle className="h-5 w-5 text-yellow-500" />
               <div>
                 <P className="font-medium text-yellow-900">
                   Subscription Ending
                 </P>
-                <P className="text-sm text-yellow-700">
+                <P className="text-sm text-yellow-700 dark:text-yellow-300">
                   Your subscription will end on{' '}
                   {formatDate(subscription.stripeCurrentPeriodEnd || '')}
                 </P>

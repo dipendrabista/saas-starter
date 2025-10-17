@@ -148,7 +148,7 @@ export async function POST(
           isActive: true,
           emailVerified: null, // Will be verified when they accept the invite
           tenantId: organizationTenantId, // Assign to the organization's tenant
-          role: 'USER', // Set default role for invited users
+          role: 'member', // Set default role for invited users
         },
       });
     }

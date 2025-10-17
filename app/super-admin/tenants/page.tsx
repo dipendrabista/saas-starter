@@ -73,6 +73,11 @@ export default function TenantManagementPage() {
     subdomain: '',
   });
 
+  // Delete confirmation modal states
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [tenantToDelete, setTenantToDelete] = useState<Tenant | null>(null);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+
   // Check authentication and authorization
   useEffect(() => {
     if (authLoading) return;
@@ -82,7 +87,7 @@ export default function TenantManagementPage() {
       return;
     }
 
-    if (user.role !== 'SUPER_ADMIN') {
+    if (user.role !== 'super_admin') {
       router.push('/dashboard');
       return;
     }
@@ -90,7 +95,7 @@ export default function TenantManagementPage() {
 
   // Fetch tenants and stats
   useEffect(() => {
-    if (user?.role === 'SUPER_ADMIN') {
+    if (user?.role === 'super_admin') {
       fetchTenants();
       fetchStats();
     }
@@ -101,7 +106,7 @@ export default function TenantManagementPage() {
       setIsLoading(true);
       setError(null);
 
-      const token = localStorage.getItem('auth_token');
+      const token = localStorage.getItem('access_token');
       if (!token) {
         throw new Error('Authentication token not found');
       }
@@ -129,7 +134,7 @@ export default function TenantManagementPage() {
 
   const fetchStats = async () => {
     try {
-      const token = localStorage.getItem('auth_token');
+      const token = localStorage.getItem('access_token');
       if (!token) {
         console.error('Authentication token not found');
         return;
@@ -157,7 +162,7 @@ export default function TenantManagementPage() {
     e.preventDefault();
 
     try {
-      const token = localStorage.getItem('auth_token');
+      const token = localStorage.getItem('access_token');
       if (!token) {
         toast.error('Authentication token not found');
         return;
@@ -194,7 +199,7 @@ export default function TenantManagementPage() {
     currentStatus: boolean
   ) => {
     try {
-      const token = localStorage.getItem('auth_token');
+      const token = localStorage.getItem('access_token');
       if (!token) {
         toast.error('Authentication token not found');
         return;
@@ -236,7 +241,7 @@ export default function TenantManagementPage() {
     if (!editingTenant) return;
 
     try {
-      const token = localStorage.getItem('auth_token');
+      const token = localStorage.getItem('access_token');
       if (!token) {
         toast.error('Authentication token not found');
         return;
@@ -278,28 +283,36 @@ export default function TenantManagementPage() {
     }
   };
 
-  const handleDeleteTenant = async (tenantId: string) => {
-    if (
-      !confirm(
-        'Are you sure you want to delete this tenant? This action cannot be undone.'
-      )
-    ) {
+  const handleDeleteTenant = (tenant: Tenant) => {
+    setTenantToDelete(tenant);
+    setShowDeleteModal(true);
+    setDeleteConfirmText('');
+  };
+
+  const confirmDeleteTenant = async () => {
+    if (!tenantToDelete) return;
+
+    if (deleteConfirmText !== tenantToDelete.name) {
+      toast.error('Deletion cancelled - name did not match');
       return;
     }
 
     try {
-      const token = localStorage.getItem('auth_token');
+      const token = localStorage.getItem('access_token');
       if (!token) {
         toast.error('Authentication token not found');
         return;
       }
 
-      const response = await fetch(`/api/super-admin/tenants/${tenantId}`, {
+      const response = await fetch(
+        `/api/super-admin/tenants/${tenantToDelete.id}`,
+        {
         method: 'DELETE',
         headers: {
           Authorization: `Bearer ${token}`,
         },
-      });
+        }
+      );
 
       if (!response.ok) {
         const errorData = await response.json();
@@ -307,6 +320,9 @@ export default function TenantManagementPage() {
       }
 
       toast.success('Tenant deleted successfully');
+      setShowDeleteModal(false);
+      setTenantToDelete(null);
+      setDeleteConfirmText('');
       fetchTenants();
       fetchStats();
     } catch (err) {
@@ -314,6 +330,12 @@ export default function TenantManagementPage() {
         err instanceof Error ? err.message : 'Failed to delete tenant'
       );
     }
+  };
+
+  const cancelDeleteTenant = () => {
+    setShowDeleteModal(false);
+    setTenantToDelete(null);
+    setDeleteConfirmText('');
   };
 
   // Filter tenants based on search and status
@@ -343,7 +365,7 @@ export default function TenantManagementPage() {
     );
   }
 
-  if (!isAuthenticated || !user || user.role !== 'SUPER_ADMIN') {
+  if (!isAuthenticated || !user || user.role !== 'super_admin') {
     return null;
   }
 
@@ -371,64 +393,55 @@ export default function TenantManagementPage() {
         </div>
       </div>
 
-      {/* Stats Cards */}
+      {/* Quick Summary Bar */}
       {stats && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <Card className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">
-                  Total Tenants
-                </p>
-                <p className="text-2xl font-bold text-foreground">
+        <div className="bg-muted/50 rounded-lg p-4 mb-6 flex items-center justify-between flex-wrap gap-4">
+          <div className="flex items-center gap-6">
+            <div className="flex items-center gap-2">
+              <Building2 className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm text-muted-foreground">
+                <span className="font-semibold text-foreground">
                   {stats.totalTenants}
-                </p>
+                </span>{' '}
+                Total
+              </span>
               </div>
-              <Building2 className="h-8 w-8 text-primary" />
-            </div>
-          </Card>
-
-          <Card className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">
-                  Active Tenants
-                </p>
-                <p className="text-2xl font-bold text-foreground">
+            <div className="flex items-center gap-2">
+              <div className="h-2 w-2 rounded-full bg-green-500"></div>
+              <span className="text-sm text-muted-foreground">
+                <span className="font-semibold text-foreground">
                   {stats.activeTenants}
-                </p>
+                </span>{' '}
+                Active
+              </span>
               </div>
-              <Users className="h-8 w-8 text-green-500" />
+            <div className="flex items-center gap-2">
+              <div className="h-2 w-2 rounded-full bg-red-500"></div>
+              <span className="text-sm text-muted-foreground">
+                <span className="font-semibold text-foreground">
+                  {stats.inactiveTenants}
+                </span>{' '}
+                Inactive
+              </span>
             </div>
-          </Card>
-
-          <Card className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">
-                  Trial Tenants
-                </p>
-                <p className="text-2xl font-bold text-foreground">
-                  {stats.trialTenants}
-                </p>
-              </div>
-              <Calendar className="h-8 w-8 text-yellow-500" />
-            </div>
-          </Card>
-
-          <Card className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">
-                  Total Users
-                </p>
-                <p className="text-2xl font-bold text-foreground">
+            <div className="flex items-center gap-2">
+              <Users className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm text-muted-foreground">
+                <span className="font-semibold text-foreground">
                   {stats.totalUsers}
-                </p>
+                </span>{' '}
+                Users
+              </span>
               </div>
-              <Users className="h-8 w-8 text-blue-500" />
             </div>
-          </Card>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => (window.location.href = '/super-admin')}
+            className="text-xs"
+          >
+            View Dashboard
+          </Button>
         </div>
       )}
 
@@ -479,18 +492,29 @@ export default function TenantManagementPage() {
             <Card key={tenant.id} className="p-6">
               <div className="flex items-center justify-between">
                 <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
+                  <div className="flex items-center gap-3 mb-2 flex-wrap">
                     <h3 className="text-lg font-semibold text-foreground">
                       {tenant.name}
                     </h3>
                     <Badge
-                      variant={tenant.isActive ? 'success' : 'destructive'}
+                      variant={tenant.isActive ? 'default' : 'destructive'}
                     >
                       {tenant.isActive ? 'Active' : 'Inactive'}
                     </Badge>
+                    <Badge
+                      className={
+                        tenant.subscription === 'FREE'
+                          ? 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-100'
+                          : tenant.subscription === 'PRO'
+                            ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100'
+                            : 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-100'
+                      }
+                    >
+                      {tenant.subscription}
+                    </Badge>
                     {tenant.trialEndsAt &&
                       new Date(tenant.trialEndsAt) > new Date() && (
-                        <Badge variant="warning">Trial</Badge>
+                        <Badge variant="secondary">Trial</Badge>
                       )}
                   </div>
 
@@ -545,7 +569,7 @@ export default function TenantManagementPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => handleDeleteTenant(tenant.id)}
+                    onClick={() => handleDeleteTenant(tenant)}
                     className="text-destructive hover:text-destructive"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -786,6 +810,76 @@ export default function TenantManagementPage() {
                 </Button>
               </div>
             </form>
+          </Card>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteModal && tenantToDelete && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <Card className="w-full max-w-md p-6">
+            <h2 className="text-xl font-semibold text-destructive flex items-center gap-2 mb-4">
+              <Trash2 className="h-5 w-5" />
+              Delete Tenant
+            </h2>
+
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <p className="text-muted-foreground">
+                  ⚠️ <strong>WARNING:</strong> This action cannot be undone.
+                </p>
+                <p className="text-muted-foreground">
+                  This will permanently delete{' '}
+                  <strong className="text-foreground">
+                    {tenantToDelete.name}
+                  </strong>{' '}
+                  and all associated data including:
+                </p>
+                <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1 ml-4">
+                  <li>All users ({tenantToDelete.userCount})</li>
+                  <li>All projects and organizations</li>
+                  <li>All files and data</li>
+                  <li>All settings and configurations</li>
+                </ul>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-foreground">
+                  Type{' '}
+                  <span className="font-bold text-destructive">
+                    {tenantToDelete.name}
+                  </span>{' '}
+                  to confirm:
+                </label>
+                <Input
+                  type="text"
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value)}
+                  placeholder="Enter tenant name"
+                  className="w-full"
+                  autoFocus
+                />
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <Button
+                  variant="outline"
+                  onClick={cancelDeleteTenant}
+                  className="flex-1"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={confirmDeleteTenant}
+                  disabled={deleteConfirmText !== tenantToDelete.name}
+                  className="flex-1"
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Delete Permanently
+                </Button>
+              </div>
+            </div>
           </Card>
         </div>
       )}

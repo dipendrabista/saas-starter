@@ -84,7 +84,7 @@ export async function GET(
                   name: user.name,
                   email: user.email,
                   image: user.image,
-                  role: 'OWNER',
+                  role: 'tenant_admin',
                   joinedAt: organization.createdAt.toISOString(),
                   lastLoginAt: user.lastLoginAt?.toISOString() || null,
                 },
@@ -98,7 +98,7 @@ export async function GET(
                 name: user.name,
                 email: user.email,
                 image: user.image,
-                role: 'OWNER',
+                role: 'tenant_admin',
                 joinedAt: organization.createdAt.toISOString(),
                 lastLoginAt: user.lastLoginAt?.toISOString() || null,
               },
@@ -113,7 +113,7 @@ export async function GET(
               name: user.name,
               email: user.email,
               image: user.image,
-              role: 'OWNER',
+              role: 'tenant_admin',
               joinedAt: organization.createdAt.toISOString(),
               lastLoginAt: user.lastLoginAt?.toISOString() || null,
             },
@@ -147,7 +147,7 @@ export async function POST(
         const user = authContext.user;
 
         const body = await request.json();
-        const { email, role = 'MEMBER' } = body;
+        const { email, role = 'member' } = body;
 
         if (!email) {
           return NextResponse.json(
@@ -345,7 +345,7 @@ export async function PUT(
     }
 
     // Check if user is trying to change the owner's role (prevent owner role change)
-    if (memberToUpdate.role === 'OWNER') {
+    if (memberToUpdate.role === 'tenant_admin') {
       return NextResponse.json(
         { success: false, error: 'Cannot change the organization owner role' },
         { status: 400 }
@@ -459,7 +459,7 @@ export async function DELETE(
         }
 
         // Check if user is trying to remove the owner (prevent owner removal)
-        if (memberToRemove.role === 'OWNER') {
+        if (memberToRemove.role === 'tenant_admin') {
           return NextResponse.json(
             { success: false, error: 'Cannot remove the organization owner' },
             { status: 400 }

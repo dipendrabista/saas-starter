@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Verify user is super admin
-    if (decodedPayload.role !== 'SUPER_ADMIN') {
+    if (decodedPayload.role !== 'super_admin') {
       return NextResponse.json(
         { error: 'Forbidden - Super admin access required' },
         { status: 403 }

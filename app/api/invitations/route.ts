@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate role
-    const validRoles = ['USER', 'ADMIN', 'MANAGER'];
+    const validRoles = ['member', 'tenant_admin', 'organization_manager'];
     if (!validRoles.includes(role)) {
       return createTenantErrorResponse('Invalid role', tenantContext, 400);
     }

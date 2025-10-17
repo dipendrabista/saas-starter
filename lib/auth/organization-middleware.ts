@@ -12,7 +12,7 @@ const prisma = new PrismaClient();
 export interface OrganizationContext {
   userId: string;
   organizationId: string;
-  userRole: 'OWNER' | 'MEMBER';
+  userRole: 'tenant_admin' | 'member';
   organization: {
     id: string;
     name: string;
@@ -89,7 +89,7 @@ export async function getOrganizationContext(
     return {
       userId,
       organizationId,
-      userRole: userOrg.role as 'OWNER' | 'MEMBER',
+      userRole: userOrg.role as 'tenant_admin' | 'member',
       organization: userOrg.organization,
     };
   } catch (error) {
@@ -153,7 +153,7 @@ export function requireOrganizationOwner(
       }
 
       // Check if user is owner
-      if (orgContext.userRole !== 'OWNER') {
+      if (orgContext.userRole !== 'tenant_admin') {
         return NextResponse.json({ error: 'Owner access required' }, { status: 403 });
       }
 
@@ -255,7 +255,7 @@ export async function isOrganizationOwner(
       },
     });
 
-    return !!userOrg && userOrg.isActive && userOrg.role === 'OWNER';
+    return !!userOrg && userOrg.isActive && userOrg.role === 'tenant_admin';
   } catch (error) {
     console.error('Error checking organization ownership:', error);
     return false;

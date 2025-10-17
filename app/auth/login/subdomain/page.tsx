@@ -156,7 +156,7 @@ export default function SubdomainLoginPage() {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center max-w-md">
           <CheckCircle className="h-16 w-16 text-green-500 mx-auto mb-6 animate-pulse" />
-          <H1 className="text-3xl font-bold text-green-600 mb-4">
+          <H1 className="text-3xl font-bold text-green-600 dark:text-green-400 mb-4">
             Auto Sign-In Successful!
           </H1>
           <P className="text-muted-foreground mb-6">

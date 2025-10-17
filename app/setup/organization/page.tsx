@@ -222,7 +222,7 @@ export default function OrganizationSetupPage() {
       setTimeout(() => {
         if (tenantData?.subdomain) {
           // Redirect to subdomain redirect page with tenant information
-          const redirectUrl = `/auth/subdomain-redirect?subdomain=${tenantData.subdomain}&name=${encodeURIComponent(user?.name || '')}&role=${user?.role || 'ADMIN'}`;
+          const redirectUrl = `/auth/subdomain-redirect?subdomain=${tenantData.subdomain}&name=${encodeURIComponent(user?.name || '')}&role=${user?.role || 'tenant_admin'}`;
           router.push(redirectUrl);
         } else {
           // Fallback to main domain dashboard
@@ -418,15 +418,15 @@ export default function OrganizationSetupPage() {
 
         {/* Success/Error Messages */}
         {success && (
-          <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center gap-3">
-            <CheckCircle className="h-5 w-5 text-green-600" />
+          <div className="mb-6 p-4 bg-green-500/10 border border-green-200 rounded-lg flex items-center gap-3">
+            <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" />
             <P className="text-green-800">{success}</P>
           </div>
         )}
 
         {error && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center gap-3">
-            <AlertCircle className="h-5 w-5 text-red-600" />
+          <div className="mb-6 p-4 bg-red-500/10 border border-red-200 rounded-lg flex items-center gap-3">
+            <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
             <P className="text-red-800">{error}</P>
           </div>
         )}
@@ -493,7 +493,7 @@ export default function OrganizationSetupPage() {
                   </select>
                 </div>
 
-                <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                <div className="p-4 bg-blue-500/10 border border-blue-200 rounded-lg">
                   <P className="text-sm text-blue-800">
                     <strong>Note:</strong> Your organization will be accessible
                     through your tenant subdomain. Domain management is handled
@@ -538,7 +538,7 @@ export default function OrganizationSetupPage() {
                         <ul className="space-y-2">
                           {plan.features.map((feature, index) => (
                             <li key={index} className="flex items-center gap-2">
-                              <Check className="h-4 w-4 text-green-600" />
+                              <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
                               <span className="text-sm">{feature}</span>
                             </li>
                           ))}

@@ -83,7 +83,7 @@ export const GET = withAuth(
       );
     }
   },
-  { requiredRole: 'ADMIN' }
+  { requiredRole: 'tenant_admin' }
 );
 
 // PUT /api/tenant - Update tenant information
@@ -100,7 +100,7 @@ export const PUT = withAuth(
       }
 
       // Check if user is tenant admin
-      if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
+      if (user.role !== 'tenant_admin' && user.role !== 'super_admin') {
         return NextResponse.json(
           {
             success: false,
@@ -225,5 +225,5 @@ export const PUT = withAuth(
       );
     }
   },
-  { requiredRole: 'ADMIN' }
+  { requiredRole: 'tenant_admin' }
 );

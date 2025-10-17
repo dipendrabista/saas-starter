@@ -69,9 +69,9 @@ export function SubdomainRedirect({
 
   const getRoleDescription = (role: string) => {
     switch (role) {
-      case 'ADMIN':
+      case 'tenant_admin':
         return 'You are the tenant administrator with full access to manage your organization.';
-      case 'SUPER_ADMIN':
+      case 'super_admin':
         return 'You are the super administrator with system-wide access.';
       default:
         return 'You have access to your organization features.';
@@ -80,9 +80,9 @@ export function SubdomainRedirect({
 
   const getRoleIcon = (role: string) => {
     switch (role) {
-      case 'ADMIN':
+      case 'tenant_admin':
         return <Settings className="h-5 w-5" />;
-      case 'SUPER_ADMIN':
+      case 'super_admin':
         return <Building2 className="h-5 w-5" />;
       default:
         return <Users className="h-5 w-5" />;
@@ -107,14 +107,14 @@ export function SubdomainRedirect({
 
           <CardContent className="space-y-6">
             {/* Role Information */}
-            <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+            <div className="p-4 bg-blue-500/10 border border-blue-200 rounded-lg">
               <div className="flex items-center space-x-3 mb-2">
                 {getRoleIcon(userRole)}
                 <H2 className="text-lg font-semibold text-blue-900">
                   Your Role: {userRole}
                 </H2>
               </div>
-              <P className="text-blue-700 text-sm">
+              <P className="text-blue-700 dark:text-blue-300 text-sm">
                 {getRoleDescription(userRole)}
               </P>
             </div>
@@ -142,7 +142,7 @@ export function SubdomainRedirect({
                       className="flex items-center space-x-1"
                     >
                       {copied ? (
-                        <Check className="h-4 w-4 text-green-600" />
+                        <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
                       ) : (
                         <Copy className="h-4 w-4" />
                       )}
@@ -153,7 +153,7 @@ export function SubdomainRedirect({
                   </div>
                 </div>
 
-                <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                <div className="p-4 bg-yellow-500/10 border border-yellow-200 rounded-lg">
                   <P className="text-sm text-yellow-800">
                     <strong>Important:</strong> Bookmark this URL for easy
                     access to your tenant. This is your dedicated workspace

@@ -106,13 +106,20 @@ export function EnhancedRevenueChart() {
 
   // Fetch revenue data
   const fetchRevenueData = async () => {
+    // Don't fetch if tenant ID is not available
+    if (!tenant?.id) {
+      console.log('EnhancedRevenueChart: Skipping fetch - no tenant ID');
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       setError(null);
 
       const params = new URLSearchParams({
         period: filters.period,
-        tenantId: tenant?.id || '',
+        tenantId: tenant.id,
       });
 
       const response = await fetch(`/api/analytics/revenue?${params}`);
@@ -133,7 +140,9 @@ export function EnhancedRevenueChart() {
   };
 
   useEffect(() => {
-    fetchRevenueData();
+    if (tenant?.id) {
+      fetchRevenueData();
+    }
   }, [filters.period, tenant?.id]);
 
   // Format currency
@@ -440,7 +449,7 @@ export function EnhancedRevenueChart() {
               <div
                 className={cn(
                   'text-2xl font-bold flex items-center justify-center gap-1',
-                  stats.monthlyGrowth >= 0 ? 'text-green-600' : 'text-red-600'
+                  stats.monthlyGrowth >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
                 )}
               >
                 {stats.monthlyGrowth >= 0 ? (

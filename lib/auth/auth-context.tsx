@@ -232,7 +232,7 @@ export function useRole(requiredRole: string): boolean {
 
   const roleHierarchy = {
     SUPER_ADMIN: 4,
-    ADMIN: 3,
+    TENANT_ADMIN: 3,
     USER: 2,
     GUEST: 1,
   };

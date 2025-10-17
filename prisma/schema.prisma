@@ -44,6 +44,7 @@ model Tenant {
   features         Feature[]
   errorLogs        ErrorLog[]
   performanceLogs  PerformanceLog[]
+  roleTemplates    RoleTemplate[]
 }
 
 model TenantSetting {
@@ -376,6 +377,7 @@ model Role {
   description    String?
   slug           String
   isSystem       Boolean  @default(false) // System roles cannot be deleted
+  isProtected    Boolean  @default(false) // Protected roles cannot be deleted (e.g., super-admin, admin, user)
   isActive       Boolean  @default(true)
   projectId      String?
   organizationId String?
@@ -466,6 +468,43 @@ model UserPermission {
   permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
 
   @@unique([userId, permissionId])
+}
+
+// Role Templates for quick role creation
+model RoleTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  category    String // 'sales', 'support', 'finance', 'operations', 'custom'
+  permissions String // JSON array of permission slugs ['user:read', 'user:create']
+  isPublic    Boolean  @default(true) // Available to all tenants
+  isActive    Boolean  @default(true)
+  tenantId    String?  // Tenant-specific template or null for global
+  createdBy   String?  // User who created this template
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relationships
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([category])
+  @@index([tenantId])
+  @@index([isPublic])
+}
+
+// Permission Dependencies
+model PermissionDependency {
+  id            String   @id @default(cuid())
+  permissionId  String // The permission that requires dependencies
+  dependsOnId   String // The permission that is required
+  isRequired    Boolean  @default(true) // If true, must have dependency to grant permission
+  description   String? // Why this dependency exists
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([permissionId, dependsOnId])
+  @@index([permissionId])
+  @@index([dependsOnId])
 }
 
 // Project Configuration Templates
@@ -736,7 +775,7 @@ model OrganizationSetting {
 // Enums are not supported in SQLite, using String instead
 // SubscriptionPlan: FREE, PRO, ENTERPRISE
 // SubscriptionStatus: ACTIVE, CANCELED, INCOMPLETE, INCOMPLETE_EXPIRED, PAST_DUE, TRIALING, UNPAID
-// UserRole: USER, ADMIN, SUPER_ADMIN
+// UserRole: USER, TENANT_ADMIN, SUPER_ADMIN
 // NotificationType: INFO, WARNING, ERROR, SUCCESS
 // AuditAction: CREATE, UPDATE, DELETE, LOGIN, LOGOUT, UPLOAD, DOWNLOAD
 // OrganizationRole: OWNER, MEMBER

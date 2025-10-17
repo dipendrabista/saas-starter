@@ -153,7 +153,7 @@ export async function validateTenantAccess(
     }
 
     // Super admin can access any tenant
-    if (user.role === 'SUPER_ADMIN') {
+    if (user.role === 'super_admin') {
       return { hasAccess: true, isAdmin: true };
     }
 
@@ -166,7 +166,7 @@ export async function validateTenantAccess(
       };
     }
 
-    const isAdmin = user.role === 'ADMIN';
+    const isAdmin = user.role === 'tenant_admin';
     return { hasAccess: true, isAdmin };
   } catch (error) {
     return {

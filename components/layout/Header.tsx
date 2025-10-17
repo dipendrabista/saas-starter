@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
+import { usePermissions } from '@/hooks/usePermissions';
 import { Button } from '@/components/common/Button';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { ColorPicker } from '@/components/common/ColorPicker';
@@ -31,6 +32,7 @@ import {
 
 export function Header() {
   const { user, logout } = useAuth();
+  const { hasPermission } = usePermissions();
   const { colorScheme, setColorScheme } = useTheme();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
   const [notifications, setNotifications] = React.useState<any[]>([]);
@@ -88,7 +90,7 @@ export function Header() {
     ];
 
     switch (role) {
-      case ROLE.USER:
+      case ROLE.MEMBER:
         return [
           ...baseNotifications,
           {
@@ -111,7 +113,7 @@ export function Header() {
           },
         ];
 
-      case ROLE.MANAGER:
+      case ROLE.ORGANIZATION_MANAGER:
         return [
           ...baseNotifications,
           {
@@ -134,7 +136,7 @@ export function Header() {
           },
         ];
 
-      case ROLE.ADMIN:
+      case ROLE.TENANT_ADMIN:
         return [
           ...baseNotifications,
           {
@@ -280,7 +282,7 @@ export function Header() {
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -right-1 -top-1 h-5 min-w-[1.25rem] rounded-full bg-red-500 text-xs text-white flex items-center justify-center px-1">
+                  <span className="absolute -right-1 -top-1 h-5 min-w-[1.25rem] rounded-full bg-red-500/100 text-xs text-white flex items-center justify-center px-1">
                     {unreadCount}
                   </span>
                 )}
@@ -321,10 +323,8 @@ export function Header() {
                       notifications.map((notification) => (
                         <div
                           key={notification.id}
-                          className={`p-3 border-b border-border cursor-pointer hover:bg-accent/50 ${
-                            notification.unread
-                              ? 'bg-blue-50 dark:bg-blue-950/20'
-                              : ''
+                          className={`p-3 border-b border-border cursor-pointer hover:bg-accent/50 transition-colors ${
+                            notification.unread ? 'bg-primary/5' : ''
                           }`}
                           onClick={() => {
                             setNotifications((prev) =>
@@ -346,7 +346,7 @@ export function Header() {
                                   {notification.title}
                                 </h4>
                                 {notification.unread && (
-                                  <div className="h-2 w-2 rounded-full bg-blue-500"></div>
+                                  <div className="h-2 w-2 rounded-full bg-primary"></div>
                                 )}
                               </div>
                               <p className="text-xs mt-1 text-muted-foreground">
@@ -498,8 +498,8 @@ export function Header() {
               notifications.map((notification) => (
                 <div
                   key={notification.id}
-                  className={`p-3 border-b border-border cursor-pointer hover:bg-accent/50 ${
-                    notification.unread ? 'bg-blue-50 dark:bg-blue-950/20' : ''
+                  className={`p-3 border-b border-border cursor-pointer hover:bg-accent/50 transition-colors ${
+                    notification.unread ? 'bg-primary/5' : ''
                   }`}
                   onClick={() => {
                     setNotifications((prev) =>
@@ -519,7 +519,7 @@ export function Header() {
                           {notification.title}
                         </h4>
                         {notification.unread && (
-                          <div className="h-2 w-2 rounded-full bg-blue-500"></div>
+                          <div className="h-2 w-2 rounded-full bg-primary"></div>
                         )}
                       </div>
                       <p className="text-xs mt-1 text-muted-foreground">
@@ -603,7 +603,8 @@ export function Header() {
                   >
                     Organizations
                   </Link>
-                  {(user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN') && (
+                  {/* ✅ Database-driven: Admin link based on permissions */}
+                  {hasPermission('admin:view_panel') && (
                     <Link
                       href="/admin"
                       className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
@@ -634,7 +635,7 @@ export function Header() {
                   >
                     <Bell className="h-4 w-4" />
                     {unreadCount > 0 && (
-                      <span className="absolute -right-1 -top-1 h-5 min-w-[1.25rem] rounded-full bg-red-500 text-xs text-white flex items-center justify-center px-1">
+                      <span className="absolute -right-1 -top-1 h-5 min-w-[1.25rem] rounded-full bg-red-500/100 text-xs text-white flex items-center justify-center px-1">
                         {unreadCount}
                       </span>
                     )}

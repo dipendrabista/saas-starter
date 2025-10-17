@@ -36,7 +36,7 @@ export async function GET(
     }
 
     // Verify user is super admin
-    if (decodedPayload.role !== 'SUPER_ADMIN') {
+    if (decodedPayload.role !== 'super_admin') {
       return NextResponse.json(
         { error: 'Forbidden - Super admin access required' },
         { status: 403 }
@@ -125,7 +125,7 @@ export async function PUT(
     }
 
     // Verify user is super admin
-    if (decodedPayload.role !== 'SUPER_ADMIN') {
+    if (decodedPayload.role !== 'super_admin') {
       return NextResponse.json(
         { error: 'Forbidden - Super admin access required' },
         { status: 403 }
@@ -256,7 +256,7 @@ export async function DELETE(
     }
 
     // Verify user is super admin
-    if (decodedPayload.role !== 'SUPER_ADMIN') {
+    if (decodedPayload.role !== 'super_admin') {
       return NextResponse.json(
         { error: 'Forbidden - Super admin access required' },
         { status: 403 }

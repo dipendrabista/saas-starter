@@ -52,7 +52,7 @@ export function BulkActions({
 
   return (
     <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 animate-slide-in-up">
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 p-4 min-w-[320px]">
+      <div className="bg-background dark:bg-card rounded-lg shadow-xl border border-border dark:border-gray-700 p-4 min-w-[320px]">
         <div className="flex items-center justify-between gap-4">
           {/* Selection Info */}
           <div className="flex items-center gap-3">
@@ -61,7 +61,7 @@ export function BulkActions({
                 <Check className="h-4 w-4 text-primary" />
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-900 dark:text-white">
+                <p className="text-sm font-medium text-foreground dark:text-white">
                   {selectedCount} {itemLabel} selected
                 </p>
                 {!allSelected && (
@@ -112,7 +112,7 @@ export function BulkActions({
                         disabled={action.disabled}
                         className={
                           action.variant === 'destructive'
-                            ? 'text-red-600 focus:text-red-600 dark:text-red-400'
+                            ? 'text-red-600 dark:text-red-400 focus:text-red-600 dark:text-red-400 dark:text-red-400'
                             : ''
                         }
                       >
@@ -130,7 +130,7 @@ export function BulkActions({
               size="sm"
               variant="ghost"
               onClick={onDeselectAll}
-              className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+              className="text-muted-foreground hover:text-foreground dark:text-gray-400 dark:hover:text-gray-200"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -156,7 +156,7 @@ export function BulkSelectCheckbox({ id, checked, onChange }: BulkSelectCheckbox
         id={`bulk-select-${id}`}
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="h-4 w-4 text-primary border-gray-300 rounded focus:ring-primary cursor-pointer"
+        className="h-4 w-4 text-primary border-border rounded focus:ring-primary cursor-pointer"
       />
       <label htmlFor={`bulk-select-${id}`} className="sr-only">
         Select item

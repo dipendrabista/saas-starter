@@ -224,8 +224,8 @@ export default function ResetPasswordPage() {
         <div className="w-full max-w-md">
           <Card className="border-0 shadow-2xl bg-background/95 backdrop-blur-sm">
             <CardHeader className="text-center space-y-4">
-              <div className="mx-auto w-16 h-16 bg-green-100 dark:bg-green-900/20 rounded-full flex items-center justify-center">
-                <CheckCircle className="w-8 h-8 text-green-600 dark:text-green-400" />
+              <div className="mx-auto w-16 h-16 bg-green-500/100/20 dark:bg-green-900/20 rounded-full flex items-center justify-center">
+                <CheckCircle className="w-8 h-8 text-green-600 dark:text-green-400 dark:text-green-400" />
               </div>
               <div>
                 <CardTitle className="text-2xl font-bold">Password Reset Successfully!</CardTitle>

@@ -74,7 +74,7 @@ export class OrganizationService {
       data: {
         userId,
         organizationId: organization.id,
-        role: 'OWNER',
+        role: 'tenant_admin',
       },
     });
 
@@ -166,7 +166,7 @@ export class OrganizationService {
       },
     });
 
-    if (!userOrg || userOrg.role !== 'OWNER') {
+    if (!userOrg || userOrg.role !== 'tenant_admin') {
       throw new Error(
         'Only organization owners can update organization details'
       );
@@ -270,7 +270,7 @@ export class OrganizationService {
       },
     });
 
-    if (!userOrg || userOrg.role !== 'OWNER') {
+    if (!userOrg || userOrg.role !== 'tenant_admin') {
       throw new Error('Only organization owners can delete the organization');
     }
 
@@ -296,7 +296,7 @@ export class OrganizationService {
       },
     });
 
-    return userOrg?.role === 'OWNER';
+    return userOrg?.role === 'tenant_admin';
   }
 
   /**

@@ -151,9 +151,9 @@ export default function OrganizationDashboardPage() {
 
   const getRoleBadgeVariant = (role: string) => {
     switch (role) {
-      case 'OWNER':
+      case 'tenant_admin':
         return 'default';
-      case 'MEMBER':
+      case 'member':
         return 'secondary';
       default:
         return 'outline';

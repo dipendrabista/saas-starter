@@ -59,6 +59,10 @@ interface AuthResponse {
   refreshToken?: string;
   error?: string;
   message?: string;
+  redirectTo?: string;
+  tenantSubdomain?: string | null;
+  requiresVerification?: boolean;
+  email?: string;
 }
 
 // Helper function to make authenticated API calls
@@ -111,7 +115,12 @@ async function loginUser(credentials: LoginCredentials): Promise<AuthResponse> {
       success: true,
       user: data.user,
       accessToken: data.accessToken,
+      refreshToken: data.refreshToken,
       message: data.message || 'Login successful',
+      redirectTo: data.redirectTo,
+      tenantSubdomain: data.tenantSubdomain,
+      requiresVerification: data.requiresVerification,
+      email: data.email,
     };
   } catch (error) {
     return {
@@ -392,8 +401,8 @@ export function useAuth(): UseAuthReturn {
       if (!user) return false;
 
       // Simple permission checking - can be extended based on your needs
-      if (user.role === 'SUPER_ADMIN') return true;
-      if (user.role === 'ADMIN') return true;
+      if (user.role === 'super_admin') return true;
+      if (user.role === 'tenant_admin') return true;
 
       // Add more specific permission logic here
       return false;
@@ -407,7 +416,7 @@ export function useAuth(): UseAuthReturn {
 
       const roleHierarchy = {
         SUPER_ADMIN: 4,
-        ADMIN: 3,
+        TENANT_ADMIN: 3,
         USER: 2,
         GUEST: 1,
       };
@@ -435,7 +444,7 @@ export function useAuth(): UseAuthReturn {
 
   const isAdmin = useCallback(() => {
     if (!user) return false;
-    return user.role === 'ADMIN' || user.role === 'SUPER_ADMIN';
+    return user.role === 'tenant_admin' || user.role === 'super_admin';
   }, [user]);
 
   return {

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Auth Debug</title>
+    <style>
+        body { font-family: monospace; padding: 20px; background: #1a1a1a; color: #0f0; }
+        .section { margin: 20px 0; padding: 15px; background: #2a2a2a; border-radius: 8px; }
+        .label { color: #0ff; font-weight: bold; }
+        .value { color: #fff; margin-left: 10px; word-break: break-all; }
+        .error { color: #f00; }
+        .success { color: #0f0; }
+        button { 
+            padding: 10px 20px; 
+            margin: 5px; 
+            background: #0f0; 
+            color: #000; 
+            border: none; 
+            border-radius: 4px; 
+            cursor: pointer; 
+            font-weight: bold;
+        }
+        button:hover { background: #0ff; }
+        .btn-danger { background: #f00; color: #fff; }
+        .btn-danger:hover { background: #f55; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Authentication Debug Tool</h1>
+    
+    <div class="section">
+        <h2>📦 LocalStorage Tokens:</h2>
+        <div class="label">access_token:</div>
+        <div class="value" id="access-token">Checking...</div>
+        <div class="label">refresh_token:</div>
+        <div class="value" id="refresh-token">Checking...</div>
+    </div>
+
+    <div class="section">
+        <h2>🍪 Cookies:</h2>
+        <div id="cookies">Checking...</div>
+    </div>
+
+    <div class="section">
+        <h2>🧪 API Test Results:</h2>
+        <button onclick="testAuthMe()">Test /api/auth/me</button>
+        <button onclick="testRbacStats()">Test /api/rbac/stats</button>
+        <button onclick="clearStorage()" class="btn-danger">Clear Storage & Reload</button>
+        <div id="test-results" style="margin-top: 15px;"></div>
+    </div>
+
+    <script>
+        // Check LocalStorage
+        function checkStorage() {
+            const accessToken = localStorage.getItem('access_token');
+            const refreshToken = localStorage.getItem('refresh_token');
+            
+            document.getElementById('access-token').innerHTML = accessToken 
+                ? `<span class="success">✓ Present</span><br><small>${accessToken.substring(0, 50)}...</small>` 
+                : '<span class="error">✗ Missing</span>';
+            
+            document.getElementById('refresh-token').innerHTML = refreshToken 
+                ? `<span class="success">✓ Present</span><br><small>${refreshToken.substring(0, 50)}...</small>` 
+                : '<span class="error">✗ Missing</span>';
+        }
+
+        // Check Cookies
+        function checkCookies() {
+            const cookies = document.cookie.split(';').map(c => c.trim());
+            const cookieHtml = cookies.length > 0 
+                ? cookies.map(c => `<div class="value">${c}</div>`).join('') 
+                : '<div class="error">No cookies found</div>';
+            document.getElementById('cookies').innerHTML = cookieHtml;
+        }
+
+        // Test /api/auth/me
+        async function testAuthMe() {
+            const resultsDiv = document.getElementById('test-results');
+            resultsDiv.innerHTML = '<div class="value">Testing /api/auth/me...</div>';
+            
+            try {
+                const accessToken = localStorage.getItem('access_token');
+                const headers = { 'Content-Type': 'application/json' };
+                
+                if (accessToken) {
+                    headers['Authorization'] = `Bearer ${accessToken}`;
+                }
+                
+                const response = await fetch('/api/auth/me', {
+                    credentials: 'include',
+                    headers
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultsDiv.innerHTML = `
+                        <div class="success">✓ /api/auth/me: ${response.status}</div>
+                        <div class="value">User: ${data.user?.email || 'Unknown'}</div>
+                        <div class="value">Role: ${data.user?.role || 'Unknown'}</div>
+                    `;
+                } else {
+                    resultsDiv.innerHTML = `
+                        <div class="error">✗ /api/auth/me: ${response.status}</div>
+                        <div class="value">${JSON.stringify(data, null, 2)}</div>
+                    `;
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error">✗ Error: ${error.message}</div>`;
+            }
+        }
+
+        // Test /api/rbac/stats
+        async function testRbacStats() {
+            const resultsDiv = document.getElementById('test-results');
+            resultsDiv.innerHTML = '<div class="value">Testing /api/rbac/stats...</div>';
+            
+            try {
+                const accessToken = localStorage.getItem('access_token');
+                const headers = { 'Content-Type': 'application/json' };
+                
+                if (accessToken) {
+                    headers['Authorization'] = `Bearer ${accessToken}`;
+                }
+                
+                const response = await fetch('/api/rbac/stats', {
+                    credentials: 'include',
+                    headers
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultsDiv.innerHTML = `
+                        <div class="success">✓ /api/rbac/stats: ${response.status}</div>
+                        <div class="value">Total Roles: ${data.data?.totalRoles || 0}</div>
+                        <div class="value">Total Permissions: ${data.data?.totalPermissions || 0}</div>
+                        <div class="value">Total Users: ${data.data?.totalUsers || 0}</div>
+                    `;
+                } else {
+                    resultsDiv.innerHTML = `
+                        <div class="error">✗ /api/rbac/stats: ${response.status}</div>
+                        <div class="value">${JSON.stringify(data, null, 2)}</div>
+                    `;
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error">✗ Error: ${error.message}</div>`;
+            }
+        }
+
+        // Clear storage and reload
+        function clearStorage() {
+            if (confirm('This will clear all localStorage and cookies. Continue?')) {
+                localStorage.clear();
+                document.cookie.split(";").forEach(c => {
+                    document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+                });
+                alert('Storage cleared! Redirecting to login...');
+                window.location.href = '/auth/login';
+            }
+        }
+
+        // Auto-check on load
+        checkStorage();
+        checkCookies();
+    </script>
+</body>
+</html>
+

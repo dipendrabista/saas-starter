@@ -13,8 +13,8 @@ export class InviteTeamMemberDto {
 
   @IsOptional()
   @IsString()
-  @IsIn(['OWNER', 'MEMBER'])
-  role?: string = 'MEMBER';
+  @IsIn(['tenant_admin', 'member'])
+  role?: string = 'member';
 }
 
 export class AcceptInviteDto {
@@ -26,7 +26,7 @@ export class AcceptInviteDto {
 export class UpdateMemberRoleDto {
   @IsString()
   @IsNotEmpty()
-  @IsIn(['OWNER', 'MEMBER'])
+  @IsIn(['tenant_admin', 'member'])
   role: string;
 }
 

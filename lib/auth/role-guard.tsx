@@ -11,11 +11,11 @@ interface RoleGuardProps {
   fallbackComponent?: ReactNode;
 }
 
-export function RoleGuard({ 
-  children, 
-  allowedRoles, 
+export function RoleGuard({
+  children,
+  allowedRoles,
   fallbackPath = '/dashboard',
-  fallbackComponent 
+  fallbackComponent,
 }: RoleGuardProps) {
   const { user, isLoading } = useAuth();
   const router = useRouter();
@@ -55,8 +55,12 @@ export function RoleGuard({
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
-          <h2 className="text-2xl font-bold text-destructive mb-4">Authentication Required</h2>
-          <p className="text-muted-foreground mb-4">Please log in to access this page.</p>
+          <h2 className="text-2xl font-bold text-destructive mb-4">
+            Authentication Required
+          </h2>
+          <p className="text-muted-foreground mb-4">
+            Please log in to access this page.
+          </p>
         </div>
       </div>
     );
@@ -66,13 +70,16 @@ export function RoleGuard({
     if (fallbackComponent) {
       return <>{fallbackComponent}</>;
     }
-    
+
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
-          <h2 className="text-2xl font-bold text-destructive mb-4">Access Denied</h2>
+          <h2 className="text-2xl font-bold text-destructive mb-4">
+            Access Denied
+          </h2>
           <p className="text-muted-foreground mb-4">
-            You don't have permission to access this page. Required role: {allowedRoles.join(' or ')}.
+            You don't have permission to access this page. Required role:{' '}
+            {allowedRoles.join(' or ')}.
           </p>
           <p className="text-sm text-muted-foreground">
             Your current role: <span className="font-medium">{user.role}</span>
@@ -86,10 +93,14 @@ export function RoleGuard({
 }
 
 // Convenience components for common role checks
-export function AdminOnly({ children, fallbackPath, fallbackComponent }: Omit<RoleGuardProps, 'allowedRoles'>) {
+export function AdminOnly({
+  children,
+  fallbackPath,
+  fallbackComponent,
+}: Omit<RoleGuardProps, 'allowedRoles'>) {
   return (
-    <RoleGuard 
-      allowedRoles={['ADMIN', 'OWNER', 'SUPER_ADMIN']} 
+    <RoleGuard
+      allowedRoles={['tenant_admin', 'super_admin']}
       fallbackPath={fallbackPath}
       fallbackComponent={fallbackComponent}
     >
@@ -98,10 +109,14 @@ export function AdminOnly({ children, fallbackPath, fallbackComponent }: Omit<Ro
   );
 }
 
-export function OwnerOnly({ children, fallbackPath, fallbackComponent }: Omit<RoleGuardProps, 'allowedRoles'>) {
+export function OwnerOnly({
+  children,
+  fallbackPath,
+  fallbackComponent,
+}: Omit<RoleGuardProps, 'allowedRoles'>) {
   return (
-    <RoleGuard 
-      allowedRoles={['OWNER', 'SUPER_ADMIN']} 
+    <RoleGuard
+      allowedRoles={['tenant_admin', 'super_admin']}
       fallbackPath={fallbackPath}
       fallbackComponent={fallbackComponent}
     >
@@ -110,10 +125,14 @@ export function OwnerOnly({ children, fallbackPath, fallbackComponent }: Omit<Ro
   );
 }
 
-export function SuperAdminOnly({ children, fallbackPath, fallbackComponent }: Omit<RoleGuardProps, 'allowedRoles'>) {
+export function SuperAdminOnly({
+  children,
+  fallbackPath,
+  fallbackComponent,
+}: Omit<RoleGuardProps, 'allowedRoles'>) {
   return (
-    <RoleGuard 
-      allowedRoles={['SUPER_ADMIN']} 
+    <RoleGuard
+      allowedRoles={['super_admin']}
       fallbackPath={fallbackPath}
       fallbackComponent={fallbackComponent}
     >

@@ -23,7 +23,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth, makeAuthenticatedRequest } from '@/hooks/useAuth';
-import { AdminOnly } from '@/lib/auth/role-guard';
+import { usePermissions } from '@/hooks/usePermissions';
+import { toast } from 'sonner';
 
 interface Organization {
   id: string;
@@ -43,19 +44,39 @@ interface Organization {
 export default function OrganizationsPage() {
   const router = useRouter();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { hasPermission, isLoading: permissionsLoading } = usePermissions();
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [settingDefault, setSettingDefault] = useState<string | null>(null);
 
+  // ✅ Database-driven: Check authentication and permissions
   useEffect(() => {
-    if (isAuthenticated && user) {
-      fetchOrganizations();
-    } else if (!authLoading) {
-      setLoading(false);
-      setError('Please log in to view organizations.');
+    // Wait for both auth and permissions to load
+    if (authLoading || permissionsLoading) return;
+
+    if (!isAuthenticated || !user) {
+      router.push('/auth/login');
+      return;
     }
-  }, [isAuthenticated, user, authLoading]);
+
+    // ✅ Database-driven: Check if user has permission to view organizations
+    if (!hasPermission('organization:view_page')) {
+      router.push('/dashboard');
+      toast.error('You do not have permission to view organizations');
+      return;
+    }
+
+    // Fetch organizations if permission granted
+    fetchOrganizations();
+  }, [
+    isAuthenticated,
+    user,
+    authLoading,
+    permissionsLoading,
+    router,
+    hasPermission,
+  ]);
 
   const fetchOrganizations = async () => {
     try {
@@ -95,7 +116,7 @@ export default function OrganizationsPage() {
   };
 
   const getRoleIcon = (role: string) => {
-    return role === 'OWNER' ? (
+    return role === 'tenant_admin' ? (
       <Crown className="h-4 w-4" />
     ) : (
       <User className="h-4 w-4" />
@@ -103,7 +124,7 @@ export default function OrganizationsPage() {
   };
 
   const getRoleBadgeVariant = (role: string) => {
-    return role === 'OWNER' ? 'default' : 'secondary';
+    return role === 'tenant_admin' ? 'default' : 'secondary';
   };
 
   const handleSetDefault = async (orgId: string) => {
@@ -133,7 +154,7 @@ export default function OrganizationsPage() {
     }
   };
 
-  if (authLoading || loading) {
+  if (authLoading || permissionsLoading || loading) {
     return (
       <div className="animate-pulse space-y-6">
         <div className="h-8 bg-muted rounded w-1/3" />
@@ -171,171 +192,169 @@ export default function OrganizationsPage() {
   }
 
   return (
-    <AdminOnly>
-      <div>
-        {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <H1 className="mb-2">My Organizations</H1>
-            <Lead className="text-muted-foreground">
-              Manage your organizations and teams
-            </Lead>
-          </div>
-          <Button onClick={() => router.push('/organizations/create')}>
-            <Plus className="h-4 w-4 mr-2" />
-            Create Organization
-          </Button>
+    <div>
+      {/* Header */}
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <H1 className="mb-2">My Organizations</H1>
+          <Lead className="text-muted-foreground">
+            Manage your organizations and teams
+          </Lead>
         </div>
+        <Button onClick={() => router.push('/organizations/create')}>
+          <Plus className="h-4 w-4 mr-2" />
+          Create Organization
+        </Button>
+      </div>
 
-        {organizations.length === 0 ? (
-          /* Empty State */
-          <Card className="text-center py-12">
-            <CardContent>
-              <div className="flex justify-center mb-4">
-                <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center">
-                  <Building2 className="h-8 w-8 text-primary-foreground" />
-                </div>
+      {organizations.length === 0 ? (
+        /* Empty State */
+        <Card className="text-center py-12">
+          <CardContent>
+            <div className="flex justify-center mb-4">
+              <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center">
+                <Building2 className="h-8 w-8 text-primary-foreground" />
               </div>
-              <H2 className="mb-2">No Organizations Yet</H2>
-              <P className="text-muted-foreground mb-6 max-w-md mx-auto">
-                Create your first organization to start collaborating with your
-                team. Organizations help you manage projects, invite team
-                members, and control access.
-              </P>
-              <Button onClick={() => router.push('/organizations/create')}>
-                <Plus className="h-4 w-4 mr-2" />
-                Create Your First Organization
-              </Button>
-            </CardContent>
-          </Card>
-        ) : (
-          /* Organizations Grid */
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {organizations.map((org) => (
-              <Card
-                key={org.id}
-                className="hover:shadow-lg transition-shadow cursor-pointer group"
-              >
-                <CardHeader className="pb-3">
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center space-x-3">
-                      <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center">
-                        {org.logo ? (
-                          <img
-                            src={org.logo}
-                            alt={org.name}
-                            className="h-6 w-6 rounded object-cover"
-                          />
-                        ) : (
-                          <Building2 className="h-5 w-5 text-primary-foreground" />
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <CardTitle className="text-lg truncate">
-                          {org.name}
-                        </CardTitle>
-                        <CardDescription className="text-xs">
-                          {org.slug}
-                        </CardDescription>
-                      </div>
-                    </div>
-                    <div className="flex flex-col items-end space-y-1">
-                      <Badge
-                        variant={getRoleBadgeVariant(org.role)}
-                        className="flex items-center space-x-1"
-                      >
-                        {getRoleIcon(org.role)}
-                        <span>{org.role}</span>
-                      </Badge>
-                      {org.isDefault && (
-                        <Badge variant="outline" className="text-xs">
-                          Default
-                        </Badge>
+            </div>
+            <H2 className="mb-2">No Organizations Yet</H2>
+            <P className="text-muted-foreground mb-6 max-w-md mx-auto">
+              Create your first organization to start collaborating with your
+              team. Organizations help you manage projects, invite team members,
+              and control access.
+            </P>
+            <Button onClick={() => router.push('/organizations/create')}>
+              <Plus className="h-4 w-4 mr-2" />
+              Create Your First Organization
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        /* Organizations Grid */
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {organizations.map((org) => (
+            <Card
+              key={org.id}
+              className="hover:shadow-lg transition-shadow cursor-pointer group"
+            >
+              <CardHeader className="pb-3">
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center space-x-3">
+                    <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center">
+                      {org.logo ? (
+                        <img
+                          src={org.logo}
+                          alt={org.name}
+                          className="h-6 w-6 rounded object-cover"
+                        />
+                      ) : (
+                        <Building2 className="h-5 w-5 text-primary-foreground" />
                       )}
                     </div>
-                  </div>
-                </CardHeader>
-
-                <CardContent className="pt-0">
-                  {org.description && (
-                    <P className="text-sm text-muted-foreground mb-4 line-clamp-2">
-                      {org.description}
-                    </P>
-                  )}
-
-                  <div className="space-y-2 mb-4">
-                    <div className="flex items-center text-xs text-muted-foreground">
-                      <Calendar className="h-3 w-3 mr-1" />
-                      Joined {formatDate(org.joinedAt)}
+                    <div className="flex-1 min-w-0">
+                      <CardTitle className="text-lg truncate">
+                        {org.name}
+                      </CardTitle>
+                      <CardDescription className="text-xs">
+                        {org.slug}
+                      </CardDescription>
                     </div>
-                    {org.website && (
-                      <div className="flex items-center text-xs text-muted-foreground">
-                        <Building2 className="h-3 w-3 mr-1" />
-                        <a
-                          href={org.website}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="hover:text-primary truncate"
-                        >
-                          {org.website}
-                        </a>
-                      </div>
+                  </div>
+                  <div className="flex flex-col items-end space-y-1">
+                    <Badge
+                      variant={getRoleBadgeVariant(org.role)}
+                      className="flex items-center space-x-1"
+                    >
+                      {getRoleIcon(org.role)}
+                      <span>{org.role}</span>
+                    </Badge>
+                    {org.isDefault && (
+                      <Badge variant="outline" className="text-xs">
+                        Default
+                      </Badge>
                     )}
                   </div>
+                </div>
+              </CardHeader>
 
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => router.push(`/organization/${org.id}`)}
-                        className="flex-1"
-                      >
-                        <ArrowRight className="h-3 w-3 mr-1" />
-                        View
-                      </Button>
-                      {org.role === 'OWNER' && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() =>
-                            router.push(`/organization/${org.id}/team`)
-                          }
-                          className="px-2"
-                        >
-                          <Users className="h-3 w-3" />
-                        </Button>
-                      )}
-                    </div>
+              <CardContent className="pt-0">
+                {org.description && (
+                  <P className="text-sm text-muted-foreground mb-4 line-clamp-2">
+                    {org.description}
+                  </P>
+                )}
+
+                <div className="space-y-2 mb-4">
+                  <div className="flex items-center text-xs text-muted-foreground">
+                    <Calendar className="h-3 w-3 mr-1" />
+                    Joined {formatDate(org.joinedAt)}
                   </div>
+                  {org.website && (
+                    <div className="flex items-center text-xs text-muted-foreground">
+                      <Building2 className="h-3 w-3 mr-1" />
+                      <a
+                        href={org.website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:text-primary truncate"
+                      >
+                        {org.website}
+                      </a>
+                    </div>
+                  )}
+                </div>
 
-                  {/* Set as Default Button */}
-                  {!org.isDefault && org.role === 'OWNER' && (
-                    <div className="mt-3 pt-3 border-t">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => router.push(`/organization/${org.id}`)}
+                      className="flex-1"
+                    >
+                      <ArrowRight className="h-3 w-3 mr-1" />
+                      View
+                    </Button>
+                    {org.role === 'tenant_admin' && (
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleSetDefault(org.id)}
-                        disabled={settingDefault === org.id}
-                        className="w-full text-xs"
+                        onClick={() =>
+                          router.push(`/organization/${org.id}/team`)
+                        }
+                        className="px-2"
                       >
-                        {settingDefault === org.id ? (
-                          <>
-                            <div className="h-3 w-3 animate-spin rounded-full border border-primary border-t-transparent mr-2" />
-                            Setting...
-                          </>
-                        ) : (
-                          'Set as Default Organization'
-                        )}
+                        <Users className="h-3 w-3" />
                       </Button>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-      </div>
-    </AdminOnly>
+                    )}
+                  </div>
+                </div>
+
+                {/* Set as Default Button */}
+                {!org.isDefault && org.role === 'tenant_admin' && (
+                  <div className="mt-3 pt-3 border-t">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleSetDefault(org.id)}
+                      disabled={settingDefault === org.id}
+                      className="w-full text-xs"
+                    >
+                      {settingDefault === org.id ? (
+                        <>
+                          <div className="h-3 w-3 animate-spin rounded-full border border-primary border-t-transparent mr-2" />
+                          Setting...
+                        </>
+                      ) : (
+                        'Set as Default Organization'
+                      )}
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

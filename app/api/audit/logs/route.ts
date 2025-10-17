@@ -1,71 +1,252 @@
 /**
- * Audit Logs API
+ * Audit Logs API - Database-Driven with Pagination, Filtering & Search
  *
- * Fetch and query audit logs
+ * Provides role-based audit log access with comprehensive filtering
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { prismaAudit } from '@/lib/audit';
-import { withAuth } from '@/lib/auth/middleware';
+import { prisma } from '@/lib/db';
+import jwtService from '@/lib/auth/jwt.service';
+import {
+  canViewAuditLog,
+  getAllowedCategories,
+} from '@/lib/audit/permission-filter';
+import { userHasPermission } from '@/lib/rbac/permission-service';
 
-// GET /api/audit/logs - Get audit logs
-export const GET = withAuth(async (request: NextRequest, { user }: any) => {
+export const dynamic = 'force-dynamic';
+
+// GET /api/audit/logs - Get audit logs with pagination and filters
+export async function GET(request: NextRequest) {
   try {
-    // Only admins can view audit logs
-    if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
+    // Get user from token
+    const authHeader = request.headers.get('Authorization');
+    const token =
+      authHeader?.split(' ')[1] || request.cookies.get('token')?.value;
+
+    if (!token) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const user = await jwtService.getUserFromToken(token);
+
+    if (!user) {
+      return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
+    }
+
+    // ✅ Database-driven: Check permissions
+    const hasPermission = await userHasPermission(user.id, 'audit:read');
+    if (!hasPermission) {
       return NextResponse.json(
-        { error: 'Unauthorized to view audit logs' },
+        { error: 'You do not have permission to view audit logs' },
         { status: 403 }
       );
     }
 
+    // Parse query parameters
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '50');
-    const category = searchParams.get('category');
-    const severity = searchParams.get('severity');
-    const userId = searchParams.get('userId');
-    const tenantId = searchParams.get('tenantId') || user.tenantId;
-    const search = searchParams.get('search');
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1'));
+    const limit = Math.min(
+      100,
+      Math.max(1, parseInt(searchParams.get('limit') || '20'))
+    );
+    const category = searchParams.get('category') || 'all';
+    const severity = searchParams.get('severity') || 'all';
+    const search = searchParams.get('search') || '';
+    const dateRange = searchParams.get('dateRange') || '7d';
+    const dateFrom = searchParams.get('dateFrom') || '';
+    const dateTo = searchParams.get('dateTo') || '';
+    const tenantFilter = searchParams.get('tenant') || 'all';
+    const userFilter = searchParams.get('user') || 'all';
+    const exportMode = searchParams.get('export') === 'true';
+
     const offset = (page - 1) * limit;
 
-    // Get audit trail using search function for more flexibility
-    const searchQuery: any = {
-      tenantId,
-      limit,
-      offset,
-    };
+    // Build WHERE clause
+    const where: any = {};
 
-    if (userId) searchQuery.actorId = userId;
-    if (category && category !== 'all') searchQuery.category = category;
-    if (severity && severity !== 'all') searchQuery.severity = severity;
-    if (search) searchQuery.search = search;
+    // ✅ Database-driven: CRITICAL: Tenant filtering for non-super-admins
+    const isSuperAdmin = await userHasPermission(user.id, 'admin:super_access');
+    if (!isSuperAdmin) {
+      where.tenantId = user.tenantId;
+    } else {
+      // Super Admin can filter by specific tenant
+      if (tenantFilter && tenantFilter !== 'all') {
+        where.tenantId = tenantFilter;
+      }
+    }
 
-    // Get audit logs using search function
-    const logs = await prismaAudit.search(searchQuery);
+    // User filter (available for all roles)
+    if (userFilter && userFilter !== 'all') {
+      where.actorId = userFilter;
+    }
 
-    // Get total count for pagination (this is approximate since we're filtering)
-    const totalCount = logs.length;
+    // Category filter
+    if (category && category !== 'all') {
+      where.category = category;
+    }
+
+    // Severity filter
+    if (severity && severity !== 'all') {
+      where.severity = severity;
+    }
+
+    // Full-Text Search filter (action, resource, resourceId, metadata, ipAddress)
+    if (search && search.trim()) {
+      const searchTerm = search.trim();
+      where.OR = [
+        { action: { contains: searchTerm } },
+        { resource: { contains: searchTerm } },
+        { resourceId: { contains: searchTerm } },
+        { ipAddress: { contains: searchTerm } },
+        { userAgent: { contains: searchTerm } },
+        // Metadata search (if stored as string/JSON)
+        { metadata: { contains: searchTerm } },
+      ];
+    }
+
+    // Date range filter
+    if (dateRange === 'custom' && dateFrom && dateTo) {
+      // Custom date range
+      const startDate = new Date(dateFrom);
+      const endDate = new Date(dateTo);
+      endDate.setHours(23, 59, 59, 999); // End of day
+
+      where.timestamp = {
+        gte: startDate,
+        lte: endDate,
+      };
+    } else if (dateRange === 'today') {
+      // Today
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const tomorrow = new Date(today);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+
+      where.timestamp = {
+        gte: today,
+        lt: tomorrow,
+      };
+    } else if (dateRange === 'yesterday') {
+      // Yesterday
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      yesterday.setHours(0, 0, 0, 0);
+      const today = new Date(yesterday);
+      today.setDate(today.getDate() + 1);
+
+      where.timestamp = {
+        gte: yesterday,
+        lt: today,
+      };
+    } else if (dateRange && dateRange !== 'all') {
+      // Preset ranges
+      const endDate = new Date();
+      const startDate = new Date();
+
+      switch (dateRange) {
+        case '24h':
+          startDate.setHours(startDate.getHours() - 24);
+          break;
+        case '7d':
+          startDate.setDate(startDate.getDate() - 7);
+          break;
+        case '30d':
+          startDate.setDate(startDate.getDate() - 30);
+          break;
+      }
+
+      where.timestamp = {
+        gte: startDate,
+        lte: endDate,
+      };
+    }
+
+    // For export mode, get all records (limited to 10000 for safety)
+    const queryLimit = exportMode ? 10000 : limit;
+    const queryOffset = exportMode ? 0 : offset;
+
+    // Fetch logs with pagination
+    const [logs, totalCount] = await Promise.all([
+      prisma.auditLog.findMany({
+        where,
+        include: {
+          actor: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              role: true,
+            },
+          },
+          // ✅ Database-driven: Include tenant only for Super Admin
+          ...(isSuperAdmin && {
+            tenant: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          }),
+        },
+        orderBy: { timestamp: 'desc' },
+        take: queryLimit,
+        skip: queryOffset,
+      }),
+      prisma.auditLog.count({ where }),
+    ]);
+
+    // Format response with permission-based filtering
+    const formattedLogs = logs
+      .filter((log) => {
+        // Apply permission-based filtering
+        const filterResult = canViewAuditLog(user.role, user.id, {
+          category: log.category,
+          action: log.action,
+          actorId: log.actorId,
+          severity: log.severity,
+        });
+
+        if (!filterResult.canView) {
+          console.log(`Filtered out log ${log.id}: ${filterResult.reason}`);
+        }
+
+        return filterResult.canView;
+      })
+      .map((log) => ({
+        id: log.id,
+        action: log.action,
+        resource: log.resource,
+        resourceId: log.resourceId,
+        actorId: log.actorId,
+        actorName: log.actor?.name || 'System',
+        actorEmail: log.actor?.email,
+        actorRole: log.actor?.role,
+        tenantId: log.tenantId,
+        tenantName: isSuperAdmin ? (log as any).tenant?.name : undefined,
+        severity: log.severity,
+        category: log.category,
+        metadata: log.metadata
+          ? typeof log.metadata === 'string'
+            ? JSON.parse(log.metadata)
+            : log.metadata
+          : null,
+        ipAddress: log.ipAddress,
+        userAgent: log.userAgent,
+        timestamp: log.timestamp.toISOString(),
+      }));
+
     const totalPages = Math.ceil(totalCount / limit);
 
     return NextResponse.json({
-      logs,
+      logs: formattedLogs,
+      total: totalCount,
+      page,
       totalPages,
-      totalCount,
-      pagination: {
-        page,
-        limit,
-        totalPages,
-        totalCount,
-      },
+      limit,
+      hasMore: page < totalPages,
     });
   } catch (error: any) {
     console.error('Failed to fetch audit logs:', error);
-    console.error('Error details:', {
-      message: error.message,
-      stack: error.stack,
-      name: error.name,
-    });
     return NextResponse.json(
       {
         error: 'Failed to fetch audit logs',
@@ -75,4 +256,51 @@ export const GET = withAuth(async (request: NextRequest, { user }: any) => {
       { status: 500 }
     );
   }
-});
+}
+
+/**
+ * 🔒 SECURITY: MODIFICATION/DELETION BLOCKED
+ *
+ * POST, PUT, PATCH, DELETE requests are explicitly rejected
+ * to maintain audit log integrity and non-repudiation.
+ */
+
+export async function POST() {
+  return NextResponse.json(
+    {
+      error: 'Manual creation of audit logs is not allowed',
+      reason: 'Audit logs must be created automatically by the system',
+    },
+    { status: 403 }
+  );
+}
+
+export async function PUT() {
+  return NextResponse.json(
+    {
+      error: 'Modification of audit logs is not allowed',
+      reason: 'Audit logs are immutable for compliance and non-repudiation',
+    },
+    { status: 403 }
+  );
+}
+
+export async function PATCH() {
+  return NextResponse.json(
+    {
+      error: 'Modification of audit logs is not allowed',
+      reason: 'Audit logs are immutable for compliance and non-repudiation',
+    },
+    { status: 403 }
+  );
+}
+
+export async function DELETE() {
+  return NextResponse.json(
+    {
+      error: 'Deletion of audit logs is not allowed',
+      reason: 'Audit logs are immutable for compliance and non-repudiation',
+    },
+    { status: 403 }
+  );
+}

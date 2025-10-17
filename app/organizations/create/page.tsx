@@ -376,15 +376,15 @@ export default function CreateOrganizationPage() {
 
         {/* Success/Error Messages */}
         {success && (
-          <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center gap-3">
-            <CheckCircle className="h-5 w-5 text-green-600" />
+          <div className="mb-6 p-4 bg-green-500/10 border border-green-200 rounded-lg flex items-center gap-3">
+            <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" />
             <P className="text-green-800">{success}</P>
           </div>
         )}
 
         {error && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center gap-3">
-            <AlertCircle className="h-5 w-5 text-red-600" />
+          <div className="mb-6 p-4 bg-red-500/10 border border-red-200 rounded-lg flex items-center gap-3">
+            <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
             <P className="text-red-800">{error}</P>
           </div>
         )}
@@ -488,7 +488,7 @@ export default function CreateOrganizationPage() {
                         <ul className="space-y-2">
                           {plan.features.map((feature, index) => (
                             <li key={index} className="flex items-center gap-2">
-                              <Check className="h-4 w-4 text-green-600" />
+                              <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
                               <span className="text-sm">{feature}</span>
                             </li>
                           ))}

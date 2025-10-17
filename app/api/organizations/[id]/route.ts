@@ -82,7 +82,7 @@ export async function GET(
                       id: user.id,
                       name: user.name,
                       email: user.email,
-                      role: 'OWNER',
+                      role: 'tenant_admin',
                       joinedAt: organization.createdAt.toISOString(),
                     },
                   ]

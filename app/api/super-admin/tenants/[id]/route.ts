@@ -1,14 +1,17 @@
 /**
  * Super Admin Individual Tenant API Route
  *
- * Handles individual tenant operations (GET, PUT, DELETE) for super admins.
+ * Handles individual tenant operations (GET, PUT, DELETE, PATCH) for super admins.
  * Only accessible to users with SUPER_ADMIN role.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
+import { jwtService } from '@/lib/auth/jwt.service';
 
 const prisma = new PrismaClient();
+
+export const dynamic = 'force-dynamic';
 
 // GET /api/super-admin/tenants/[id] - Get specific tenant
 export async function GET(
@@ -16,9 +19,14 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
-    // Get token from Authorization header
-    const authHeader = request.headers.get('Authorization');
-    const token = authHeader?.split(' ')[1];
+    // Get token from Authorization header or cookies
+    const authHeader = request.headers.get('authorization');
+    let token = authHeader?.replace('Bearer ', '');
+
+    // If no token in header, try cookies
+    if (!token) {
+      token = request.cookies.get('access_token')?.value;
+    }
 
     if (!token) {
       return NextResponse.json(
@@ -27,16 +35,18 @@ export async function GET(
       );
     }
 
-    let decodedPayload: any;
-    try {
-      // For testing, decode base64 token
-      decodedPayload = JSON.parse(Buffer.from(token, 'base64').toString());
-    } catch (err) {
-      return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
+    // Verify token using JWT service
+    const user = await jwtService.getUserFromToken(token);
+
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Invalid or expired token' },
+        { status: 401 }
+      );
     }
 
     // Verify user is super admin
-    if (decodedPayload.role !== 'SUPER_ADMIN') {
+    if (user.role !== 'super_admin') {
       return NextResponse.json(
         { error: 'Forbidden - Super admin access required' },
         { status: 403 }
@@ -77,9 +87,14 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   try {
-    // Get token from Authorization header
-    const authHeader = request.headers.get('Authorization');
-    const token = authHeader?.split(' ')[1];
+    // Get token from Authorization header or cookies
+    const authHeader = request.headers.get('authorization');
+    let token = authHeader?.replace('Bearer ', '');
+
+    // If no token in header, try cookies
+    if (!token) {
+      token = request.cookies.get('access_token')?.value;
+    }
 
     if (!token) {
       return NextResponse.json(
@@ -88,16 +103,18 @@ export async function PUT(
       );
     }
 
-    let decodedPayload: any;
-    try {
-      // For testing, decode base64 token
-      decodedPayload = JSON.parse(Buffer.from(token, 'base64').toString());
-    } catch (err) {
-      return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
+    // Verify token using JWT service
+    const user = await jwtService.getUserFromToken(token);
+
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Invalid or expired token' },
+        { status: 401 }
+      );
     }
 
     // Verify user is super admin
-    if (decodedPayload.role !== 'SUPER_ADMIN') {
+    if (user.role !== 'super_admin') {
       return NextResponse.json(
         { error: 'Forbidden - Super admin access required' },
         { status: 403 }
@@ -178,9 +195,14 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
-    // Get token from Authorization header
-    const authHeader = request.headers.get('Authorization');
-    const token = authHeader?.split(' ')[1];
+    // Get token from Authorization header or cookies
+    const authHeader = request.headers.get('authorization');
+    let token = authHeader?.replace('Bearer ', '');
+
+    // If no token in header, try cookies
+    if (!token) {
+      token = request.cookies.get('access_token')?.value;
+    }
 
     if (!token) {
       return NextResponse.json(
@@ -189,16 +211,18 @@ export async function DELETE(
       );
     }
 
-    let decodedPayload: any;
-    try {
-      // For testing, decode base64 token
-      decodedPayload = JSON.parse(Buffer.from(token, 'base64').toString());
-    } catch (err) {
-      return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
+    // Verify token using JWT service
+    const user = await jwtService.getUserFromToken(token);
+
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Invalid or expired token' },
+        { status: 401 }
+      );
     }
 
     // Verify user is super admin
-    if (decodedPayload.role !== 'SUPER_ADMIN') {
+    if (user.role !== 'super_admin') {
       return NextResponse.json(
         { error: 'Forbidden - Super admin access required' },
         { status: 403 }
@@ -246,6 +270,89 @@ export async function DELETE(
       {
         error:
           error instanceof Error ? error.message : 'Failed to delete tenant',
+      },
+      { status: 500 }
+    );
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+// PATCH /api/super-admin/tenants/[id] - Partial update (quick status/subscription changes)
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    // Get token from Authorization header or cookies
+    const authHeader = request.headers.get('authorization');
+    let token = authHeader?.replace('Bearer ', '');
+
+    // If no token in header, try cookies
+    if (!token) {
+      token = request.cookies.get('access_token')?.value;
+    }
+
+    if (!token) {
+      return NextResponse.json(
+        { error: 'Authentication required' },
+        { status: 401 }
+      );
+    }
+
+    // Verify token using JWT service
+    const user = await jwtService.getUserFromToken(token);
+
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Invalid or expired token' },
+        { status: 401 }
+      );
+    }
+
+    // Verify user is super admin
+    if (user.role !== 'super_admin') {
+      return NextResponse.json(
+        { error: 'Forbidden - Super admin access required' },
+        { status: 403 }
+      );
+    }
+
+    const { id } = params;
+    const body = await request.json();
+
+    // Only allow specific fields for PATCH
+    const allowedFields = ['isActive', 'subscription'];
+    const updateData: any = {};
+
+    for (const field of allowedFields) {
+      if (body[field] !== undefined) {
+        updateData[field] = body[field];
+      }
+    }
+
+    if (Object.keys(updateData).length === 0) {
+      return NextResponse.json(
+        { error: 'No valid fields to update' },
+        { status: 400 }
+      );
+    }
+
+    const updatedTenant = await prisma.tenant.update({
+      where: { id },
+      data: updateData,
+    });
+
+    return NextResponse.json({
+      tenant: updatedTenant,
+      message: 'Tenant updated successfully',
+    });
+  } catch (error) {
+    console.error('Error updating tenant:', error);
+    return NextResponse.json(
+      {
+        error:
+          error instanceof Error ? error.message : 'Failed to update tenant',
       },
       { status: 500 }
     );

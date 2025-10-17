@@ -29,6 +29,10 @@ export interface AuthResponse {
   refreshToken?: string;
   message?: string;
   error?: string;
+  redirectTo?: string;
+  tenantSubdomain?: string | null;
+  requiresVerification?: boolean;
+  email?: string;
 }
 
 export interface RefreshTokenResponse {
@@ -82,8 +86,8 @@ class AuthService {
         },
       });
 
-      // Always assign ADMIN role for new users (like Google OAuth)
-      const userRole = 'ADMIN';
+      // Always assign TENANT_ADMIN role for new users (like Google OAuth)
+      const userRole = 'tenant_admin';
 
       // Create user with tenant (email not verified initially)
       const user = await prisma.user.create({
@@ -91,7 +95,7 @@ class AuthService {
           email: data.email,
           password: hashedPassword,
           name: data.name,
-          role: userRole, // Always ADMIN for new users
+          role: userRole, // Always TENANT_ADMIN for new users
           isActive: true,
           emailVerified: null, // Will be verified via email
           tenantId: tenant.id, // Assign tenant to user
@@ -184,7 +188,7 @@ class AuthService {
    */
   async login(credentials: LoginCredentials): Promise<AuthResponse> {
     try {
-      // Find user by email
+      // Find user by email with tenant
       const user = await prisma.user.findUnique({
         where: { email: credentials.email },
         select: {
@@ -196,6 +200,13 @@ class AuthService {
           tenantId: true,
           isActive: true,
           emailVerified: true,
+          tenant: {
+            select: {
+              id: true,
+              name: true,
+              isActive: true,
+            },
+          },
         },
       });
 
@@ -210,6 +221,15 @@ class AuthService {
         return {
           success: false,
           error: 'Account is deactivated',
+        };
+      }
+
+      // Check if tenant is active
+      if (user.tenant && !user.tenant.isActive) {
+        return {
+          success: false,
+          error:
+            'Your organization account has been deactivated. Please contact your administrator.',
         };
       }
 

@@ -194,7 +194,7 @@ interface User {
   name: string;
   email: string;
   avatar?: string;
-  role: 'USER' | 'ADMIN' | 'SUPER_ADMIN';
+  role: 'USER' | 'TENANT_ADMIN' | 'SUPER_ADMIN';
   isActive: boolean;
   emailVerified: Date;
   tenantId: string;

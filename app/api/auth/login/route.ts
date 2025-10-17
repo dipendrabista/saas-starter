@@ -71,6 +71,7 @@ import { authService } from '@/lib/auth/auth.service';
 import { withOptionalAuth } from '@/lib/auth/middleware';
 import { audit } from '@/lib/audit';
 import { createAuditContextFromRequest } from '@/lib/audit/helpers';
+import { prisma } from '@/lib/db';
 
 // POST /api/auth/login - User login
 export async function POST(request: NextRequest) {
@@ -111,7 +112,7 @@ export async function POST(request: NextRequest) {
             error: result.error,
             requiresVerification: true,
             email: result.email,
-            redirectTo: `/auth/verify-email?email=${encodeURIComponent(result.email)}`,
+            redirectTo: `/auth/verify-email?email=${encodeURIComponent(result.email || '')}`,
           },
           { status: 401 }
         );
@@ -131,11 +132,101 @@ export async function POST(request: NextRequest) {
     });
 
     // Log successful login
-    const context = createAuditContextFromRequest(request, result.user);
+    const context = createAuditContextFromRequest(request, {
+      id: result.user?.id || 'unknown',
+      name: result.user?.name || undefined,
+      email: result.user?.email || undefined,
+      role: result.user?.role || undefined,
+      tenantId: result.user?.tenantId || undefined,
+    });
     await audit.logAuth(context, 'user.login', {
       method: 'email',
       success: true,
     });
+
+    // Check for tenant subdomain and redirect logic
+    const host = request.headers.get('host') || '';
+    const isMainDomain = host === 'localhost:3000' || host === '127.0.0.1:3000';
+    const subdomain = host.includes('.localhost:3000')
+      ? host.split('.localhost:3000')[0]
+      : null;
+
+    let redirectTo = '/dashboard';
+    let tenantSubdomain: string | null = null;
+
+    // Get tenant subdomain if user has a tenant
+    if (result.user?.tenantId) {
+      const tenant = await prisma.tenant.findUnique({
+        where: { id: result.user.tenantId },
+        select: { subdomain: true },
+      });
+      tenantSubdomain = tenant?.subdomain || null;
+    }
+
+    console.log('Email Login - Domain detection:', {
+      host,
+      isMainDomain,
+      subdomain,
+      userRole: result.user?.role,
+      tenantSubdomain,
+    });
+
+    // Handle redirect based on domain and user role
+    if (result.user?.role === 'super_admin') {
+      // Super Admin always goes to super admin dashboard
+      redirectTo = '/super-admin';
+    } else if (
+      isMainDomain &&
+      (result.user?.role === 'tenant_admin' || result.user?.role === 'tenant_admin')
+    ) {
+      // Tenant Admin logging in on main domain - redirect to tenant subdomain
+      if (tenantSubdomain) {
+        const authParams = new URLSearchParams({
+          access_token: result.accessToken || '',
+          refresh_token: result.refreshToken || '',
+          user_data: JSON.stringify(result.user),
+          auth_timestamp: Date.now().toString(),
+          auth_method: 'email',
+        });
+        redirectTo = `http://${tenantSubdomain}.localhost:3000/auth/callback?${authParams.toString()}`;
+        console.log(
+          'Email Login - Redirecting to tenant subdomain:',
+          redirectTo
+        );
+      } else {
+        redirectTo = '/setup/organization';
+        console.log('Email Login - No tenant found, redirecting to setup');
+      }
+    } else if (
+      subdomain &&
+      (result.user?.role === 'tenant_admin' || result.user?.role === 'tenant_admin')
+    ) {
+      // Admin logging in on subdomain - check if they belong to this tenant
+      if (subdomain === tenantSubdomain) {
+        // User belongs to this tenant, go to dashboard
+        redirectTo = '/dashboard';
+        console.log(
+          'Email Login - User belongs to this tenant, redirecting to dashboard'
+        );
+      } else if (tenantSubdomain) {
+        // User doesn't belong to this tenant, redirect to their own tenant
+        const authParams = new URLSearchParams({
+          access_token: result.accessToken || '',
+          refresh_token: result.refreshToken || '',
+          user_data: JSON.stringify(result.user),
+          auth_timestamp: Date.now().toString(),
+          auth_method: 'email',
+        });
+        redirectTo = `http://${tenantSubdomain}.localhost:3000/auth/callback?${authParams.toString()}`;
+        console.log(
+          'Email Login - User belongs to different tenant, redirecting:',
+          redirectTo
+        );
+      } else {
+        redirectTo = '/setup/organization';
+        console.log('Email Login - No tenant found, redirecting to setup');
+      }
+    }
 
     // Return tokens in JSON response for localStorage authentication
     return NextResponse.json({
@@ -144,6 +235,8 @@ export async function POST(request: NextRequest) {
       accessToken: result.accessToken,
       refreshToken: result.refreshToken,
       message: 'Login successful',
+      redirectTo,
+      tenantSubdomain,
     });
   } catch (error: any) {
     console.error('Login API error:', error);

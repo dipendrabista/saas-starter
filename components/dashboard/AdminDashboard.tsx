@@ -13,6 +13,7 @@ import {
 import { Button } from '@/components/common/Button';
 import { Badge } from '@/components/common/Badge';
 import { H1, H2, P, Lead } from '@/components/common/Typography';
+import { RoleBadge } from '@/components/rbac/RoleBadge';
 import {
   User,
   Building2,
@@ -68,11 +69,11 @@ export function AdminDashboard() {
 
   const getRoleBadgeVariant = (role: string) => {
     switch (role) {
-      case 'OWNER':
+      case 'tenant_admin':
         return 'default';
-      case 'ADMIN':
+      case 'tenant_admin':
         return 'secondary';
-      case 'SUPER_ADMIN':
+      case 'super_admin':
         return 'destructive';
       default:
         return 'outline';
@@ -81,11 +82,11 @@ export function AdminDashboard() {
 
   const getRoleIcon = (role: string) => {
     switch (role) {
-      case 'OWNER':
+      case 'tenant_admin':
         return <Crown className="h-4 w-4" />;
-      case 'ADMIN':
+      case 'tenant_admin':
         return <Shield className="h-4 w-4" />;
-      case 'SUPER_ADMIN':
+      case 'super_admin':
         return <Shield className="h-4 w-4" />;
       default:
         return <User className="h-4 w-4" />;
@@ -105,13 +106,7 @@ export function AdminDashboard() {
           </Lead>
         </div>
         <div className="flex items-center space-x-2">
-          <Badge
-            variant={getRoleBadgeVariant(user?.role || 'ADMIN')}
-            className="flex items-center space-x-1"
-          >
-            {getRoleIcon(user?.role || 'ADMIN')}
-            <span>{user?.role || 'ADMIN'}</span>
-          </Badge>
+          <RoleBadge role={user?.role || 'tenant_admin'} showIcon={true} />
         </div>
       </div>
 
@@ -210,11 +205,11 @@ export function AdminDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Your Role</CardTitle>
-            {getRoleIcon(currentOrganization?.role || 'MEMBER')}
+            {getRoleIcon(currentOrganization?.role || 'member')}
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {currentOrganization?.role || 'MEMBER'}
+              {currentOrganization?.role || 'member'}
             </div>
             <P className="text-xs text-muted-foreground">
               In {currentOrganization?.name || 'organization'}
@@ -389,7 +384,7 @@ export function AdminDashboard() {
       </div>
 
       {/* Admin Information */}
-      <Card className="border-green-200 bg-green-50/50">
+      <Card className="border-green-200 bg-green-500/10/50">
         <CardHeader>
           <CardTitle className="flex items-center space-x-2 text-green-900">
             <Shield className="h-5 w-5" />
@@ -399,7 +394,7 @@ export function AdminDashboard() {
         <CardContent>
           <div className="space-y-2 text-green-800">
             <P className="text-sm">
-              As an <strong>{user?.role || 'ADMIN'}</strong>, you have access
+              As an <strong>{user?.role || 'tenant_admin'}</strong>, you have access
               to:
             </P>
             <ul className="text-sm space-y-1 ml-4">
