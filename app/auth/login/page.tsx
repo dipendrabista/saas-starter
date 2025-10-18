@@ -45,6 +45,9 @@ export default function LoginPage() {
 
   // Local error state for Google OAuth
   const [localError, setLocalError] = useState<string | null>(null);
+  
+  // Remember Me state
+  const [rememberMe, setRememberMe] = useState<boolean>(false);
 
   // Check if we're on main domain or tenant subdomain
   const isMainDomain =
@@ -253,12 +256,13 @@ export default function LoginPage() {
     if (!validateForm()) return;
 
     try {
-      const response = await login(formData);
+      const response = await login({ ...formData, rememberMe });
       if (response.success) {
         console.log('Email Login - Response data:', {
           redirectTo: response.redirectTo,
           hasRedirect: !!response.redirectTo,
           isFullUrl: response.redirectTo?.startsWith('http'),
+          rememberMe: rememberMe,
         });
 
         if (response.redirectTo) {
@@ -416,16 +420,37 @@ export default function LoginPage() {
                 )}
               </div>
 
+              {/* Remember Me Checkbox */}
+              <div className="flex items-center space-x-2">
+                <input
+                  id="rememberMe"
+                  name="rememberMe"
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded"
+                  disabled={loading}
+                />
+                <label htmlFor="rememberMe" className="text-sm text-muted-foreground">
+                  Remember me for 30 days
+                </label>
+                {rememberMe && (
+                  <span className="text-xs text-primary ml-2">
+                    ✓ Extended session enabled
+                  </span>
+                )}
+              </div>
+
               {/* Error Messages */}
               {error && (
-                <div className="flex items-center space-x-2 p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
+                <div className="flex items-center space-x-2 p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
                   <AlertCircle className="h-4 w-4 text-destructive" />
                   <span className="text-sm text-destructive">{error}</span>
                 </div>
               )}
 
               {googleError && (
-                <div className="flex items-center space-x-2 p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
+                <div className="flex items-center space-x-2 p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
                   <AlertCircle className="h-4 w-4 text-destructive" />
                   <span className="text-sm text-destructive">
                     {googleError}
@@ -434,7 +459,7 @@ export default function LoginPage() {
               )}
 
               {localError && (
-                <div className="flex items-center space-x-2 p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
+                <div className="flex items-center space-x-2 p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
                   <AlertCircle className="h-4 w-4 text-destructive" />
                   <span className="text-sm text-destructive">{localError}</span>
                 </div>
@@ -460,7 +485,7 @@ export default function LoginPage() {
               </div>
               <div className="relative flex justify-center text-xs uppercase">
                 <span className="bg-card px-2 text-muted-foreground">
-                  Or continue with
+                  Or
                 </span>
               </div>
             </div>

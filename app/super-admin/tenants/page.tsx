@@ -8,6 +8,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { H1 } from '@/components/common/Typography';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/common/Button';
@@ -307,10 +308,10 @@ export default function TenantManagementPage() {
       const response = await fetch(
         `/api/super-admin/tenants/${tenantToDelete.id}`,
         {
-        method: 'DELETE',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+          method: 'DELETE',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         }
       );
 
@@ -375,10 +376,10 @@ export default function TenantManagementPage() {
       <div className="mb-8">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-foreground flex items-center gap-3">
+            <H1 className="flex items-center gap-2">
               <Building2 className="h-8 w-8 text-primary" />
               Tenant Management
-            </h1>
+            </H1>
             <p className="text-muted-foreground mt-2">
               Manage all tenants in the system
             </p>
@@ -405,7 +406,7 @@ export default function TenantManagementPage() {
                 </span>{' '}
                 Total
               </span>
-              </div>
+            </div>
             <div className="flex items-center gap-2">
               <div className="h-2 w-2 rounded-full bg-green-500"></div>
               <span className="text-sm text-muted-foreground">
@@ -414,7 +415,7 @@ export default function TenantManagementPage() {
                 </span>{' '}
                 Active
               </span>
-              </div>
+            </div>
             <div className="flex items-center gap-2">
               <div className="h-2 w-2 rounded-full bg-red-500"></div>
               <span className="text-sm text-muted-foreground">
@@ -432,8 +433,8 @@ export default function TenantManagementPage() {
                 </span>{' '}
                 Users
               </span>
-              </div>
             </div>
+          </div>
           <Button
             variant="outline"
             size="sm"
@@ -492,7 +493,7 @@ export default function TenantManagementPage() {
             <Card key={tenant.id} className="p-6">
               <div className="flex items-center justify-between">
                 <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2 flex-wrap">
+                  <div className="flex items-center gap-4 mb-2 flex-wrap">
                     <h3 className="text-lg font-semibold text-foreground">
                       {tenant.name}
                     </h3>
@@ -504,7 +505,7 @@ export default function TenantManagementPage() {
                     <Badge
                       className={
                         tenant.subscription === 'FREE'
-                          ? 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-100'
+                          ? 'bg-muted text-muted-foreground'
                           : tenant.subscription === 'PRO'
                             ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100'
                             : 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-100'
@@ -665,7 +666,7 @@ export default function TenantManagementPage() {
                 />
               </div>
 
-              <div className="flex gap-3 pt-4">
+              <div className="flex gap-4 pt-4">
                 <Button type="submit" className="flex-1">
                   Create Tenant
                 </Button>
@@ -793,7 +794,7 @@ export default function TenantManagementPage() {
                 </label>
               </div>
 
-              <div className="flex gap-3 pt-4">
+              <div className="flex gap-4 pt-4">
                 <Button type="submit" className="flex-1">
                   Update Tenant
                 </Button>
@@ -861,7 +862,7 @@ export default function TenantManagementPage() {
                 />
               </div>
 
-              <div className="flex gap-3 pt-4">
+              <div className="flex gap-4 pt-4">
                 <Button
                   variant="outline"
                   onClick={cancelDeleteTenant}

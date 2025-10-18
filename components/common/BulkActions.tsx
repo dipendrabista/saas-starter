@@ -1,13 +1,21 @@
 /**
  * Bulk Actions Component
- * 
+ *
  * Allows selecting multiple items and performing bulk operations
  */
 
 'use client';
 
 import * as React from 'react';
-import { Check, Trash2, Download, Mail, Archive, MoreHorizontal, X } from 'lucide-react';
+import {
+  Check,
+  Trash2,
+  Download,
+  Mail,
+  Archive,
+  MoreHorizontal,
+  X,
+} from 'lucide-react';
 import { Button } from './Button';
 import {
   DropdownMenu,
@@ -55,7 +63,7 @@ export function BulkActions({
       <div className="bg-background dark:bg-card rounded-lg shadow-xl border border-border dark:border-gray-700 p-4 min-w-[320px]">
         <div className="flex items-center justify-between gap-4">
           {/* Selection Info */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
               <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
                 <Check className="h-4 w-4 text-primary" />
@@ -83,7 +91,9 @@ export function BulkActions({
               <Button
                 key={action.id}
                 size="sm"
-                variant={action.variant === 'destructive' ? 'destructive' : 'outline'}
+                variant={
+                  action.variant === 'destructive' ? 'destructive' : 'outline'
+                }
                 onClick={() => action.onClick(selectedIds)}
                 disabled={action.disabled}
                 className="gap-2"
@@ -130,7 +140,7 @@ export function BulkActions({
               size="sm"
               variant="ghost"
               onClick={onDeselectAll}
-              className="text-muted-foreground hover:text-foreground dark:text-gray-400 dark:hover:text-gray-200"
+              className="text-muted-foreground hover:text-foreground"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -148,7 +158,11 @@ interface BulkSelectCheckboxProps {
   onChange: (checked: boolean) => void;
 }
 
-export function BulkSelectCheckbox({ id, checked, onChange }: BulkSelectCheckboxProps) {
+export function BulkSelectCheckbox({
+  id,
+  checked,
+  onChange,
+}: BulkSelectCheckboxProps) {
   return (
     <div className="flex items-center">
       <input
@@ -226,4 +240,3 @@ export const commonBulkActions = {
     onClick: onArchive,
   }),
 };
-

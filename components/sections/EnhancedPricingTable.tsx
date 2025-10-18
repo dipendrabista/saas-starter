@@ -226,7 +226,7 @@ export function EnhancedPricingTable() {
     return (
       <div className="py-24 md:py-32">
         <div className="container">
-          <div className="mx-auto max-w-2xl text-center mb-16">
+          <div className="mx-auto max-w-2xl text-center mb-26">
             <div className="h-8 bg-muted rounded animate-pulse mb-4"></div>
             <div className="h-4 bg-muted rounded animate-pulse"></div>
           </div>
@@ -247,7 +247,7 @@ export function EnhancedPricingTable() {
     <section className="py-24 md:py-32">
       <div className="container">
         {/* Header */}
-        <div className="mx-auto max-w-2xl text-center mb-16">
+        <div className="mx-auto max-w-2xl text-center mb-26">
           <H2 className="sm:text-4xl mb-6">
             Choose the perfect plan for your needs
           </H2>
@@ -334,7 +334,7 @@ export function EnhancedPricingTable() {
 
                 <CardHeader className="text-center pb-4">
                   <div className="flex items-center justify-center mb-4">
-                    <div className="p-3 rounded-full bg-primary/10 text-primary">
+                    <div className="p-4 rounded-full bg-primary/10 text-primary">
                       {getPlanIcon(plan)}
                     </div>
                   </div>
@@ -488,7 +488,7 @@ export function EnhancedPricingTable() {
         </div>
 
         {/* Footer */}
-        <div className="mt-16 text-center">
+        <div className="mt-26 text-center">
           <div className="flex items-center justify-center gap-6 text-sm text-muted-foreground">
             <div className="flex items-center gap-2">
               <Shield className="h-4 w-4" />

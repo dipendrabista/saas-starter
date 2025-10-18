@@ -198,7 +198,7 @@ export default function AcceptInvitationPage() {
         
         <CardContent>
           <div className="mb-6 p-4 bg-muted rounded-lg">
-            <P className="text-sm text-muted-foreground mb-1">Invitation Details</P>
+            <P className="text-sm text-muted-foreground mb-2">Invitation Details</P>
             <P className="font-medium">{invitationData.email}</P>
             <P className="text-sm text-muted-foreground">
               Role: <span className="capitalize">{invitationData.role.toLowerCase()}</span>
@@ -218,7 +218,7 @@ export default function AcceptInvitationPage() {
                 placeholder="Enter your full name"
               />
               {errors.name && (
-                <P className="text-sm text-destructive mt-1">{errors.name}</P>
+                <P className="text-sm text-destructive mt-2">{errors.name}</P>
               )}
             </div>
 
@@ -234,7 +234,7 @@ export default function AcceptInvitationPage() {
                 placeholder="Create a secure password"
               />
               {errors.password && (
-                <P className="text-sm text-destructive mt-1">{errors.password}</P>
+                <P className="text-sm text-destructive mt-2">{errors.password}</P>
               )}
             </div>
 
@@ -250,7 +250,7 @@ export default function AcceptInvitationPage() {
                 placeholder="Confirm your password"
               />
               {errors.confirmPassword && (
-                <P className="text-sm text-destructive mt-1">{errors.confirmPassword}</P>
+                <P className="text-sm text-destructive mt-2">{errors.confirmPassword}</P>
               )}
             </div>
 

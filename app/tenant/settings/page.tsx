@@ -288,12 +288,12 @@ export default function TenantSettingsPage() {
     <div>
       {/* Header */}
       <div className="mb-8">
-        <div className="flex items-center gap-3 mb-4">
+        <div className="flex items-center gap-4 mb-4">
           <div className="p-2 bg-primary/10 rounded-lg">
             <Settings className="h-6 w-6 text-primary" />
           </div>
           <div>
-            <H1 className="text-3xl font-bold">Tenant Settings</H1>
+            <H1 className="text-3xl font-bold text-foreground">Tenant Settings</H1>
             <Lead className="text-muted-foreground">
               Manage your tenant's branding and configuration
             </Lead>
@@ -303,14 +303,14 @@ export default function TenantSettingsPage() {
 
       {/* Success/Error Messages */}
       {success && (
-        <div className="mb-6 p-4 bg-green-500/10 border border-green-200 rounded-lg flex items-center gap-3">
+        <div className="mb-6 p-4 bg-green-500/10 border border-green-200 rounded-lg flex items-center gap-4">
           <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" />
           <P className="text-green-800">{success}</P>
         </div>
       )}
 
       {error && (
-        <div className="mb-6 p-4 bg-red-500/10 border border-red-200 rounded-lg flex items-center gap-3">
+        <div className="mb-6 p-4 bg-red-500/10 border border-red-200 rounded-lg flex items-center gap-4">
           <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
           <P className="text-red-800">{error}</P>
         </div>
@@ -573,7 +573,7 @@ export default function TenantSettingsPage() {
                     </span>
                   </div>
                   {formData.subdomain && (
-                    <div className="flex items-center space-x-2 p-3 bg-muted rounded-lg">
+                    <div className="flex items-center space-x-2 p-4 bg-muted rounded-lg">
                       <span className="text-sm font-medium">Your URL:</span>
                       <code className="text-sm bg-background px-2 py-1 rounded">
                         {generateSubdomainUrl()}
@@ -691,7 +691,7 @@ export default function TenantSettingsPage() {
                 </div>
 
                 <div className="pt-4 border-t">
-                  <H2 className="text-lg font-semibold mb-3">
+                  <H2 className="text-lg font-semibold mb-4">
                     Organization ID
                   </H2>
                   <P className="text-sm text-muted-foreground font-mono bg-muted p-2 rounded">

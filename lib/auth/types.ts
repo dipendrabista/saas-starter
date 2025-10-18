@@ -54,6 +54,7 @@ export interface LoginCredentials {
   password: string;
   projectSlug?: string;
   organizationSlug?: string;
+  rememberMe?: boolean;
 }
 
 export interface RegisterData {

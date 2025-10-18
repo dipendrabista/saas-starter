@@ -102,7 +102,7 @@ export function EnhancedTestimonials() {
             </P>
           </div>
 
-          <div className="mx-auto mt-16 grid max-w-2xl grid-cols-1 gap-8 lg:max-w-none lg:grid-cols-3">
+          <div className="mx-auto mt-26 grid max-w-2xl grid-cols-1 gap-8 lg:max-w-none lg:grid-cols-3">
             {[...Array(6)].map((_, index) => (
               <Card key={index} className="relative group animate-pulse">
                 <CardContent className="p-6">
@@ -144,7 +144,7 @@ export function EnhancedTestimonials() {
             </P>
           </div>
 
-          <div className="mx-auto mt-16 max-w-md">
+          <div className="mx-auto mt-26 max-w-md">
             <Card>
               <CardContent className="p-6 text-center">
                 <MessageCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
@@ -173,7 +173,7 @@ export function EnhancedTestimonials() {
             </P>
           </div>
 
-          <div className="mx-auto mt-16 max-w-md">
+          <div className="mx-auto mt-26 max-w-md">
             <Card>
               <CardContent className="p-6 text-center">
                 <MessageCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
@@ -211,7 +211,7 @@ export function EnhancedTestimonials() {
           )}
         </div>
 
-        <div className="mx-auto mt-16 grid max-w-2xl grid-cols-1 gap-8 lg:max-w-none lg:grid-cols-3">
+        <div className="mx-auto mt-26 grid max-w-2xl grid-cols-1 gap-8 lg:max-w-none lg:grid-cols-3">
           {testimonials.map((testimonial, index) => (
             <Card
               key={testimonial.id}
@@ -278,7 +278,7 @@ export function EnhancedTestimonials() {
 
         {/* Load more button */}
         {testimonials.length >= displayCount && (
-          <div className="mt-12 text-center">
+          <div className="mt-22 text-center">
             <Button
               variant="outline"
               onClick={() => setDisplayCount((prev) => prev + 6)}

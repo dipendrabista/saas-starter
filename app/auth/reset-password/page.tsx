@@ -228,7 +228,7 @@ export default function ResetPasswordPage() {
                 <CheckCircle className="w-8 h-8 text-green-600 dark:text-green-400 dark:text-green-400" />
               </div>
               <div>
-                <CardTitle className="text-2xl font-bold">Password Reset Successfully!</CardTitle>
+                <CardTitle className="text-2xl font-bold text-foreground">Password Reset Successfully!</CardTitle>
                 <CardDescription className="text-base">
                   Your password has been updated successfully.
                 </CardDescription>
@@ -261,7 +261,7 @@ export default function ResetPasswordPage() {
               <Lock className="w-8 h-8 text-primary" />
             </div>
             <div>
-              <CardTitle className="text-2xl font-bold">Reset Your Password</CardTitle>
+              <CardTitle className="text-2xl font-bold text-foreground">Reset Your Password</CardTitle>
               <CardDescription className="text-base">
                 Enter your new password below.
               </CardDescription>
@@ -324,7 +324,7 @@ export default function ResetPasswordPage() {
               </div>
 
               {error && (
-                <div className="flex items-center space-x-2 p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
+                <div className="flex items-center space-x-2 p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
                   <AlertCircle className="w-4 h-4 text-destructive flex-shrink-0" />
                   <p className="text-sm text-destructive">{error}</p>
                 </div>

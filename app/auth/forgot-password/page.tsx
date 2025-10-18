@@ -145,7 +145,7 @@ export default function ForgotPasswordPage() {
                 <CheckCircle className="w-8 h-8 text-green-600 dark:text-green-400 dark:text-green-400" />
               </div>
               <div>
-                <CardTitle className="text-2xl font-bold">Check Your Email</CardTitle>
+                <CardTitle className="text-2xl font-bold text-foreground">Check Your Email</CardTitle>
                 <CardDescription className="text-base">
                   We've sent a password reset link to
                 </CardDescription>
@@ -215,7 +215,7 @@ export default function ForgotPasswordPage() {
               <Mail className="w-8 h-8 text-primary" />
             </div>
             <div>
-              <CardTitle className="text-2xl font-bold">Forgot Password?</CardTitle>
+              <CardTitle className="text-2xl font-bold text-foreground">Forgot Password?</CardTitle>
               <CardDescription className="text-base">
                 No worries! Enter your email and we'll send you a reset link.
               </CardDescription>
@@ -238,7 +238,7 @@ export default function ForgotPasswordPage() {
               </div>
 
               {error && (
-                <div className="flex items-center space-x-2 p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
+                <div className="flex items-center space-x-2 p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
                   <AlertCircle className="w-4 h-4 text-destructive flex-shrink-0" />
                   <p className="text-sm text-destructive">{error}</p>
                 </div>

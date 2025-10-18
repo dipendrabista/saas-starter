@@ -104,7 +104,7 @@ export default function AuthCallbackPage() {
               <AlertCircle className="h-8 w-8 text-red-600 dark:text-red-400" />
             )}
           </div>
-          <CardTitle className="text-2xl font-bold">
+          <CardTitle className="text-2xl font-bold text-foreground">
             {status === 'loading' && 'Processing Authentication'}
             {status === 'success' && 'Authentication Successful'}
             {status === 'error' && 'Authentication Failed'}

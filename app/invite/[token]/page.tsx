@@ -251,7 +251,7 @@ export default function InviteAcceptancePage() {
                   )}
                 </div>
                 <div className="flex-1">
-                  <H2 className="mb-1">{inviteDetails.organization.name}</H2>
+                  <H2 className="mb-2">{inviteDetails.organization.name}</H2>
                   {inviteDetails.organization.description && (
                     <P className="text-sm text-muted-foreground">
                       {inviteDetails.organization.description}
@@ -297,7 +297,7 @@ export default function InviteAcceptancePage() {
                       This invitation has expired
                     </P>
                   </div>
-                  <P className="text-sm text-destructive mt-1">
+                  <P className="text-sm text-destructive mt-2">
                     Please contact the organization owner to request a new
                     invitation.
                   </P>
@@ -353,7 +353,7 @@ export default function InviteAcceptancePage() {
               <div className="flex items-start space-x-3">
                 <AlertCircle className="h-5 w-5 text-muted-foreground mt-0.5" />
                 <div>
-                  <P className="text-sm font-medium mb-1">Security Notice</P>
+                  <P className="text-sm font-medium mb-2">Security Notice</P>
                   <P className="text-sm text-muted-foreground">
                     This invitation was sent to {inviteDetails.email}. If you
                     didn't expect this invitation, you can safely ignore this

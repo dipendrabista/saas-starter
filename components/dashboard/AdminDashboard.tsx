@@ -98,7 +98,7 @@ export function AdminDashboard() {
       {/* Welcome Section */}
       <div className="flex items-center justify-between">
         <div>
-          <H1 className="text-3xl font-bold">
+          <H1 className="text-3xl font-bold text-foreground">
             {getGreeting()}, {user?.name || 'Admin'}!
           </H1>
           <Lead className="text-muted-foreground mt-2">
@@ -208,7 +208,7 @@ export function AdminDashboard() {
             {getRoleIcon(currentOrganization?.role || 'member')}
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold text-foreground">
               {currentOrganization?.role || 'member'}
             </div>
             <P className="text-xs text-muted-foreground">
@@ -223,7 +223,7 @@ export function AdminDashboard() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold text-foreground">
               {currentOrganization?.members?.length || 0}
             </div>
             <P className="text-xs text-muted-foreground">Active members</P>
@@ -238,7 +238,7 @@ export function AdminDashboard() {
             <Bell className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold text-foreground">
               {currentOrganization?.pendingInvites?.length || 0}
             </div>
             <P className="text-xs text-muted-foreground">Awaiting response</P>
@@ -251,7 +251,7 @@ export function AdminDashboard() {
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold text-foreground">
               {user?.lastLoginAt
                 ? new Date(user.lastLoginAt).toLocaleDateString('en-US', {
                     month: 'short',
@@ -405,7 +405,7 @@ export function AdminDashboard() {
               <li>• Manage subscriptions and billing</li>
               <li>• Access admin panel features</li>
             </ul>
-            <P className="text-sm mt-3">
+            <P className="text-sm mt-4">
               Use the quick actions above to access administrative features.
             </P>
           </div>

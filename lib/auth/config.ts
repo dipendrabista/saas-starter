@@ -584,35 +584,3 @@ export const ACTIONS = {
 export type Resource = (typeof RESOURCES)[keyof typeof RESOURCES];
 export type Action = (typeof ACTIONS)[keyof typeof ACTIONS];
 
-// Additional exports for service compatibility
-export const PASSWORD_RULES = {
-  minLength: 8,
-  requireUppercase: true,
-  requireLowercase: true,
-  requireNumbers: true,
-  requireSpecialChars: true,
-  specialChars: '!@#$%^&*()_+-=[]{}|;:,.<>?',
-};
-
-export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-// System roles and permissions
-export const SYSTEM_ROLES = {
-  SUPER_ADMIN: 'super_admin',
-  TENANT_ADMIN: 'admin',
-  USER: 'user',
-  GUEST: 'guest',
-};
-
-export const SYSTEM_PERMISSIONS = {
-  ALL: '*:*',
-  USER_CREATE: 'user:create',
-  USER_READ: 'user:read',
-  USER_UPDATE: 'user:update',
-  USER_DELETE: 'user:delete',
-  PROJECT_CREATE: 'project:create',
-  PROJECT_READ: 'project:read',
-  PROJECT_UPDATE: 'project:update',
-  PROJECT_DELETE: 'project:delete',
-};

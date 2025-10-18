@@ -30,6 +30,7 @@ import { useAuth } from '@/hooks/useAuth';
 // Member/User navigation (limited access)
 const memberNavigation = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+  { name: 'Organizations', href: '/organizations', icon: Building2 },
 ];
 
 // Organization Manager navigation (moderate access)
@@ -41,7 +42,6 @@ const managerNavigation = [
     icon: Search,
   },
   { name: 'Organizations', href: '/organizations', icon: Building2 },
-  { name: 'Analytics', href: '/analytics', icon: BarChart3 },
   { name: 'Audit Logs', href: '/audit', icon: FileText },
 ];
 
@@ -121,7 +121,7 @@ export function Sidebar({ className }: SidebarProps) {
                 S
               </span>
             </div>
-            <span className="text-xl font-bold">Dashboard</span>
+            <span className="text-xl font-bold text-foreground">Dashboard</span>
           </Link>
         )}
         <Button
@@ -165,11 +165,11 @@ export function Sidebar({ className }: SidebarProps) {
       {/* Footer */}
       <div className="border-t p-4">
         {!isCollapsed && (
-          <div className="rounded-lg bg-muted p-3">
+          <div className="rounded-lg bg-muted p-4">
             <p className="text-xs font-medium text-muted-foreground">
               Need help?
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-2 text-xs text-muted-foreground">
               Check our documentation or contact support.
             </p>
             <Button variant="outline" size="sm" className="mt-2 w-full">

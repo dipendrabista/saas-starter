@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
-import { usePermissions } from '@/hooks/usePermissions';
+import { usePermissions, useOrganizationPermissions } from '@/hooks/usePermissions';
 import { Button } from '@/components/common/Button';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { ColorPicker } from '@/components/common/ColorPicker';
@@ -33,6 +33,7 @@ import {
 export function Header() {
   const { user, logout } = useAuth();
   const { hasPermission } = usePermissions();
+  const orgPerms = useOrganizationPermissions();
   const { colorScheme, setColorScheme } = useTheme();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
   const [notifications, setNotifications] = React.useState<any[]>([]);
@@ -269,7 +270,7 @@ export function Header() {
           />
           <ThemeToggle />
 
-          {user && isDashboardPage && <OrganizationSwitcher />}
+          {user && isDashboardPage && orgPerms.canSwitchOrganization && <OrganizationSwitcher />}
 
           {/* Notifications - Only show for authenticated users */}
           {user && (
@@ -292,7 +293,7 @@ export function Header() {
               {/* Notifications Dropdown */}
               {showNotifications && (
                 <div className="absolute right-0 top-full mt-2 w-80 rounded-lg border bg-background shadow-lg z-50">
-                  <div className="p-3 border-b border-border">
+                  <div className="p-4 border-b border-border">
                     <div className="flex items-center justify-between">
                       <h3 className="font-semibold text-foreground">
                         Notifications
@@ -323,7 +324,7 @@ export function Header() {
                       notifications.map((notification) => (
                         <div
                           key={notification.id}
-                          className={`p-3 border-b border-border cursor-pointer hover:bg-accent/50 transition-colors ${
+                          className={`p-4 border-b border-border cursor-pointer hover:bg-accent/50 transition-colors ${
                             notification.unread ? 'bg-primary/5' : ''
                           }`}
                           onClick={() => {
@@ -336,8 +337,8 @@ export function Header() {
                             );
                           }}
                         >
-                          <div className="flex items-start gap-3">
-                            <div className="flex-shrink-0 mt-1">
+                          <div className="flex items-start gap-4">
+                            <div className="flex-shrink-0 mt-2">
                               <notification.icon className="h-4 w-4 text-primary" />
                             </div>
                             <div className="flex-1 min-w-0">
@@ -349,10 +350,10 @@ export function Header() {
                                   <div className="h-2 w-2 rounded-full bg-primary"></div>
                                 )}
                               </div>
-                              <p className="text-xs mt-1 text-muted-foreground">
+                              <p className="text-xs mt-2 text-muted-foreground">
                                 {notification.message}
                               </p>
-                              <p className="text-xs mt-1 text-muted-foreground/70">
+                              <p className="text-xs mt-2 text-muted-foreground/70">
                                 {notification.timestamp.toLocaleTimeString([], {
                                   hour: '2-digit',
                                   minute: '2-digit',
@@ -469,7 +470,7 @@ export function Header() {
       {/* Mobile Notifications Dropdown */}
       {showNotifications && (
         <div className="absolute right-4 top-full mt-2 w-80 rounded-lg border bg-background shadow-lg z-50 md:hidden">
-          <div className="p-3 border-b border-border">
+          <div className="p-4 border-b border-border">
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-foreground">Notifications</h3>
               {unreadCount > 0 && (
@@ -498,7 +499,7 @@ export function Header() {
               notifications.map((notification) => (
                 <div
                   key={notification.id}
-                  className={`p-3 border-b border-border cursor-pointer hover:bg-accent/50 transition-colors ${
+                  className={`p-4 border-b border-border cursor-pointer hover:bg-accent/50 transition-colors ${
                     notification.unread ? 'bg-primary/5' : ''
                   }`}
                   onClick={() => {
@@ -509,8 +510,8 @@ export function Header() {
                     );
                   }}
                 >
-                  <div className="flex items-start gap-3">
-                    <div className="flex-shrink-0 mt-1">
+                  <div className="flex items-start gap-4">
+                    <div className="flex-shrink-0 mt-2">
                       <notification.icon className="h-4 w-4 text-primary" />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -522,10 +523,10 @@ export function Header() {
                           <div className="h-2 w-2 rounded-full bg-primary"></div>
                         )}
                       </div>
-                      <p className="text-xs mt-1 text-muted-foreground">
+                      <p className="text-xs mt-2 text-muted-foreground">
                         {notification.message}
                       </p>
-                      <p className="text-xs mt-1 text-muted-foreground/70">
+                      <p className="text-xs mt-2 text-muted-foreground/70">
                         {notification.timestamp.toLocaleTimeString([], {
                           hour: '2-digit',
                           minute: '2-digit',

@@ -1,6 +1,6 @@
 /**
  * Audit Analytics Component
- * 
+ *
  * Comprehensive analytics dashboard for audit logs:
  * - Tenant-wise view
  * - User-wise view
@@ -36,6 +36,7 @@ import {
   Calendar,
   Download,
 } from 'lucide-react';
+import { H2 } from '@/components/common/Typography';
 import { toast } from 'sonner';
 
 interface Props {
@@ -45,7 +46,14 @@ interface Props {
 type ViewType = 'tenant' | 'user' | 'organization';
 type PeriodType = '7d' | '30d' | '90d' | '1y';
 
-const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
+const COLORS = [
+  '#3b82f6',
+  '#10b981',
+  '#f59e0b',
+  '#ef4444',
+  '#8b5cf6',
+  '#ec4899',
+];
 
 export default function AuditAnalytics({ tenantId }: Props) {
   const [view, setView] = useState<ViewType>('tenant');
@@ -100,7 +108,7 @@ export default function AuditAnalytics({ tenantId }: Props) {
     if (!analytics) return;
 
     let csvContent = 'data:text/csv;charset=utf-8,';
-    
+
     if (view === 'tenant' && analytics.tenants) {
       csvContent += 'Tenant ID,Tenant Name,Subdomain,Total Events\n';
       analytics.tenants.forEach((t: any) => {
@@ -125,7 +133,7 @@ export default function AuditAnalytics({ tenantId }: Props) {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    
+
     toast.success('Analytics exported successfully');
   };
 
@@ -141,7 +149,9 @@ export default function AuditAnalytics({ tenantId }: Props) {
     return (
       <div className="text-center py-12">
         <AlertTriangle className="mx-auto h-12 w-12 text-muted-foreground" />
-        <p className="mt-4 text-muted-foreground">No analytics data available</p>
+        <p className="mt-4 text-muted-foreground">
+          No analytics data available
+        </p>
       </div>
     );
   }
@@ -151,8 +161,8 @@ export default function AuditAnalytics({ tenantId }: Props) {
       {/* Header with Controls */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-bold">Audit Analytics</h2>
-          <p className="text-muted-foreground mt-1">
+          <H2>Audit Analytics</H2>
+          <p className="text-muted-foreground mt-2">
             Comprehensive insights into audit logs
           </p>
         </div>
@@ -225,7 +235,7 @@ export default function AuditAnalytics({ tenantId }: Props) {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Events</p>
-                <p className="text-2xl font-bold mt-1">
+                <p className="text-2xl font-bold mt-2">
                   {analytics.summary.totalEvents.toLocaleString()}
                 </p>
               </div>
@@ -237,7 +247,7 @@ export default function AuditAnalytics({ tenantId }: Props) {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Unique Actors</p>
-                <p className="text-2xl font-bold mt-1">
+                <p className="text-2xl font-bold mt-2">
                   {analytics.summary.uniqueActors.toLocaleString()}
                 </p>
               </div>
@@ -249,7 +259,7 @@ export default function AuditAnalytics({ tenantId }: Props) {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Critical Events</p>
-                <p className="text-2xl font-bold mt-1 text-destructive">
+                <p className="text-2xl font-bold mt-2 text-destructive">
                   {analytics.summary.criticalEvents.toLocaleString()}
                 </p>
               </div>
@@ -332,7 +342,9 @@ export default function AuditAnalytics({ tenantId }: Props) {
                               {index + 1}
                             </span>
                           </div>
-                          <span className="font-medium">{tenant.tenantName}</span>
+                          <span className="font-medium">
+                            {tenant.tenantName}
+                          </span>
                         </div>
                       </td>
                       <td className="px-6 py-4 text-muted-foreground">
@@ -349,43 +361,52 @@ export default function AuditAnalytics({ tenantId }: Props) {
           </div>
 
           {/* Category Breakdown Chart */}
-          {analytics.categoryBreakdown && analytics.categoryBreakdown.length > 0 && (
-            <div className="p-6 rounded-lg border bg-card">
-              <h3 className="text-lg font-semibold mb-4">
-                Events by Category (Top Tenant)
-              </h3>
-              <ResponsiveContainer width="100%" height={300}>
-                <PieChart>
-                  <Pie
-                    data={analytics.categoryBreakdown
-                      .filter((cb: any) => cb.tenantId === analytics.tenants[0]?.tenantId)
-                      .map((cb: any) => ({
-                        name: cb.category,
-                        value: cb.count,
-                      }))}
-                    cx="50%"
-                    cy="50%"
-                    labelLine={false}
-                    label={(entry) => `${entry.name}: ${entry.value}`}
-                    outerRadius={100}
-                    fill="#8884d8"
-                    dataKey="value"
-                  >
-                    {analytics.categoryBreakdown.map((_: any, index: number) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'hsl(var(--card))',
-                      border: '1px solid hsl(var(--border))',
-                      borderRadius: '8px',
-                    }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          )}
+          {analytics.categoryBreakdown &&
+            analytics.categoryBreakdown.length > 0 && (
+              <div className="p-6 rounded-lg border bg-card">
+                <h3 className="text-lg font-semibold mb-4">
+                  Events by Category (Top Tenant)
+                </h3>
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie
+                      data={analytics.categoryBreakdown
+                        .filter(
+                          (cb: any) =>
+                            cb.tenantId === analytics.tenants[0]?.tenantId
+                        )
+                        .map((cb: any) => ({
+                          name: cb.category,
+                          value: cb.count,
+                        }))}
+                      cx="50%"
+                      cy="50%"
+                      labelLine={false}
+                      label={(entry) => `${entry.name}: ${entry.value}`}
+                      outerRadius={100}
+                      fill="#8884d8"
+                      dataKey="value"
+                    >
+                      {analytics.categoryBreakdown.map(
+                        (_: any, index: number) => (
+                          <Cell
+                            key={`cell-${index}`}
+                            fill={COLORS[index % COLORS.length]}
+                          />
+                        )
+                      )}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: 'hsl(var(--card))',
+                        border: '1px solid hsl(var(--border))',
+                        borderRadius: '8px',
+                      }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            )}
         </>
       )}
 
@@ -448,35 +469,46 @@ export default function AuditAnalytics({ tenantId }: Props) {
           </div>
 
           {/* User Actions Chart */}
-          {analytics.actionBreakdown && analytics.actionBreakdown.length > 0 && (
-            <div className="p-6 rounded-lg border bg-card">
-              <h3 className="text-lg font-semibold mb-4">
-                Top Actions (Most Active User)
-              </h3>
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart
-                  data={analytics.actionBreakdown
-                    .filter((ab: any) => ab.userId === analytics.users[0]?.userId)
-                    .map((ab: any) => ({
-                      action: ab.action,
-                      count: ab.count,
-                    }))}
-                >
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis dataKey="action" angle={-45} textAnchor="end" height={100} />
-                  <YAxis />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'hsl(var(--card))',
-                      border: '1px solid hsl(var(--border))',
-                      borderRadius: '8px',
-                    }}
-                  />
-                  <Bar dataKey="count" fill="hsl(var(--primary))" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
+          {analytics.actionBreakdown &&
+            analytics.actionBreakdown.length > 0 && (
+              <div className="p-6 rounded-lg border bg-card">
+                <h3 className="text-lg font-semibold mb-4">
+                  Top Actions (Most Active User)
+                </h3>
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart
+                    data={analytics.actionBreakdown
+                      .filter(
+                        (ab: any) => ab.userId === analytics.users[0]?.userId
+                      )
+                      .map((ab: any) => ({
+                        action: ab.action,
+                        count: ab.count,
+                      }))}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      className="stroke-muted"
+                    />
+                    <XAxis
+                      dataKey="action"
+                      angle={-45}
+                      textAnchor="end"
+                      height={100}
+                    />
+                    <YAxis />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: 'hsl(var(--card))',
+                        border: '1px solid hsl(var(--border))',
+                        borderRadius: '8px',
+                      }}
+                    />
+                    <Bar dataKey="count" fill="hsl(var(--primary))" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
         </>
       )}
 
@@ -513,7 +545,9 @@ export default function AuditAnalytics({ tenantId }: Props) {
                               {index + 1}
                             </span>
                           </div>
-                          <span className="font-medium">{org.organizationName}</span>
+                          <span className="font-medium">
+                            {org.organizationName}
+                          </span>
                         </div>
                       </td>
                       <td className="px-6 py-4 text-right font-semibold">
@@ -535,15 +569,27 @@ export default function AuditAnalytics({ tenantId }: Props) {
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart
                   data={analytics.userBreakdown
-                    .filter((ub: any) => ub.organizationId === analytics.organizations[0]?.organizationId)
+                    .filter(
+                      (ub: any) =>
+                        ub.organizationId ===
+                        analytics.organizations[0]?.organizationId
+                    )
                     .slice(0, 10)
                     .map((ub: any) => ({
                       user: ub.userName,
                       count: ub.actionsCount,
                     }))}
                 >
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis dataKey="user" angle={-45} textAnchor="end" height={100} />
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    className="stroke-muted"
+                  />
+                  <XAxis
+                    dataKey="user"
+                    angle={-45}
+                    textAnchor="end"
+                    height={100}
+                  />
                   <YAxis />
                   <Tooltip
                     contentStyle={{
@@ -562,4 +608,3 @@ export default function AuditAnalytics({ tenantId }: Props) {
     </div>
   );
 }
-

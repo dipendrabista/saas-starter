@@ -7,7 +7,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
+import { usePermissions } from '@/hooks/usePermissions';
 import {
   Card,
   CardContent,
@@ -57,17 +59,37 @@ interface SubscriptionData {
 }
 
 export default function SubscriptionPage() {
+  const router = useRouter();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { hasPermission, isLoading: permissionsLoading } = usePermissions();
   const [subscriptionData, setSubscriptionData] =
     useState<SubscriptionData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // ✅ Permission check
   useEffect(() => {
-    if (isAuthenticated && user) {
-      fetchSubscriptionData();
+    if (authLoading || permissionsLoading) return;
+
+    if (!isAuthenticated || !user) {
+      router.push('/auth/login');
+      return;
     }
-  }, [isAuthenticated, user]);
+
+    if (!hasPermission('subscription:view_page')) {
+      router.push('/dashboard');
+      return;
+    }
+
+    fetchSubscriptionData();
+  }, [
+    isAuthenticated,
+    user,
+    authLoading,
+    permissionsLoading,
+    router,
+    hasPermission,
+  ]);
 
   const fetchSubscriptionData = async () => {
     try {
@@ -194,7 +216,12 @@ export default function SubscriptionPage() {
     );
   }
 
-  const { subscription, user: subscriptionUser, planDetails, usage } = subscriptionData;
+  const {
+    subscription,
+    user: subscriptionUser,
+    planDetails,
+    usage,
+  } = subscriptionData;
 
   return (
     <div className="container mx-auto px-4 py-8 space-y-8">

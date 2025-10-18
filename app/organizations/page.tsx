@@ -23,7 +23,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth, makeAuthenticatedRequest } from '@/hooks/useAuth';
-import { usePermissions } from '@/hooks/usePermissions';
+import { getRoleDisplayName } from '@/lib/constants/roles';
+import { usePermissions, useOrganizationPermissions } from '@/hooks/usePermissions';
 import { toast } from 'sonner';
 
 interface Organization {
@@ -49,6 +50,9 @@ export default function OrganizationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [settingDefault, setSettingDefault] = useState<string | null>(null);
+  
+  // Get organization permissions
+  const orgPerms = useOrganizationPermissions();
 
   // ✅ Database-driven: Check authentication and permissions
   useEffect(() => {
@@ -116,15 +120,41 @@ export default function OrganizationsPage() {
   };
 
   const getRoleIcon = (role: string) => {
-    return role === 'tenant_admin' ? (
-      <Crown className="h-4 w-4" />
-    ) : (
-      <User className="h-4 w-4" />
-    );
+    switch (role) {
+      case 'super_admin':
+        return <Crown className="h-4 w-4" />;
+      case 'tenant_admin':
+        return <Crown className="h-4 w-4" />;
+      case 'organization_manager':
+        return <User className="h-4 w-4" />;
+      case 'member':
+        return <User className="h-4 w-4" />;
+      case 'viewer':
+        return <User className="h-4 w-4" />;
+      case 'guest':
+        return <User className="h-4 w-4" />;
+      default:
+        return <User className="h-4 w-4" />;
+    }
   };
 
   const getRoleBadgeVariant = (role: string) => {
-    return role === 'tenant_admin' ? 'default' : 'secondary';
+    switch (role) {
+      case 'super_admin':
+        return 'destructive';
+      case 'tenant_admin':
+        return 'default';
+      case 'organization_manager':
+        return 'secondary';
+      case 'member':
+        return 'outline';
+      case 'viewer':
+        return 'secondary';
+      case 'guest':
+        return 'outline';
+      default:
+        return 'outline';
+    }
   };
 
   const handleSetDefault = async (orgId: string) => {
@@ -201,10 +231,12 @@ export default function OrganizationsPage() {
             Manage your organizations and teams
           </Lead>
         </div>
-        <Button onClick={() => router.push('/organizations/create')}>
-          <Plus className="h-4 w-4 mr-2" />
-          Create Organization
-        </Button>
+        {orgPerms.canCreateOrganization && (
+          <Button onClick={() => router.push('/organizations/create')}>
+            <Plus className="h-4 w-4 mr-2" />
+            Create Organization
+          </Button>
+        )}
       </div>
 
       {organizations.length === 0 ? (
@@ -222,10 +254,12 @@ export default function OrganizationsPage() {
               team. Organizations help you manage projects, invite team members,
               and control access.
             </P>
-            <Button onClick={() => router.push('/organizations/create')}>
-              <Plus className="h-4 w-4 mr-2" />
-              Create Your First Organization
-            </Button>
+            {orgPerms.canCreateOrganization && (
+              <Button onClick={() => router.push('/organizations/create')}>
+                <Plus className="h-4 w-4 mr-2" />
+                Create Your First Organization
+              </Button>
+            )}
           </CardContent>
         </Card>
       ) : (
@@ -265,7 +299,7 @@ export default function OrganizationsPage() {
                       className="flex items-center space-x-1"
                     >
                       {getRoleIcon(org.role)}
-                      <span>{org.role}</span>
+                      <span>{getRoleDisplayName(org.role)}</span>
                     </Badge>
                     {org.isDefault && (
                       <Badge variant="outline" className="text-xs">
@@ -331,7 +365,7 @@ export default function OrganizationsPage() {
 
                 {/* Set as Default Button */}
                 {!org.isDefault && org.role === 'tenant_admin' && (
-                  <div className="mt-3 pt-3 border-t">
+                  <div className="mt-4 pt-3 border-t">
                     <Button
                       variant="ghost"
                       size="sm"

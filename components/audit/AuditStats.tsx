@@ -147,10 +147,10 @@ export function AuditStats() {
           >
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground mb-1">{stat.title}</p>
+                <p className="text-sm text-muted-foreground mb-2">{stat.title}</p>
                 <p className="text-2xl font-bold text-foreground">{stat.value}</p>
               </div>
-              <div className={`${stat.bgColor} p-3 rounded-lg`}>
+              <div className={`${stat.bgColor} p-4 rounded-lg`}>
                 <stat.icon className={`h-6 w-6 ${stat.color}`} />
               </div>
             </div>
@@ -176,7 +176,7 @@ export function AuditStats() {
               };
               return (
                 <div key={item.severity}>
-                  <div className="flex justify-between text-sm mb-1">
+                  <div className="flex justify-between text-sm mb-2">
                     <span className="font-medium text-foreground">
                       {item.severity}
                     </span>
@@ -206,7 +206,7 @@ export function AuditStats() {
               const percentage = (item.count / stats.overview.totalLogs) * 100;
               return (
                 <div key={item.category}>
-                  <div className="flex justify-between text-sm mb-1">
+                  <div className="flex justify-between text-sm mb-2">
                     <span className="font-medium text-foreground">
                       {item.category.replace(/_/g, ' ')}
                     </span>

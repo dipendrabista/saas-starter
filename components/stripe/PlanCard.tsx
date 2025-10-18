@@ -45,7 +45,7 @@ export function PlanCard({ plan, currentPlan, onPlanSelect, className }: PlanCar
       )}
     >
       {plan.popular && (
-        <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
+        <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
           <div className="bg-gradient-to-r from-primary to-accent px-4 py-2 text-xs font-medium text-primary-foreground shadow-soft animate-pulse-soft rounded-full">
             Most Popular
           </div>

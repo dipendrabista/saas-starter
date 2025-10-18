@@ -140,10 +140,10 @@ function ReportsContent({ reportData, isLoading, isSuperAdmin }: any) {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold text-red-600">
+            <div className="text-3xl font-bold text-destructive">
               {reportData.sensitiveEvents || 0}
             </div>
-            <P className="text-xs text-muted-foreground mt-1">
+            <P className="text-xs text-muted-foreground mt-2">
               Delete & Critical Events
             </P>
           </CardContent>
@@ -154,10 +154,10 @@ function ReportsContent({ reportData, isLoading, isSuperAdmin }: any) {
             <CardTitle className="text-sm font-medium">Active Users</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold text-blue-600">
+            <div className="text-3xl font-bold text-blue-600 dark:text-blue-400">
               {reportData.topUsers?.length || 0}
             </div>
-            <P className="text-xs text-muted-foreground mt-1">
+            <P className="text-xs text-muted-foreground mt-2">
               In last 30 days
             </P>
           </CardContent>
@@ -168,13 +168,13 @@ function ReportsContent({ reportData, isLoading, isSuperAdmin }: any) {
             <CardTitle className="text-sm font-medium">Total Events</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold text-green-600">
+            <div className="text-3xl font-bold text-green-600 dark:text-green-400">
               {reportData.eventsPerDay?.reduce(
                 (sum: number, day: any) => sum + day.count,
                 0
               ) || 0}
             </div>
-            <P className="text-xs text-muted-foreground mt-1">Last 30 days</P>
+            <P className="text-xs text-muted-foreground mt-2">Last 30 days</P>
           </CardContent>
         </Card>
       </div>
@@ -821,7 +821,7 @@ export default function UnifiedAuditPage() {
       case 'low':
         return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200';
       default:
-        return 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200';
+        return 'bg-muted text-muted-foreground';
     }
   };
 
@@ -864,7 +864,7 @@ export default function UnifiedAuditPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <div className="flex items-center gap-3 mb-2">
+          <div className="flex items-center gap-4 mb-2">
             <div className="p-2 bg-primary/10 rounded-lg">
               <Shield className="h-6 w-6 text-primary" />
             </div>
@@ -901,7 +901,7 @@ export default function UnifiedAuditPage() {
               {isExporting ? 'Exporting...' : 'Export'}
             </Button>
             {!isExporting && (
-              <div className="absolute right-0 mt-1 w-48 bg-background border rounded-md shadow-lg z-10 hidden group-hover:block">
+              <div className="absolute right-0 mt-2 w-48 bg-background border rounded-md shadow-lg z-10 hidden group-hover:block">
                 <button
                   onClick={() => handleExport('csv')}
                   className="w-full text-left px-4 py-2 hover:bg-muted text-sm"
@@ -992,7 +992,7 @@ export default function UnifiedAuditPage() {
                   <Shield className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">
+                  <div className="text-2xl font-bold text-foreground">
                     {(stats.totalEvents || 0).toLocaleString()}
                   </div>
                   <P className="text-xs text-muted-foreground">
@@ -1006,10 +1006,10 @@ export default function UnifiedAuditPage() {
                   <CardTitle className="text-sm font-medium">
                     Critical Events
                   </CardTitle>
-                  <XCircle className="h-4 w-4 text-red-600" />
+                  <XCircle className="h-4 w-4 text-destructive" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold text-red-600">
+                  <div className="text-2xl font-bold text-destructive">
                     {stats.criticalEvents || 0}
                   </div>
                   <P className="text-xs text-muted-foreground">
@@ -1026,7 +1026,7 @@ export default function UnifiedAuditPage() {
                   <User className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">
+                  <div className="text-2xl font-bold text-foreground">
                     {stats.uniqueActors || 0}
                   </div>
                   <P className="text-xs text-muted-foreground">Unique actors</P>
@@ -1041,7 +1041,7 @@ export default function UnifiedAuditPage() {
                   <AlertTriangle className="h-4 w-4 text-orange-600" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">
+                  <div className="text-2xl font-bold text-foreground">
                     {(stats.errorRate || 0).toFixed(1)}%
                   </div>
                   <P className="text-xs text-muted-foreground">
@@ -1086,7 +1086,7 @@ export default function UnifiedAuditPage() {
                       className="w-full pl-10 pr-4 py-2 border rounded-md bg-background text-sm"
                     />
                   </div>
-                  <P className="text-xs text-muted-foreground mt-1">
+                  <P className="text-xs text-muted-foreground mt-2">
                     🔍 Searches: Actions, Resources, IPs, Metadata, User Agents
                   </P>
                 </div>
@@ -1302,7 +1302,7 @@ export default function UnifiedAuditPage() {
                           {getSeverityIcon(log.severity)}
                         </div>
                         <div className="flex-1">
-                          <div className="flex items-center space-x-2 mb-1">
+                          <div className="flex items-center space-x-2 mb-2">
                             <span className="font-medium">{log.action}</span>
                             <span className="text-sm text-muted-foreground">
                               on
@@ -1436,7 +1436,7 @@ export default function UnifiedAuditPage() {
                 {/* Tenant Comparison Table */}
                 {tenantComparison && (
                   <div className="mt-6">
-                    <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+                    <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
                       <Users className="h-5 w-5" />
                       Tenant Comparison (Last 30 Days)
                     </h3>
@@ -1444,25 +1444,25 @@ export default function UnifiedAuditPage() {
                       <table className="w-full border-collapse">
                         <thead>
                           <tr className="border-b bg-muted/50">
-                            <th className="text-left p-3 font-semibold">
+                            <th className="text-left p-4 font-semibold">
                               Tenant
                             </th>
-                            <th className="text-left p-3 font-semibold">
+                            <th className="text-left p-4 font-semibold">
                               Subscription
                             </th>
-                            <th className="text-right p-3 font-semibold">
+                            <th className="text-right p-4 font-semibold">
                               Total Events
                             </th>
-                            <th className="text-right p-3 font-semibold">
+                            <th className="text-right p-4 font-semibold">
                               Last 30d
                             </th>
-                            <th className="text-right p-3 font-semibold">
+                            <th className="text-right p-4 font-semibold">
                               Critical
                             </th>
-                            <th className="text-right p-3 font-semibold">
+                            <th className="text-right p-4 font-semibold">
                               Active Users
                             </th>
-                            <th className="text-center p-3 font-semibold">
+                            <th className="text-center p-4 font-semibold">
                               Actions
                             </th>
                           </tr>
@@ -1476,7 +1476,7 @@ export default function UnifiedAuditPage() {
                                   !tenant.isActive ? 'opacity-50' : ''
                                 }`}
                               >
-                                <td className="p-3">
+                                <td className="p-4">
                                   <div className="flex items-center gap-2">
                                     <Building2 className="h-4 w-4 text-primary" />
                                     <div>
@@ -1494,26 +1494,26 @@ export default function UnifiedAuditPage() {
                                     )}
                                   </div>
                                 </td>
-                                <td className="p-3">
+                                <td className="p-4">
                                   <span
                                     className={`px-2 py-1 text-xs font-medium rounded ${
                                       tenant.subscription === 'ENTERPRISE'
                                         ? 'bg-purple-100 dark:bg-purple-900/20 text-purple-700 dark:text-purple-300'
                                         : tenant.subscription === 'PRO'
                                           ? 'bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300'
-                                          : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300'
+                                          : 'bg-muted text-muted-foreground'
                                     }`}
                                   >
                                     {tenant.subscription}
                                   </span>
                                 </td>
-                                <td className="p-3 text-right font-mono">
+                                <td className="p-4 text-right font-mono">
                                   {tenant.stats.totalEvents.toLocaleString()}
                                 </td>
-                                <td className="p-3 text-right font-mono font-semibold">
+                                <td className="p-4 text-right font-mono font-semibold">
                                   {tenant.stats.last30DaysEvents.toLocaleString()}
                                 </td>
-                                <td className="p-3 text-right">
+                                <td className="p-4 text-right">
                                   {tenant.stats.criticalEvents > 0 ? (
                                     <span className="px-2 py-1 bg-red-100 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded text-sm font-semibold">
                                       {tenant.stats.criticalEvents}
@@ -1524,10 +1524,10 @@ export default function UnifiedAuditPage() {
                                     </span>
                                   )}
                                 </td>
-                                <td className="p-3 text-right font-mono">
+                                <td className="p-4 text-right font-mono">
                                   {tenant.stats.activeUsers}
                                 </td>
-                                <td className="p-3 text-center">
+                                <td className="p-4 text-center">
                                   <Button
                                     variant="outline"
                                     size="sm"
@@ -1545,22 +1545,22 @@ export default function UnifiedAuditPage() {
                         </tbody>
                         <tfoot>
                           <tr className="border-t-2 bg-primary/5 font-bold">
-                            <td colSpan={2} className="p-3">
+                            <td colSpan={2} className="p-4">
                               Platform Totals
                             </td>
-                            <td className="p-3 text-right font-mono">
+                            <td className="p-4 text-right font-mono">
                               {tenantComparison.platformTotals.totalEvents.toLocaleString()}
                             </td>
-                            <td className="p-3 text-right font-mono">
+                            <td className="p-4 text-right font-mono">
                               {tenantComparison.platformTotals.last30DaysEvents.toLocaleString()}
                             </td>
-                            <td className="p-3 text-right font-mono">
+                            <td className="p-4 text-right font-mono">
                               {tenantComparison.platformTotals.criticalEvents.toLocaleString()}
                             </td>
-                            <td className="p-3 text-right font-mono">
+                            <td className="p-4 text-right font-mono">
                               {tenantComparison.platformTotals.activeUsers.toLocaleString()}
                             </td>
-                            <td className="p-3"></td>
+                            <td className="p-4"></td>
                           </tr>
                         </tfoot>
                       </table>
@@ -1600,7 +1600,7 @@ export default function UnifiedAuditPage() {
           selectedLog && new Date(selectedLog.timestamp).toLocaleString()
         }
         footer={
-          <div className="flex justify-end gap-3">
+          <div className="flex justify-end gap-4">
             <Button variant="outline" onClick={closeDetailsModal}>
               Close
             </Button>
@@ -1611,7 +1611,7 @@ export default function UnifiedAuditPage() {
           <div className="space-y-6">
             {/* Basic Information */}
             <div>
-              <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+              <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
                 <Eye className="h-5 w-5 text-primary" />
                 Basic Information
               </h3>
@@ -1620,13 +1620,13 @@ export default function UnifiedAuditPage() {
                   <label className="text-sm font-medium text-muted-foreground">
                     Action
                   </label>
-                  <p className="font-mono text-sm mt-1">{selectedLog.action}</p>
+                  <p className="font-mono text-sm mt-2">{selectedLog.action}</p>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-muted-foreground">
                     Resource
                   </label>
-                  <p className="font-mono text-sm mt-1">
+                  <p className="font-mono text-sm mt-2">
                     {selectedLog.resource}
                   </p>
                 </div>
@@ -1634,7 +1634,7 @@ export default function UnifiedAuditPage() {
                   <label className="text-sm font-medium text-muted-foreground">
                     Resource ID
                   </label>
-                  <p className="font-mono text-sm mt-1">
+                  <p className="font-mono text-sm mt-2">
                     {selectedLog.resourceId || 'N/A'}
                   </p>
                 </div>
@@ -1662,7 +1662,7 @@ export default function UnifiedAuditPage() {
                   <label className="text-sm font-medium text-muted-foreground">
                     Timestamp
                   </label>
-                  <p className="text-sm mt-1">
+                  <p className="text-sm mt-2">
                     {new Date(selectedLog.timestamp).toLocaleString('en-US', {
                       dateStyle: 'full',
                       timeStyle: 'long',
@@ -1674,7 +1674,7 @@ export default function UnifiedAuditPage() {
 
             {/* Actor Information */}
             <div>
-              <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+              <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
                 <User className="h-5 w-5 text-primary" />
                 Actor Information
               </h3>
@@ -1683,7 +1683,7 @@ export default function UnifiedAuditPage() {
                   <label className="text-sm font-medium text-muted-foreground">
                     Name
                   </label>
-                  <p className="text-sm mt-1">
+                  <p className="text-sm mt-2">
                     {selectedLog.actorName || 'System'}
                   </p>
                 </div>
@@ -1691,7 +1691,7 @@ export default function UnifiedAuditPage() {
                   <label className="text-sm font-medium text-muted-foreground">
                     Email
                   </label>
-                  <p className="text-sm mt-1">
+                  <p className="text-sm mt-2">
                     {selectedLog.actorEmail || 'N/A'}
                   </p>
                 </div>
@@ -1705,7 +1705,7 @@ export default function UnifiedAuditPage() {
                   <label className="text-sm font-medium text-muted-foreground">
                     IP Address
                   </label>
-                  <p className="font-mono text-sm mt-1">
+                  <p className="font-mono text-sm mt-2">
                     {selectedLog.ipAddress || 'N/A'}
                   </p>
                 </div>
@@ -1714,7 +1714,7 @@ export default function UnifiedAuditPage() {
                     <label className="text-sm font-medium text-muted-foreground">
                       Tenant
                     </label>
-                    <p className="text-sm mt-1 flex items-center gap-2">
+                    <p className="text-sm mt-2 flex items-center gap-2">
                       <Building2 className="h-4 w-4" />
                       {selectedLog.tenantName}
                     </p>
@@ -1726,7 +1726,7 @@ export default function UnifiedAuditPage() {
             {/* User Agent (Browser & OS) */}
             {selectedLog.userAgent && (
               <div>
-                <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
                   <Globe className="h-5 w-5 text-primary" />
                   User Agent & Device Information
                 </h3>
@@ -1736,7 +1736,7 @@ export default function UnifiedAuditPage() {
                       <label className="text-sm font-medium text-muted-foreground">
                         Browser
                       </label>
-                      <p className="text-sm mt-1 font-medium">
+                      <p className="text-sm mt-2 font-medium">
                         {parseUserAgent(selectedLog.userAgent).browser}
                       </p>
                     </div>
@@ -1744,7 +1744,7 @@ export default function UnifiedAuditPage() {
                       <label className="text-sm font-medium text-muted-foreground">
                         Operating System
                       </label>
-                      <p className="text-sm mt-1 font-medium">
+                      <p className="text-sm mt-2 font-medium">
                         {parseUserAgent(selectedLog.userAgent).os}
                       </p>
                     </div>
@@ -1753,7 +1753,7 @@ export default function UnifiedAuditPage() {
                     <label className="text-sm font-medium text-muted-foreground">
                       Full User Agent
                     </label>
-                    <p className="font-mono text-xs mt-1 bg-background p-2 rounded border break-all">
+                    <p className="font-mono text-xs mt-2 bg-background p-2 rounded border break-all">
                       {selectedLog.userAgent}
                     </p>
                   </div>
@@ -1765,7 +1765,7 @@ export default function UnifiedAuditPage() {
             {selectedLog.metadata &&
               parseMetadataForDiff(selectedLog.metadata) && (
                 <div>
-                  <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+                  <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
                     <RefreshCw className="h-5 w-5 text-primary" />
                     Change Details (Old vs New)
                   </h3>
@@ -1778,12 +1778,12 @@ export default function UnifiedAuditPage() {
                           <div>
                             <div className="bg-red-50 dark:bg-red-950/30 border-2 border-red-200 dark:border-red-800 rounded-lg p-4">
                               <div className="flex items-center gap-2 mb-2">
-                                <XCircle className="h-4 w-4 text-red-600" />
+                                <XCircle className="h-4 w-4 text-destructive" />
                                 <label className="text-sm font-semibold text-red-700 dark:text-red-400">
                                   Old Value
                                 </label>
                               </div>
-                              <pre className="font-mono text-xs bg-background p-3 rounded border overflow-x-auto">
+                              <pre className="font-mono text-xs bg-background p-4 rounded border overflow-x-auto">
                                 {JSON.stringify(diff.old, null, 2)}
                               </pre>
                             </div>
@@ -1793,12 +1793,12 @@ export default function UnifiedAuditPage() {
                           <div>
                             <div className="bg-green-50 dark:bg-green-950/30 border-2 border-green-200 dark:border-green-800 rounded-lg p-4">
                               <div className="flex items-center gap-2 mb-2">
-                                <CheckCircle className="h-4 w-4 text-green-600" />
+                                <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
                                 <label className="text-sm font-semibold text-green-700 dark:text-green-400">
                                   New Value
                                 </label>
                               </div>
-                              <pre className="font-mono text-xs bg-background p-3 rounded border overflow-x-auto">
+                              <pre className="font-mono text-xs bg-background p-4 rounded border overflow-x-auto">
                                 {JSON.stringify(diff.new, null, 2)}
                               </pre>
                             </div>
@@ -1809,12 +1809,12 @@ export default function UnifiedAuditPage() {
                       return (
                         <div className="bg-blue-50 dark:bg-blue-950/30 border-2 border-blue-200 dark:border-blue-800 rounded-lg p-4">
                           <div className="flex items-center gap-2 mb-2">
-                            <AlertTriangle className="h-4 w-4 text-blue-600" />
+                            <AlertTriangle className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                             <label className="text-sm font-semibold text-blue-700 dark:text-blue-400">
                               Changes Made
                             </label>
                           </div>
-                          <pre className="font-mono text-xs bg-background p-3 rounded border overflow-x-auto">
+                          <pre className="font-mono text-xs bg-background p-4 rounded border overflow-x-auto">
                             {JSON.stringify(diff.changes, null, 2)}
                           </pre>
                         </div>
@@ -1828,7 +1828,7 @@ export default function UnifiedAuditPage() {
             {/* Raw Metadata */}
             {selectedLog.metadata && (
               <div>
-                <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
                   <Filter className="h-5 w-5 text-primary" />
                   Raw Metadata
                 </h3>
@@ -1846,7 +1846,7 @@ export default function UnifiedAuditPage() {
       {/* Analytics Tab Content */}
       {activeTab === 'analytics' && (
         <div className="mt-6">
-          <AuditAnalytics tenantId={user?.tenantId} />
+          <AuditAnalytics tenantId={user?.tenantId || undefined} />
         </div>
       )}
     </div>

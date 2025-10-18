@@ -238,7 +238,7 @@ export function EnhancedPlanSwitcher({
               <AlertCircle className="h-4 w-4" />
               <div>
                 <p className="font-medium">Validation Errors:</p>
-                <ul className="text-sm mt-1">
+                <ul className="text-sm mt-2">
                   {validationErrors.map((error, index) => (
                     <li key={index}>• {error}</li>
                   ))}
@@ -334,7 +334,7 @@ export function EnhancedPlanSwitcher({
                 </div>
                 <CardDescription>{plan.description}</CardDescription>
                 <div className="mt-2">
-                  <span className="text-2xl font-bold">${price}</span>
+                  <span className="text-2xl font-bold text-foreground">${price}</span>
                   <span className="text-muted-foreground">
                     /{selectedInterval === 'year' ? 'year' : 'month'}
                   </span>

@@ -164,7 +164,7 @@ export function EnhancedRevenueChart() {
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       return (
-        <div className="rounded-lg border bg-background/95 backdrop-blur-sm p-3 shadow-lg">
+        <div className="rounded-lg border bg-background/95 backdrop-blur-sm p-4 shadow-lg">
           <p className="font-medium">{label}</p>
           {payload.map((entry: any, index: number) => (
             <p key={index} className="text-sm" style={{ color: entry.color }}>
@@ -439,16 +439,16 @@ export function EnhancedRevenueChart() {
         {/* Stats Cards */}
         {stats && (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-            <div className="text-center p-3 rounded-lg bg-muted/50">
+            <div className="text-center p-4 rounded-lg bg-muted/50">
               <div className="text-2xl font-bold text-primary">
                 {formatCurrency(stats.totalRevenue)}
               </div>
               <div className="text-xs text-muted-foreground">Total Revenue</div>
             </div>
-            <div className="text-center p-3 rounded-lg bg-muted/50">
+            <div className="text-center p-4 rounded-lg bg-muted/50">
               <div
                 className={cn(
-                  'text-2xl font-bold flex items-center justify-center gap-1',
+                  'text-2xl font-bold flex items-center justify-center gap-2',
                   stats.monthlyGrowth >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
                 )}
               >
@@ -463,13 +463,13 @@ export function EnhancedRevenueChart() {
                 Monthly Growth
               </div>
             </div>
-            <div className="text-center p-3 rounded-lg bg-muted/50">
+            <div className="text-center p-4 rounded-lg bg-muted/50">
               <div className="text-2xl font-bold text-primary">
                 {stats.totalSubscriptions.toLocaleString()}
               </div>
               <div className="text-xs text-muted-foreground">Subscriptions</div>
             </div>
-            <div className="text-center p-3 rounded-lg bg-muted/50">
+            <div className="text-center p-4 rounded-lg bg-muted/50">
               <div className="text-2xl font-bold text-orange-600">
                 {formatPercentage(stats.churnRate)}
               </div>

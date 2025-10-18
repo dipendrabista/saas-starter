@@ -13,6 +13,7 @@ import { Input } from '@/components/common/Input';
 import { Label } from '@/components/common/Label';
 import { Badge } from '@/components/common/Badge';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
+import { H1 } from '@/components/common/Typography';
 import { ColorPicker } from '@/components/common/ColorPicker';
 import { NotificationCenter } from '@/components/common/NotificationCenter';
 import { useTheme } from '@/hooks/useTheme';
@@ -77,7 +78,7 @@ export default function SettingsPage() {
   return (
     <div>
       <div className="mb-8">
-        <h1 className="text-3xl font-bold">Settings</h1>
+        <H1>Settings</H1>
         <p className="text-muted-foreground mt-2">
           Manage your account settings and preferences
         </p>

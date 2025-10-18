@@ -8,6 +8,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { H1 } from '@/components/common/Typography';
+import { useConfirmation } from '@/components/common/ConfirmationModal';
 import { useRouter, useParams } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/common/Button';
@@ -32,6 +34,7 @@ import {
   MoreHorizontal,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { H1 } from '@/components/common/Typography';
 
 interface TenantUser {
   id: string;
@@ -88,6 +91,7 @@ export default function TenantUsersPage() {
   const router = useRouter();
   const params = useParams();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { confirm, ConfirmationModal } = useConfirmation();
   const [tenantUsers, setTenantUsers] = useState<TenantUser[]>([]);
   const [tenantInfo, setTenantInfo] = useState<TenantInfo | null>(null);
   const [userStats, setUserStats] = useState<UserStats | null>(null);
@@ -254,11 +258,13 @@ export default function TenantUsersPage() {
   };
 
   const handleDeleteUser = async (userId: string) => {
-    if (
-      !confirm(
-        'Are you sure you want to delete this user? This action cannot be undone.'
-      )
-    ) {
+    const confirmed = await confirm(
+      'Delete User',
+      'Are you sure you want to delete this user? This action cannot be undone.',
+      { type: 'danger', confirmText: 'Delete' }
+    );
+
+    if (!confirmed) {
       return;
     }
 
@@ -371,21 +377,21 @@ export default function TenantUsersPage() {
 
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-foreground flex items-center gap-3">
+            <H1 className="flex items-center gap-2">
               <Users className="h-8 w-8 text-primary" />
               {tenantInfo?.name} - Users
-            </h1>
+            </H1>
             <p className="text-muted-foreground mt-2">
               Manage users, roles, and permissions for this tenant
             </p>
             {tenantInfo && (
               <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-2">
                   <Building2 className="h-4 w-4" />
                   <span>{tenantInfo.slug}</span>
                 </div>
                 {tenantInfo.domain && (
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-2">
                     <span>{tenantInfo.domain}</span>
                   </div>
                 )}
@@ -453,11 +459,11 @@ export default function TenantUsersPage() {
                 <p className="text-sm font-medium text-muted-foreground">
                   Regular Users
                 </p>
-                <p className="text-2xl font-bold text-gray-500">
+                <p className="text-2xl font-bold text-muted-foreground">
                   {userStats.regularUsers}
                 </p>
               </div>
-              <User className="h-8 w-8 text-gray-500" />
+              <User className="h-8 w-8 text-muted-foreground" />
             </div>
           </Card>
 
@@ -530,7 +536,7 @@ export default function TenantUsersPage() {
             <Card key={user.id} className="p-6">
               <div className="flex items-start justify-between">
                 <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-3">
+                  <div className="flex items-center gap-4 mb-4">
                     <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
                       <User className="h-5 w-5 text-primary" />
                     </div>
@@ -548,7 +554,7 @@ export default function TenantUsersPage() {
                     </Badge>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-muted-foreground mb-3">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-muted-foreground mb-4">
                     <div className="flex items-center gap-2">
                       <Shield className="h-4 w-4" />
                       <span>{user.userRoles.length} roles</span>
@@ -570,10 +576,10 @@ export default function TenantUsersPage() {
                   {/* Roles and Permissions */}
                   <div className="space-y-2">
                     <div>
-                      <p className="text-sm font-medium text-foreground mb-1">
+                      <p className="text-sm font-medium text-foreground mb-2">
                         Roles:
                       </p>
-                      <div className="flex flex-wrap gap-1">
+                      <div className="flex flex-wrap gap-2">
                         {user.userRoles.map((userRole) => (
                           <Badge
                             key={userRole.id}
@@ -587,10 +593,10 @@ export default function TenantUsersPage() {
                     </div>
 
                     <div>
-                      <p className="text-sm font-medium text-foreground mb-1">
+                      <p className="text-sm font-medium text-foreground mb-2">
                         Permissions:
                       </p>
-                      <div className="flex flex-wrap gap-1">
+                      <div className="flex flex-wrap gap-2">
                         {user.userPermissions
                           ?.slice(0, 5)
                           .map((userPermission) => (
@@ -669,6 +675,7 @@ export default function TenantUsersPage() {
           )}
         </div>
       )}
+      {ConfirmationModal}
     </div>
   );
 }

@@ -72,7 +72,7 @@ export function PermissionGate({
             <h3 className="font-semibold text-muted-foreground">
               Access Restricted
             </h3>
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="text-sm text-muted-foreground mt-2">
               You don't have permission to access this feature.
             </p>
           </div>

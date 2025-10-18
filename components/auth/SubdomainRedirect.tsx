@@ -97,7 +97,7 @@ export function SubdomainRedirect({
             <div className="mx-auto mb-4 h-16 w-16 rounded-full bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center">
               <Globe className="h-8 w-8 text-primary-foreground" />
             </div>
-            <CardTitle className="text-2xl font-bold">
+            <CardTitle className="text-2xl font-bold text-foreground">
               Welcome to Your Tenant, {userName}!
             </CardTitle>
             <CardDescription className="text-lg">
@@ -131,7 +131,7 @@ export function SubdomainRedirect({
                   <P className="text-sm text-muted-foreground mb-2">
                     Your dedicated tenant URL:
                   </P>
-                  <div className="flex items-center space-x-2 p-3 bg-background border rounded-lg">
+                  <div className="flex items-center space-x-2 p-4 bg-background border rounded-lg">
                     <code className="flex-1 text-sm font-mono text-primary">
                       {subdomainUrl}
                     </code>

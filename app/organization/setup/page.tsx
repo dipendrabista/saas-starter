@@ -174,7 +174,7 @@ export default function OrganizationSetupPage() {
                     className={cn(errors.name && 'border-destructive')}
                   />
                   {errors.name && (
-                    <p className="text-sm text-destructive mt-1">{errors.name}</p>
+                    <p className="text-sm text-destructive mt-2">{errors.name}</p>
                   )}
                 </div>
 
@@ -193,7 +193,7 @@ export default function OrganizationSetupPage() {
                     )}
                   />
                   {errors.description && (
-                    <p className="text-sm text-destructive mt-1">{errors.description}</p>
+                    <p className="text-sm text-destructive mt-2">{errors.description}</p>
                   )}
                 </div>
 
@@ -209,7 +209,7 @@ export default function OrganizationSetupPage() {
                     className={cn(errors.website && 'border-destructive')}
                   />
                   {errors.website && (
-                    <p className="text-sm text-destructive mt-1">{errors.website}</p>
+                    <p className="text-sm text-destructive mt-2">{errors.website}</p>
                   )}
                 </div>
 
@@ -274,7 +274,7 @@ export default function OrganizationSetupPage() {
                   {formData.logo && (
                     <div>
                       <Label className="text-sm font-medium text-muted-foreground">Logo</Label>
-                      <div className="flex items-center space-x-2 mt-1">
+                      <div className="flex items-center space-x-2 mt-2">
                         <Upload className="h-4 w-4 text-muted-foreground" />
                         <p className="text-sm">{formData.logo.name}</p>
                       </div>

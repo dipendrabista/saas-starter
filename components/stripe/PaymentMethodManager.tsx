@@ -1,6 +1,6 @@
 /**
  * Payment Method Manager Component
- * 
+ *
  * A component for managing customer payment methods.
  * Copy this file to your new project for payment method management.
  */
@@ -8,11 +8,18 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/common/Card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
 import { H3, P } from '@/components/common/Typography';
 import { CreditCard, Trash2, Star, Plus, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useConfirmation } from '@/components/common/ConfirmationModal';
 import { toast } from 'sonner';
 import type { PaymentMethod } from '@/lib/stripe';
 
@@ -21,6 +28,7 @@ interface PaymentMethodManagerProps {
 }
 
 export function PaymentMethodManager({ className }: PaymentMethodManagerProps) {
+  const { confirm, ConfirmationModal } = useConfirmation();
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -33,7 +41,7 @@ export function PaymentMethodManager({ className }: PaymentMethodManagerProps) {
     try {
       const response = await fetch('/api/subscriptions/payment-methods');
       const data = await response.json();
-      
+
       if (data.paymentMethods) {
         setPaymentMethods(data.paymentMethods);
       }
@@ -72,7 +80,13 @@ export function PaymentMethodManager({ className }: PaymentMethodManagerProps) {
   };
 
   const handleDetachPaymentMethod = async (paymentMethodId: string) => {
-    if (!confirm('Are you sure you want to remove this payment method?')) {
+    const confirmed = await confirm(
+      'Remove Payment Method',
+      'Are you sure you want to remove this payment method?',
+      { type: 'warning', confirmText: 'Remove' }
+    );
+
+    if (!confirmed) {
       return;
     }
 
@@ -175,7 +189,9 @@ export function PaymentMethodManager({ className }: PaymentMethodManagerProps) {
                         {pm.card?.brand.toUpperCase()} •••• {pm.card?.last4}
                       </div>
                       <div className="text-sm text-muted-foreground">
-                        Expires {pm.card && formatExpiryDate(pm.card.exp_month, pm.card.exp_year)}
+                        Expires{' '}
+                        {pm.card &&
+                          formatExpiryDate(pm.card.exp_month, pm.card.exp_year)}
                       </div>
                     </div>
                     {pm.isDefault && (
@@ -185,7 +201,7 @@ export function PaymentMethodManager({ className }: PaymentMethodManagerProps) {
                       </div>
                     )}
                   </div>
-                  
+
                   <div className="flex items-center space-x-2">
                     {!pm.isDefault && (
                       <Button
@@ -217,7 +233,7 @@ export function PaymentMethodManager({ className }: PaymentMethodManagerProps) {
                   </div>
                 </div>
               ))}
-              
+
               <div className="pt-4 border-t">
                 <Button variant="outline" className="w-full">
                   <Plus className="mr-2 h-4 w-4" />
@@ -228,6 +244,7 @@ export function PaymentMethodManager({ className }: PaymentMethodManagerProps) {
           )}
         </CardContent>
       </Card>
+      {ConfirmationModal}
     </div>
   );
 }

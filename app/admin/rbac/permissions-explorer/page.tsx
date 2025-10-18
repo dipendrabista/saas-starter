@@ -462,10 +462,12 @@ export default function PermissionsExplorer() {
 
     return [
       'All',
-      ...new Set(
-        permissions
-          .map((p) => getPermissionMapping(p).page)
-          .filter((p) => p !== 'Unknown')
+      ...Array.from(
+        new Set(
+          permissions
+            .map((p) => getPermissionMapping(p).page)
+            .filter((p) => p !== 'Unknown')
+        )
       ),
     ];
   }, [permissions]);
@@ -473,7 +475,10 @@ export default function PermissionsExplorer() {
   const uniqueResources = React.useMemo(() => {
     if (!Array.isArray(permissions)) return ['All'];
 
-    return ['All', ...new Set(permissions.map((p) => p.resource).sort())];
+    return [
+      'All',
+      ...Array.from(new Set(permissions.map((p) => p.resource).sort())),
+    ];
   }, [permissions]);
 
   // Paginated permissions
@@ -596,7 +601,7 @@ export default function PermissionsExplorer() {
         <div className="mb-8">
           <div className="flex items-center justify-between">
             <div>
-              <H1 className="flex items-center gap-3 mb-2">
+              <H1 className="flex items-center gap-4 mb-2">
                 <Shield className="h-8 w-8 text-primary" />
                 Permissions Explorer
                 <Badge variant="destructive">Super Admin Only</Badge>
@@ -649,7 +654,7 @@ export default function PermissionsExplorer() {
               <CardDescription>Showing</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-blue-600">
+              <div className="text-3xl font-bold text-blue-600 dark:text-blue-400">
                 {stats.filtered}
               </div>
             </CardContent>
@@ -659,7 +664,7 @@ export default function PermissionsExplorer() {
               <CardDescription>Mapped to UI</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-green-600">
+              <div className="text-3xl font-bold text-green-600 dark:text-green-400">
                 {stats.mapped}
               </div>
             </CardContent>
@@ -858,7 +863,7 @@ export default function PermissionsExplorer() {
                           <Badge
                             className={
                               PAGE_COLORS[mapping.page] ||
-                              'bg-gray-100 text-gray-800'
+                              'bg-muted text-muted-foreground'
                             }
                           >
                             {mapping.page}
@@ -866,7 +871,7 @@ export default function PermissionsExplorer() {
                           {isMapped ? (
                             <Badge
                               variant="outline"
-                              className="text-green-600 border-green-600"
+                              className="text-green-600 dark:text-green-400 border-green-600"
                             >
                               <CheckCircle className="h-3 w-3 mr-1" />
                               Mapped
@@ -976,7 +981,7 @@ export default function PermissionsExplorer() {
                         <H2 className="text-base mb-2 flex items-center gap-2">
                           📍 Location
                         </H2>
-                        <div className="bg-muted p-3 rounded-lg">
+                        <div className="bg-muted p-4 rounded-lg">
                           <strong>Page:</strong> {mapping.page}
                         </div>
                       </div>
@@ -986,8 +991,8 @@ export default function PermissionsExplorer() {
                         <H2 className="text-base mb-2 flex items-center gap-2">
                           🎨 UI Element Controlled
                         </H2>
-                        <div className="bg-blue-50 border-l-4 border-blue-500 p-3 rounded">
-                          <div className="font-semibold text-blue-900 mb-1">
+                        <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded">
+                          <div className="font-semibold text-blue-900 mb-2">
                             {mapping.uiElement}
                           </div>
                           <div className="text-sm text-blue-700">
@@ -1001,7 +1006,7 @@ export default function PermissionsExplorer() {
                         <H2 className="text-base mb-2 flex items-center gap-2">
                           💡 Example
                         </H2>
-                        <div className="bg-green-50 p-3 rounded-lg text-sm text-green-800">
+                        <div className="bg-green-50 p-4 rounded-lg text-sm text-green-800">
                           {mapping.example}
                         </div>
                       </div>
@@ -1011,7 +1016,7 @@ export default function PermissionsExplorer() {
                         <H2 className="text-base mb-2 flex items-center gap-2">
                           💻 Code Usage
                         </H2>
-                        <pre className="bg-gray-900 text-green-400 p-4 rounded-lg text-xs overflow-x-auto">
+                        <pre className="bg-muted text-green-400 p-4 rounded-lg text-xs overflow-x-auto">
                           {`const { hasPermission } = usePermissions();
 
 {hasPermission('${selectedPermission.resource}:${selectedPermission.action}') && (

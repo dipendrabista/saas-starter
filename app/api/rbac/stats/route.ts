@@ -44,7 +44,71 @@ export async function GET(request: NextRequest) {
     }
 
     const isSuperAdmin = await userHasPermission(user.id, 'admin:super_access');
-    const tenantId = isSuperAdmin ? undefined : user.tenantId;
+
+    // Build where clause with same logic as roles API
+    const rolesWhere = {
+      AND: [
+        {
+          OR: isSuperAdmin 
+            ? [{ tenantId: null }] // Super admin: show all system roles
+            : [
+                { tenantId: user.tenantId }, 
+                { 
+                  AND: [
+                    { tenantId: null },
+                    { slug: { not: 'super_admin' } }
+                  ]
+                }
+              ],
+        },
+        { organizationId: null },
+        { projectId: null },
+        { isActive: true },
+      ],
+    };
+
+    // Build permissions where clause with same logic as permissions API
+    const permissionsWhere = {
+      AND: [
+        {
+          OR: [
+            { tenantId: user.tenantId },
+            { tenantId: null }
+          ],
+        },
+        { isActive: true },
+        // Filter out Super Admin specific permissions for non-Super Admin users
+        ...(isSuperAdmin ? [] : [{
+          NOT: {
+            OR: [
+              { resource: 'super_admin' },
+              { name: { contains: 'super_admin' } },
+              { action: { contains: 'super_admin' } },
+              { name: 'Admin: Super Access' },
+              { resource: 'admin', action: 'super_access' },
+              { name: 'Dashboard: View Super Admin' },
+              { resource: 'dashboard', action: 'view_super_admin' },
+              { name: 'View All Tenant Audit Logs' },
+              { name: 'View Tenant Comparison' },
+              { name: 'View Platform-Wide Analytics' },
+              { name: 'Rbac Advanced: Manage System Roles' },
+              { name: 'Rbac Role: Create System Role' },
+              { name: 'Tenant Management: Impersonate Tenant' },
+              { resource: 'audit', action: 'view_all_tenants' },
+              { resource: 'audit_analytics', action: 'view_tenant_comparison' },
+              { resource: 'audit_analytics', action: 'view_platform_wide' },
+              { resource: 'rbac_advanced', action: 'manage_system_roles' },
+              { resource: 'rbac_role', action: 'create_system_role' },
+              { resource: 'tenant_management', action: 'impersonate_tenant' },
+            ],
+          },
+        }]),
+      ],
+    };
+
+    const usersWhere = {
+      ...(isSuperAdmin ? {} : { tenantId: user.tenantId }),
+    };
 
     // Get all stats in parallel
     const [
@@ -56,31 +120,28 @@ export async function GET(request: NextRequest) {
     ] = await Promise.all([
       // Total roles
       prisma.role.count({
-        where: {
-          isActive: true,
-          ...(tenantId ? { tenantId } : {}),
-        },
+        where: rolesWhere,
       }),
 
       // Total permissions
       prisma.permission.count({
-        where: {
-          isActive: true,
-          ...(tenantId ? { tenantId } : {}),
-        },
+        where: permissionsWhere,
       }),
 
       // Total users
       prisma.user.count({
-        where: {
-          ...(tenantId ? { tenantId } : {}),
-        },
+        where: usersWhere,
       }),
 
       // Active user role assignments
       prisma.userRole.count({
         where: {
           isActive: true,
+          ...(isSuperAdmin ? {} : {
+            user: {
+              tenantId: user.tenantId,
+            },
+          }),
         },
       }),
 
@@ -97,7 +158,7 @@ export async function GET(request: NextRequest) {
               'role.permissions.updated',
             ],
           },
-          ...(tenantId ? { tenantId } : {}),
+          ...(isSuperAdmin ? {} : { tenantId: user.tenantId }),
         },
         orderBy: {
           createdAt: 'desc',

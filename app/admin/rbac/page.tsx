@@ -7,6 +7,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { H1, H2 } from '@/components/common/Typography';
+import { useConfirmation, ConfirmationModal as ConfirmationModalComponent } from '@/components/common/ConfirmationModal';
 import {
   Shield,
   Users,
@@ -19,6 +21,7 @@ import {
   ChevronDown,
   ChevronUp,
   Info,
+  Trash2,
 } from 'lucide-react';
 import { useRoles } from '@/hooks/rbac/useRoles';
 import { usePermissions, useRBACPagePermissions } from '@/hooks/usePermissions';
@@ -34,6 +37,7 @@ export default function RBACDashboard() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const { hasPermission, isLoading: permissionsLoading } = usePermissions();
   const rbacPerms = useRBACPagePermissions();
+  const { confirm, ConfirmationModal: ConfirmationModalComponent } = useConfirmation();
 
   const [activeTab, setActiveTab] = useState<
     'overview' | 'roles' | 'permissions' | 'users' | 'templates'
@@ -87,10 +91,10 @@ export default function RBACDashboard() {
       <div className="max-w-7xl mx-auto p-6">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
+          <H1 className="flex items-center gap-2">
             <Shield className="w-8 h-8 text-primary" />
             RBAC Management
-          </h1>
+          </H1>
           <p className="text-muted-foreground mt-2">
             Manage roles, permissions, and access control for your organization
           </p>
@@ -99,7 +103,7 @@ export default function RBACDashboard() {
         {/* Tabs */}
         <div className="flex gap-2 mb-6 border-b border-border">
           {[
-            { key: 'overview', label: 'Overview', canView: true },
+            { key: 'overview', label: 'Overview', canView: rbacPerms.canViewOverview },
             {
               key: 'roles',
               label: 'Roles',
@@ -163,12 +167,14 @@ export default function RBACDashboard() {
               key={`users-${refreshKey}`}
               onDataChange={handleDataChange}
               permissions={rbacPerms}
+              confirm={confirm}
             />
           )}
           {activeTab === 'templates' && (
             <TemplatesTab
               key={`templates-${refreshKey}`}
               permissions={rbacPerms}
+              confirm={confirm}
             />
           )}
         </div>
@@ -564,12 +570,19 @@ function RolesTab({
     userCount?: number
   ) => {
     // Enhanced confirmation with user count warning
-    const confirmMessage =
+    const title =
+      userCount && userCount > 0 ? 'Delete Role with Users' : 'Delete Role';
+    const message =
       userCount && userCount > 0
         ? `⚠️ WARNING: This role is assigned to ${userCount} user(s).\n\nAre you sure you want to delete "${roleName}"?\n\nNote: Users with this role will need to be reassigned.`
         : `Are you sure you want to delete role "${roleName}"?`;
 
-    if (!confirm(confirmMessage)) {
+    const confirmed = await confirm(title, message, {
+      type: 'danger',
+      confirmText: 'Delete',
+    });
+
+    if (!confirmed) {
       return;
     }
 
@@ -633,7 +646,7 @@ function RolesTab({
         <div className="flex justify-between items-center">
           <div>
             <h2 className="text-xl font-semibold">Roles Management</h2>
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="text-sm text-muted-foreground mt-2">
               {totalCount} role{totalCount !== 1 ? 's' : ''} total
             </p>
           </div>
@@ -647,7 +660,7 @@ function RolesTab({
         </div>
 
         {/* Search & Filters Row */}
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col sm:flex-row gap-4">
           {/* Search */}
           <div className="flex-1">
             <div className="relative">
@@ -727,7 +740,7 @@ function RolesTab({
                 </button>
 
                 {/* Page Numbers */}
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-2">
                   {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                     let pageNum;
                     if (totalPages <= 5) {
@@ -787,7 +800,7 @@ function RolesTab({
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">
+                <label className="block text-sm font-medium mb-2">
                   Role Name
                 </label>
                 <input
@@ -802,7 +815,7 @@ function RolesTab({
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">
+                <label className="block text-sm font-medium mb-2">
                   Slug (optional)
                 </label>
                 <input
@@ -817,7 +830,7 @@ function RolesTab({
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">
+                <label className="block text-sm font-medium mb-2">
                   Description
                 </label>
                 <textarea
@@ -834,7 +847,7 @@ function RolesTab({
               {/* ✅ Database-driven: System Role Option (Super Admin Only) */}
               {hasPermission('admin:super_access') && (
                 <div className="border border-amber-200 dark:border-amber-900 bg-amber-50/50 dark:bg-amber-950/20 p-4 rounded-md">
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-start gap-4">
                     <input
                       type="checkbox"
                       id="isSystemRole"
@@ -845,7 +858,7 @@ function RolesTab({
                           isSystem: e.target.checked,
                         } as any)
                       }
-                      className="mt-1"
+                      className="mt-2"
                     />
                     <div className="flex-1">
                       <label
@@ -854,7 +867,7 @@ function RolesTab({
                       >
                         Create as System Role
                       </label>
-                      <p className="text-xs text-muted-foreground mt-1">
+                      <p className="text-xs text-muted-foreground mt-2">
                         System roles are available to all tenants. Only Super
                         Admins can create and manage system roles.
                       </p>
@@ -904,7 +917,7 @@ function RolesTab({
 
             <div className="space-y-4">
               {editingRole.isSystem && (
-                <div className="bg-blue-500/10 border border-blue-200 rounded-md p-3">
+                <div className="bg-blue-500/10 border border-blue-200 rounded-md p-4">
                   <p className="text-sm text-blue-800">
                     <strong>System Role:</strong> Slug is protected (used in
                     code). You can customize the name and description for your
@@ -914,7 +927,7 @@ function RolesTab({
               )}
 
               <div>
-                <label className="block text-sm font-medium mb-1">
+                <label className="block text-sm font-medium mb-2">
                   Role Name
                   {editingRole.isSystem && (
                     <span className="text-green-600 dark:text-green-400 ml-1">
@@ -936,7 +949,7 @@ function RolesTab({
                   }
                 />
                 {editingRole.isSystem && (
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <p className="text-xs text-muted-foreground mt-2">
                     Display name for your organization (slug: {editingRole.slug}
                     )
                   </p>
@@ -944,7 +957,7 @@ function RolesTab({
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">
+                <label className="block text-sm font-medium mb-2">
                   Description
                   {editingRole.isSystem && (
                     <span className="text-green-600 dark:text-green-400 ml-1">
@@ -968,7 +981,7 @@ function RolesTab({
                   }
                 />
                 {editingRole.isSystem && (
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <p className="text-xs text-muted-foreground mt-2">
                     Customize how this role appears in your organization
                   </p>
                 )}
@@ -1197,7 +1210,7 @@ function PermissionsTab() {
         <div className="space-y-6">
           {[...Array(3)].map((_, i) => (
             <div key={i}>
-              <div className="h-6 w-40 bg-muted rounded mb-3"></div>
+              <div className="h-6 w-40 bg-muted rounded mb-4"></div>
               <div className="space-y-2">
                 {[...Array(4)].map((_, j) => (
                   <div key={j} className="h-16 bg-muted rounded"></div>
@@ -1217,7 +1230,7 @@ function PermissionsTab() {
         <div className="flex justify-between items-center">
           <div>
             <h2 className="text-xl font-semibold">Permissions Management</h2>
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="text-sm text-muted-foreground mt-2">
               {totalCount} permission{totalCount !== 1 ? 's' : ''} total
             </p>
           </div>
@@ -1231,7 +1244,7 @@ function PermissionsTab() {
         </div>
 
         {/* Search & Filters Row */}
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col sm:flex-row gap-4">
           {/* Search */}
           <div className="flex-1">
             <div className="relative">
@@ -1311,7 +1324,7 @@ function PermissionsTab() {
                 </button>
 
                 {/* Page Numbers */}
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-2">
                   {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                     let pageNum;
                     if (totalPages <= 5) {
@@ -1379,7 +1392,7 @@ function PermissionsTab() {
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">
+                <label className="block text-sm font-medium mb-2">
                   Name <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -1394,7 +1407,7 @@ function PermissionsTab() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">
+                <label className="block text-sm font-medium mb-2">
                   Resource <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -1412,7 +1425,7 @@ function PermissionsTab() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">
+                <label className="block text-sm font-medium mb-2">
                   Action <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -1430,7 +1443,7 @@ function PermissionsTab() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">
+                <label className="block text-sm font-medium mb-2">
                   Description
                 </label>
                 <textarea
@@ -1494,11 +1507,13 @@ function PermissionsTab() {
 }
 
 // ===== USERS TAB =====
-function UsersTab({ onDataChange }: { onDataChange?: () => void }) {
+function UsersTab({ onDataChange, confirm }: { onDataChange?: () => void; confirm: any }) {
+  const { hasPermission } = usePermissions();
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const [showAssignModal, setShowAssignModal] = useState(false);
+  const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
 
   // Pagination & Filters
   const [currentPage, setCurrentPage] = useState(1);
@@ -1600,6 +1615,56 @@ function UsersTab({ onDataChange }: { onDataChange?: () => void }) {
     setShowAssignModal(true);
   };
 
+  const handleDeleteUser = async (userId: string, userName: string) => {
+    const confirmed = await confirm(
+      'Delete User',
+      `Are you sure you want to delete user "${userName}"? This action cannot be undone and will remove all their data, roles, and permissions.`,
+      { type: 'danger', confirmText: 'Delete' }
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setDeletingUserId(userId);
+      const accessToken = localStorage.getItem('access_token');
+      const headers: HeadersInit = {
+        'Content-Type': 'application/json',
+      };
+
+      if (accessToken) {
+        headers['Authorization'] = `Bearer ${accessToken}`;
+      }
+
+      const response = await fetch(`/api/rbac/users/${userId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+        headers,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error('Delete user API error:', {
+          status: response.status,
+          statusText: response.statusText,
+          errorData
+        });
+        throw new Error(errorData.error || 'Failed to delete user');
+      }
+
+      const result = await response.json();
+      toast.success(result.message || 'User deleted successfully');
+      
+      // Refresh the users list
+      fetchUsers();
+      onDataChange?.(); // Refresh other tabs
+    } catch (error: any) {
+      console.error('Error deleting user:', error);
+      toast.error(error.message || 'Failed to delete user');
+    } finally {
+      setDeletingUserId(null);
+    }
+  };
+
   const handleToggleStatus = async (userId: string, newStatus: boolean) => {
     try {
       const accessToken = localStorage.getItem('access_token');
@@ -1674,14 +1739,14 @@ function UsersTab({ onDataChange }: { onDataChange?: () => void }) {
         <div className="flex justify-between items-center">
           <div>
             <h2 className="text-xl font-semibold">User Access Management</h2>
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="text-sm text-muted-foreground mt-2">
               {totalCount} user{totalCount !== 1 ? 's' : ''} total
             </p>
           </div>
         </div>
 
         {/* Search & Filters Row */}
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col sm:flex-row gap-4">
           {/* Search */}
           <div className="flex-1">
             <div className="relative">
@@ -1747,6 +1812,9 @@ function UsersTab({ onDataChange }: { onDataChange?: () => void }) {
                 {...user}
                 onAssignRole={() => handleAssignRole(user)}
                 onToggleStatus={handleToggleStatus}
+                onDeleteUser={handleDeleteUser}
+                isDeleting={deletingUserId === user.id}
+                canDeleteUser={hasPermission('rbac:delete_user')}
               />
             ))}
           </div>
@@ -1767,7 +1835,7 @@ function UsersTab({ onDataChange }: { onDataChange?: () => void }) {
                 </button>
 
                 {/* Page Numbers */}
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-2">
                   {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                     let pageNum;
                     if (totalPages <= 5) {
@@ -1827,6 +1895,7 @@ function UsersTab({ onDataChange }: { onDataChange?: () => void }) {
           }}
         />
       )}
+
     </div>
   );
 }
@@ -1843,10 +1912,10 @@ function StatCard({ icon, title, value, change, color }: any) {
   return (
     <div className="bg-card rounded-lg border border-border p-6">
       <div className="flex items-center justify-between mb-4">
-        <div className={`p-3 rounded-lg ${colorClasses[color]}`}>{icon}</div>
+        <div className={`p-4 rounded-lg ${colorClasses[color]}`}>{icon}</div>
       </div>
       <h3 className="text-sm font-medium text-muted-foreground">{title}</h3>
-      <p className="text-2xl font-bold mt-1">{value}</p>
+      <p className="text-2xl font-bold mt-2">{value}</p>
       <p className="text-xs text-muted-foreground mt-2">{change}</p>
     </div>
   );
@@ -1870,7 +1939,7 @@ function ActivityItem({ action, details, actor, time, severity }: any) {
   };
 
   return (
-    <div className="flex items-start gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors">
+    <div className="flex items-start gap-4 p-4 rounded-lg hover:bg-muted/50 transition-colors">
       <div
         className={`w-2 h-2 rounded-full ${getSeverityColor(severity)} mt-2`}
       ></div>
@@ -1891,7 +1960,7 @@ function ActivityItem({ action, details, actor, time, severity }: any) {
             </span>
           )}
         </div>
-        <p className="text-sm text-muted-foreground mt-1">{details}</p>
+        <p className="text-sm text-muted-foreground mt-2">{details}</p>
         <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
           {actor && (
             <>
@@ -2177,7 +2246,7 @@ function ManagePermissionsModal({ role, onClose, onSuccess }: any) {
               <Key className="w-5 h-5 text-primary" />
               Manage Permissions: {role.name}
             </h3>
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="text-sm text-muted-foreground mt-2">
               {permissionsData
                 ? `${selectedPermissions.size} of ${permissionsData.stats.total} permissions selected`
                 : 'Loading...'}
@@ -2299,7 +2368,7 @@ function ManagePermissionsModal({ role, onClose, onSuccess }: any) {
                             return (
                               <label
                                 key={permission.id}
-                                className={`flex items-center gap-3 p-3 rounded-md border cursor-pointer transition-all ${
+                                className={`flex items-center gap-4 p-4 rounded-md border cursor-pointer transition-all ${
                                   isSelected
                                     ? 'border-primary bg-primary/5'
                                     : 'border-border hover:border-primary/50 hover:bg-muted/50'
@@ -2324,7 +2393,7 @@ function ManagePermissionsModal({ role, onClose, onSuccess }: any) {
                                       </span>
                                     )}
                                   </div>
-                                  <p className="text-xs text-muted-foreground mt-1">
+                                  <p className="text-xs text-muted-foreground mt-2">
                                     {permission.description ||
                                       `${permission.action} ${permission.resource}`}
                                   </p>
@@ -2513,14 +2582,14 @@ function RoleCard({
 function PermissionCategory({ category, permissions }: any) {
   return (
     <div>
-      <h3 className="font-semibold mb-3 capitalize">
+      <h3 className="font-semibold mb-4 capitalize">
         {category.replace(/_/g, ' ')}
       </h3>
       <div className="space-y-2">
         {permissions.map((perm: any) => (
           <div
             key={perm.id}
-            className="flex items-center justify-between p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors"
+            className="flex items-center justify-between p-4 rounded-lg border border-border hover:bg-muted/50 transition-colors"
           >
             <div>
               <p className="font-mono text-sm">{perm.name}</p>
@@ -2548,6 +2617,9 @@ function UserAccessCard({
   totalPermissions,
   onAssignRole,
   onToggleStatus,
+  onDeleteUser,
+  isDeleting,
+  canDeleteUser,
 }: any) {
   const [isToggling, setIsToggling] = useState(false);
 
@@ -2569,7 +2641,7 @@ function UserAccessCard({
           : 'border-red-200 bg-red-50/50 dark:bg-red-950/20 dark:border-red-900'
       }`}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-4">
         <div
           className={`w-10 h-10 rounded-full flex items-center justify-center ${
             isActive ? 'bg-primary/10' : 'bg-red-100 dark:bg-red-900/30'
@@ -2593,7 +2665,7 @@ function UserAccessCard({
             )}
           </div>
           <p className="text-sm text-muted-foreground">{email}</p>
-          <div className="flex gap-2 mt-1">
+          <div className="flex gap-2 mt-2">
             {assignedRoles.map((role: any) => (
               <span
                 key={role.id}
@@ -2605,7 +2677,7 @@ function UserAccessCard({
           </div>
         </div>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-4">
         <div className="text-right">
           <p className="text-sm font-medium">{assignedRoles.length} roles</p>
           <p className="text-xs text-muted-foreground">
@@ -2625,7 +2697,7 @@ function UserAccessCard({
           title={isActive ? 'Deactivate user' : 'Activate user'}
         >
           {isToggling ? (
-            <span className="flex items-center gap-1">
+            <span className="flex items-center gap-2">
               <span className="animate-spin">⏳</span>
               {isActive ? 'Deactivating...' : 'Activating...'}
             </span>
@@ -2649,6 +2721,32 @@ function UserAccessCard({
         >
           Manage Access
         </button>
+
+        {/* Delete User */}
+        {canDeleteUser && (
+          <button
+            onClick={() => onDeleteUser(id, name)}
+            disabled={isDeleting || !isActive}
+            className="px-3 py-2 text-sm bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-md hover:bg-red-200 dark:hover:bg-red-900/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            title={
+              !isActive
+                ? 'Activate user first to delete'
+                : 'Delete user permanently'
+            }
+          >
+            {isDeleting ? (
+              <span className="flex items-center gap-2">
+                <span className="animate-spin">⏳</span>
+                Deleting...
+              </span>
+            ) : (
+              <span className="flex items-center gap-2">
+                <Trash2 className="w-4 h-4" />
+                Delete
+              </span>
+            )}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -2700,11 +2798,13 @@ function AssignRoleModal({ user, onClose, onSuccess }: any) {
   };
 
   const handleRevoke = async (roleId: string, roleName: string) => {
-    if (
-      !confirm(
-        `Are you sure you want to revoke the "${roleName}" role from ${user.name}?`
-      )
-    ) {
+    const confirmed = await confirm(
+      'Revoke Role',
+      `Are you sure you want to revoke the "${roleName}" role from ${user.name}?`,
+      { type: 'warning', confirmText: 'Revoke' }
+    );
+
+    if (!confirmed) {
       return;
     }
 
@@ -2767,12 +2867,12 @@ function AssignRoleModal({ user, onClose, onSuccess }: any) {
           {/* Current Roles */}
           {user.assignedRoles && user.assignedRoles.length > 0 && (
             <div>
-              <h4 className="text-sm font-medium mb-3">Current Roles</h4>
+              <h4 className="text-sm font-medium mb-4">Current Roles</h4>
               <div className="space-y-2">
                 {user.assignedRoles.map((role: any) => (
                   <div
                     key={role.id}
-                    className="flex items-center justify-between p-3 rounded-md border border-border bg-muted/30"
+                    className="flex items-center justify-between p-4 rounded-md border border-border bg-muted/30"
                   >
                     <div className="flex items-center gap-2">
                       <Shield className="w-4 h-4 text-primary" />
@@ -2786,7 +2886,7 @@ function AssignRoleModal({ user, onClose, onSuccess }: any) {
                     <button
                       onClick={() => handleRevoke(role.id, role.name)}
                       disabled={revoking === role.id}
-                      className="px-3 py-1 text-sm text-red-600 dark:text-red-400 border border-red-200 rounded hover:bg-red-500/10 disabled:opacity-50 flex items-center gap-1"
+                      className="px-3 py-1 text-sm text-red-600 dark:text-red-400 border border-red-200 rounded hover:bg-red-500/10 disabled:opacity-50 flex items-center gap-2"
                     >
                       {revoking === role.id ? (
                         <>
@@ -2808,10 +2908,10 @@ function AssignRoleModal({ user, onClose, onSuccess }: any) {
 
           {/* Assign New Role */}
           <div>
-            <h4 className="text-sm font-medium mb-3">Assign New Role</h4>
+            <h4 className="text-sm font-medium mb-4">Assign New Role</h4>
             <div className="space-y-3">
               <div>
-                <label className="block text-sm font-medium mb-1">
+                <label className="block text-sm font-medium mb-2">
                   Select Role
                 </label>
                 <select
@@ -2872,7 +2972,13 @@ function AssignRoleModal({ user, onClose, onSuccess }: any) {
 }
 
 // ===== TEMPLATES TAB =====
-function TemplatesTab() {
+function TemplatesTab({ 
+  confirm, 
+  permissions 
+}: { 
+  confirm: (title: string, message: string, options?: any) => Promise<boolean>;
+  permissions: any;
+}) {
   const [templates, setTemplates] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -3074,7 +3180,13 @@ function TemplatesTab() {
   };
 
   const handleDeleteTemplate = async (templateId: string) => {
-    if (!confirm('Are you sure you want to delete this template?')) {
+    const confirmed = await confirm(
+      'Delete Template',
+      'Are you sure you want to delete this template?',
+      { type: 'danger', confirmText: 'Delete' }
+    );
+
+    if (!confirmed) {
       return;
     }
 
@@ -3131,12 +3243,12 @@ function TemplatesTab() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold">Role Templates</h2>
+          <H2>Role Templates</H2>
           <p className="text-muted-foreground">
             Pre-configured role templates for quick role creation
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
@@ -3175,7 +3287,7 @@ function TemplatesTab() {
             Object.entries(groupedTemplates).map(
               ([category, categoryTemplates]: [string, any]) => (
                 <div key={category}>
-                  <h3 className="text-lg font-semibold mb-3 capitalize flex items-center gap-2">
+                  <h3 className="text-lg font-semibold mb-4 capitalize flex items-center gap-2">
                     <Shield className="w-5 h-5 text-primary" />
                     {category.replace('_', ' ')}
                   </h3>
@@ -3240,6 +3352,9 @@ function TemplatesTab() {
           onSave={handleUpdateTemplate}
         />
       )}
+
+      {/* Confirmation Modal */}
+      {ConfirmationModalComponent}
     </div>
   );
 }
@@ -3249,7 +3364,7 @@ function TemplateCard({ template, onUseTemplate, onEdit, onDelete }: any) {
 
   return (
     <div className="border border-border rounded-lg p-4 hover:border-primary/50 transition-colors">
-      <div className="flex items-start justify-between mb-3">
+      <div className="flex items-start justify-between mb-4">
         <div className="flex-1">
           <h4 className="font-semibold flex items-center gap-2">
             {template.name}
@@ -3259,16 +3374,16 @@ function TemplateCard({ template, onUseTemplate, onEdit, onDelete }: any) {
               </span>
             )}
           </h4>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="text-sm text-muted-foreground mt-2">
             {template.description}
           </p>
         </div>
       </div>
 
-      <div className="mb-3">
+      <div className="mb-4">
         <button
           onClick={() => setExpanded(!expanded)}
-          className="text-sm text-primary hover:underline flex items-center gap-1"
+          className="text-sm text-primary hover:underline flex items-center gap-2"
         >
           {expanded ? (
             <>
@@ -3287,7 +3402,7 @@ function TemplateCard({ template, onUseTemplate, onEdit, onDelete }: any) {
           <div className="mt-2 p-2 bg-muted/50 rounded-md max-h-32 overflow-y-auto">
             <ul className="text-xs space-y-1">
               {template.permissions.map((perm: string, index: number) => (
-                <li key={index} className="flex items-center gap-1">
+                <li key={index} className="flex items-center gap-2">
                   <Key className="w-3 h-3 text-primary" />
                   <code className="font-mono">{perm}</code>
                 </li>
@@ -3300,7 +3415,7 @@ function TemplateCard({ template, onUseTemplate, onEdit, onDelete }: any) {
       <div className="flex items-center gap-2">
         <button
           onClick={() => onUseTemplate(template)}
-          className="flex-1 px-3 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90 transition-colors text-sm flex items-center justify-center gap-1"
+          className="flex-1 px-3 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90 transition-colors text-sm flex items-center justify-center gap-2"
         >
           <Plus className="w-3 h-3" />
           Use

@@ -80,8 +80,8 @@ export async function GET(request: NextRequest) {
           totalProjects: defaultTenant._count.projects,
           totalOrganizations: defaultTenant._count.organizations,
           activeUsers: defaultTenant._count.users,
-          storageUsed: 0,
-          apiCallsThisMonth: 0,
+          storageUsed: 0, // New tenant has no files yet
+          apiCallsThisMonth: 0, // New tenant has no API calls yet
         },
       });
     }
@@ -91,6 +91,30 @@ export async function GET(request: NextRequest) {
       where: {
         tenantId: tenant.id,
         isActive: true,
+      },
+    });
+
+    // Calculate real storage usage from files
+    const storageUsed = await prisma.file.aggregate({
+      where: {
+        tenantId: tenant.id,
+      },
+      _sum: {
+        size: true,
+      },
+    });
+
+    // Calculate API calls this month (from audit logs)
+    const startOfMonth = new Date();
+    startOfMonth.setDate(1);
+    startOfMonth.setHours(0, 0, 0, 0);
+
+    const apiCallsThisMonth = await prisma.auditLog.count({
+      where: {
+        tenantId: tenant.id,
+        timestamp: {
+          gte: startOfMonth,
+        },
       },
     });
 
@@ -113,8 +137,8 @@ export async function GET(request: NextRequest) {
         totalProjects: tenant._count.projects,
         totalOrganizations: tenant._count.organizations,
         activeUsers,
-        storageUsed: 0,
-        apiCallsThisMonth: 0,
+        storageUsed: storageUsed._sum.size || 0,
+        apiCallsThisMonth,
       },
     });
   } catch (error) {

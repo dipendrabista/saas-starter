@@ -85,7 +85,7 @@ export default function DetectTenantPage() {
             <div className="mx-auto mb-4 h-16 w-16 rounded-full bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center">
               <Globe className="h-8 w-8 text-primary-foreground" />
             </div>
-            <CardTitle className="text-2xl font-bold">Detecting Your Tenant</CardTitle>
+            <CardTitle className="text-2xl font-bold text-foreground">Detecting Your Tenant</CardTitle>
             <CardDescription>
               We're finding your tenant subdomain...
             </CardDescription>

@@ -29,6 +29,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { makeAuthenticatedRequest } from '@/hooks/useAuth';
+import { getRoleDisplayName } from '@/lib/constants/roles';
+import { usePermissions, useOrganizationPermissions } from '@/hooks/usePermissions';
 
 interface TeamMember {
   id: string;
@@ -51,10 +53,13 @@ interface PendingInvite {
 export default function TeamManagementPage() {
   const params = useParams();
   const router = useRouter();
+  const { hasPermission } = usePermissions();
+  const orgPerms = useOrganizationPermissions();
   const organizationId = params.id as string;
 
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [pendingInvites, setPendingInvites] = useState<PendingInvite[]>([]);
+  const [availableRoles, setAvailableRoles] = useState<Array<{id: string, name: string, slug: string, description: string}>>([]);
   const [loading, setLoading] = useState(true);
   const [inviteLoading, setInviteLoading] = useState(false);
   const [showInviteForm, setShowInviteForm] = useState(false);
@@ -71,11 +76,12 @@ export default function TeamManagementPage() {
   const fetchTeamData = async () => {
     try {
       setLoading(true);
-      const [membersResponse, invitesResponse] = await Promise.all([
+      const [membersResponse, invitesResponse, rolesResponse] = await Promise.all([
         makeAuthenticatedRequest(`/api/organizations/${organizationId}/team`),
         makeAuthenticatedRequest(
           `/api/organizations/${organizationId}/invites`
         ),
+        makeAuthenticatedRequest(`/api/organizations/${organizationId}/invite-roles`),
       ]);
 
       if (membersResponse.ok) {
@@ -86,6 +92,20 @@ export default function TeamManagementPage() {
       if (invitesResponse.ok) {
         const invitesResult = await invitesResponse.json();
         setPendingInvites(invitesResult.data);
+      }
+
+      if (rolesResponse.ok) {
+        const rolesResult = await rolesResponse.json();
+        setAvailableRoles(rolesResult.roles || []);
+        // Set default role to first available role
+        if (rolesResult.roles && rolesResult.roles.length > 0) {
+          setInviteForm(prev => ({ ...prev, role: rolesResult.roles[0].slug }));
+        }
+      } else {
+        // If API fails, show error and don't set fallback roles
+        console.error('Failed to fetch roles from API');
+        setAvailableRoles([]);
+        setError('Failed to load available roles. Please try again.');
       }
     } catch (error: any) {
       console.error('Error fetching team data:', error);
@@ -127,7 +147,9 @@ export default function TeamManagementPage() {
   };
 
   const handleRemoveMember = async (memberId: string) => {
-    if (!confirm('Are you sure you want to remove this member?')) return;
+    const confirmed = window.confirm('Are you sure you want to remove this member?');
+    
+    if (!confirmed) return;
 
     try {
       const response = await makeAuthenticatedRequest(
@@ -150,7 +172,9 @@ export default function TeamManagementPage() {
   };
 
   const handleCancelInvite = async (inviteId: string) => {
-    if (!confirm('Are you sure you want to cancel this invitation?')) return;
+    const confirmed = window.confirm('Are you sure you want to cancel this invitation?');
+    
+    if (!confirmed) return;
 
     try {
       const response = await fetch(
@@ -209,15 +233,41 @@ export default function TeamManagementPage() {
   };
 
   const getRoleIcon = (role: string) => {
-    return role === 'tenant_admin' ? (
-      <Crown className="h-4 w-4" />
-    ) : (
-      <User className="h-4 w-4" />
-    );
+    switch (role) {
+      case 'super_admin':
+        return <Crown className="h-4 w-4" />;
+      case 'tenant_admin':
+        return <Crown className="h-4 w-4" />;
+      case 'organization_manager':
+        return <User className="h-4 w-4" />;
+      case 'member':
+        return <User className="h-4 w-4" />;
+      case 'viewer':
+        return <User className="h-4 w-4" />;
+      case 'guest':
+        return <User className="h-4 w-4" />;
+      default:
+        return <User className="h-4 w-4" />;
+    }
   };
 
   const getRoleBadgeVariant = (role: string) => {
-    return role === 'tenant_admin' ? 'default' : 'secondary';
+    switch (role) {
+      case 'super_admin':
+        return 'destructive';
+      case 'tenant_admin':
+        return 'default';
+      case 'organization_manager':
+        return 'secondary';
+      case 'member':
+        return 'outline';
+      case 'viewer':
+        return 'secondary';
+      case 'guest':
+        return 'outline';
+      default:
+        return 'outline';
+    }
   };
 
   const memberColumns = [
@@ -255,7 +305,7 @@ export default function TeamManagementPage() {
           className="flex items-center space-x-1"
         >
           {getRoleIcon(value)}
-          <span>{value}</span>
+          <span>{getRoleDisplayName(value)}</span>
         </Badge>
       ),
     },
@@ -274,7 +324,7 @@ export default function TeamManagementPage() {
       label: 'Actions',
       render: (value: any, row: TeamMember) => (
         <div className="flex items-center space-x-2">
-          {row.role !== 'tenant_admin' && (
+          {row.role !== 'tenant_admin' && orgPerms.canRemoveMembers && (
             <Button
               variant="ghost"
               size="sm"
@@ -306,7 +356,7 @@ export default function TeamManagementPage() {
       render: (value: string) => (
         <Badge variant="outline" className="flex items-center space-x-1">
           {getRoleIcon(value)}
-          <span>{value}</span>
+          <span>{getRoleDisplayName(value)}</span>
         </Badge>
       ),
     },
@@ -332,27 +382,48 @@ export default function TeamManagementPage() {
       label: 'Actions',
       render: (value: any, row: PendingInvite) => (
         <div className="flex items-center space-x-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => handleResendInvite(row.id)}
-            title="Resend invitation"
-          >
-            <RefreshCw className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => handleCancelInvite(row.id)}
-            className="text-destructive hover:text-destructive"
-            title="Cancel invitation"
-          >
-            <X className="h-4 w-4" />
-          </Button>
+          {orgPerms.canInviteMembers && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => handleResendInvite(row.id)}
+              title="Resend invitation"
+            >
+              <RefreshCw className="h-4 w-4" />
+            </Button>
+          )}
+          {orgPerms.canInviteMembers && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => handleCancelInvite(row.id)}
+              className="text-destructive hover:text-destructive"
+              title="Cancel invitation"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          )}
         </div>
       ),
     },
   ];
+
+  // Check if user has permission to view team page
+  if (!orgPerms.canViewMembers) {
+    return (
+      <div className="min-h-screen bg-background">
+        <div className="container mx-auto px-4 py-8">
+          <div className="text-center py-12">
+            <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <H1 className="mb-2">Access Denied</H1>
+            <P className="text-muted-foreground">
+              You don't have permission to view team members.
+            </P>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
@@ -378,10 +449,12 @@ export default function TeamManagementPage() {
               Manage your team members and invitations
             </P>
           </div>
-          <Button onClick={() => setShowInviteForm(true)}>
-            <UserPlus className="h-4 w-4 mr-2" />
-            Invite Member
-          </Button>
+          {orgPerms.canInviteMembers && (
+            <Button onClick={() => setShowInviteForm(true)}>
+              <UserPlus className="h-4 w-4 mr-2" />
+              Invite Member
+            </Button>
+          )}
         </div>
 
         {error && (
@@ -391,7 +464,7 @@ export default function TeamManagementPage() {
         )}
 
         {/* Invite Form Modal */}
-        {showInviteForm && (
+        {showInviteForm && orgPerms.canInviteMembers && (
           <Card className="mb-8">
             <CardHeader>
               <CardTitle>Invite Team Member</CardTitle>
@@ -430,18 +503,14 @@ export default function TeamManagementPage() {
                     }
                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    <option value="member">Member</option>
-                    <option value="tenant_admin">Owner</option>
+                    {availableRoles.map((role) => (
+                      <option key={role.id} value={role.slug}>
+                        {role.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
-                <div className="flex justify-end space-x-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setShowInviteForm(false)}
-                  >
-                    Cancel
-                  </Button>
+                <div className="flex justify-end">
                   <Button type="submit" disabled={inviteLoading}>
                     {inviteLoading ? (
                       <>

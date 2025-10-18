@@ -383,6 +383,7 @@ export function useRBACPagePermissions() {
   return {
     // Page & Tabs
     canViewPage: hasPermission('rbac:view_page'),
+    canViewOverview: hasPermission('rbac:view_stats'),
     canViewRolesTab: hasPermission('rbac:view_roles_tab'),
     canViewPermissionsTab: hasPermission('rbac:view_permissions_tab'),
     canViewUsersTab: hasPermission('rbac:view_users_tab'),
@@ -419,6 +420,7 @@ export function useRBACPagePermissions() {
     canAssignRoleToUser: hasPermission('rbac_user:assign_role'),
     canRevokeRoleFromUser: hasPermission('rbac_user:revoke_role'),
     canToggleUserStatus: hasPermission('rbac_user:toggle_status'),
+    canDeleteUser: hasPermission('rbac:delete_user'),
     canViewUserPermissions: hasPermission('rbac_user:view_permissions'),
     canSearchUsers: hasPermission('rbac_user:search'),
     canFilterUsersByRole: hasPermission('rbac_user:filter_by_role'),

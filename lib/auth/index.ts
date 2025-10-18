@@ -13,15 +13,6 @@ export {
   register,
   getUserById,
 } from './simple-service';
-export {
-  login as testLogin,
-  register as testRegister,
-  getUserById as testGetUserById,
-  type TestUser,
-  type TestAuthResponse,
-  type TestLoginCredentials,
-  type TestRegisterData,
-} from './test-service';
 export { authorizationService } from './authorization';
 
 // Configuration
@@ -63,10 +54,6 @@ export type {
 
 // Re-export components for convenience
 export {
-  UserManagement,
-  RoleManagement,
-  PermissionManagement,
-  ProjectConfiguration,
   AuthProvider,
   withAuth,
   useProtectedRoute,

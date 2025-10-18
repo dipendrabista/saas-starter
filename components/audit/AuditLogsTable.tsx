@@ -366,7 +366,7 @@ export function AuditLogsTable({
                       </td>
                       <td className="px-4 py-3 text-sm">
                         <div
-                          className={`flex items-center gap-1 ${severityDisplay.color}`}
+                          className={`flex items-center gap-2 ${severityDisplay.color}`}
                         >
                           <SeverityIcon className="h-4 w-4" />
                           <span className="text-xs font-medium">

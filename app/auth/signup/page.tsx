@@ -424,7 +424,7 @@ export default function SignupPage() {
                     type="checkbox"
                     checked={acceptTerms}
                     onChange={(e) => setAcceptTerms(e.target.checked)}
-                    className="mt-1 rounded border-border"
+                    className="mt-2 rounded border-border"
                     disabled={loading}
                   />
                   <label
@@ -457,14 +457,14 @@ export default function SignupPage() {
 
               {/* Error Messages */}
               {error && (
-                <div className="flex items-center space-x-2 p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
+                <div className="flex items-center space-x-2 p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
                   <AlertCircle className="h-4 w-4 text-destructive" />
                   <span className="text-sm text-destructive">{error}</span>
                 </div>
               )}
 
               {googleError && (
-                <div className="flex items-center space-x-2 p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
+                <div className="flex items-center space-x-2 p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
                   <AlertCircle className="h-4 w-4 text-destructive" />
                   <span className="text-sm text-destructive">
                     {googleError}
@@ -473,7 +473,7 @@ export default function SignupPage() {
               )}
 
               {localError && (
-                <div className="flex items-center space-x-2 p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
+                <div className="flex items-center space-x-2 p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
                   <AlertCircle className="h-4 w-4 text-destructive" />
                   <span className="text-sm text-destructive">{localError}</span>
                 </div>

@@ -131,17 +131,20 @@ export async function GET(request: NextRequest) {
       count: item._count.subscription,
     }));
 
-    // Calculate revenue (based on subscription plans)
-    const planPrices = {
-      FREE: 0,
-      PRO: 29,
-      ENTERPRISE: 99,
-    };
+    // Calculate revenue (based on database pricing plans)
+    const pricingPlans = await prisma.pricingPlan.findMany({
+      where: { isActive: true },
+      select: { id: true, price: true, billingPeriod: true }
+    });
+
+    const planPrices = pricingPlans.reduce((acc, plan) => {
+      acc[plan.id.toUpperCase()] = plan.price;
+      return acc;
+    }, {} as Record<string, number>);
 
     const monthlyRecurringRevenue = tenantsBySubscription.reduce(
       (total, item) => {
-        const price =
-          planPrices[item.subscription as keyof typeof planPrices] || 0;
+        const price = planPrices[item.subscription] || 0;
         return total + price * item._count.subscription;
       },
       0

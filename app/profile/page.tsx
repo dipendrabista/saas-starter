@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
+import { usePermissions } from '@/hooks/usePermissions';
 import { useOrganization } from '@/contexts/OrganizationContext';
 import { Button } from '@/components/common/Button';
 import {
@@ -50,7 +51,8 @@ interface ProfileResponse {
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user, logout, isLoading: authLoading } = useAuth();
+  const { hasPermission, isLoading: permissionsLoading } = usePermissions();
   const { currentOrganization } = useOrganization();
   const [isEditing, setIsEditing] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
@@ -67,6 +69,22 @@ export default function ProfilePage() {
     newPassword: '',
     confirmPassword: '',
   });
+
+  // ✅ Permission check
+  useEffect(() => {
+    if (authLoading || permissionsLoading) return;
+
+    if (!user) {
+      router.push('/auth/login');
+      return;
+    }
+
+    if (!hasPermission('profile:view_page')) {
+      router.push('/dashboard');
+      toast.error('You do not have permission to view profile');
+      return;
+    }
+  }, [user, authLoading, permissionsLoading, router, hasPermission]);
 
   useEffect(() => {
     if (user) {
@@ -306,14 +324,16 @@ export default function ProfilePage() {
                     Update your personal details and contact information
                   </CardDescription>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setIsEditing(!isEditing)}
-                >
-                  <Edit3 className="w-4 h-4 mr-2" />
-                  {isEditing ? 'Cancel' : 'Edit'}
-                </Button>
+                {hasPermission('profile:edit_basic_info') && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsEditing(!isEditing)}
+                  >
+                    <Edit3 className="w-4 h-4 mr-2" />
+                    {isEditing ? 'Cancel' : 'Edit'}
+                  </Button>
+                )}
               </div>
             </CardHeader>
             <CardContent>
@@ -349,7 +369,7 @@ export default function ProfilePage() {
                 </div>
 
                 {error && (
-                  <div className="flex items-center space-x-2 p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
+                  <div className="flex items-center space-x-2 p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
                     <AlertCircle className="w-4 h-4 text-destructive flex-shrink-0" />
                     <p className="text-sm text-destructive">{error}</p>
                   </div>
@@ -393,14 +413,16 @@ export default function ProfilePage() {
                     Update your password to keep your account secure
                   </CardDescription>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setIsChangingPassword(!isChangingPassword)}
-                >
-                  <Key className="w-4 h-4 mr-2" />
-                  {isChangingPassword ? 'Cancel' : 'Change'}
-                </Button>
+                {hasPermission('profile:change_password') && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsChangingPassword(!isChangingPassword)}
+                  >
+                    <Key className="w-4 h-4 mr-2" />
+                    {isChangingPassword ? 'Cancel' : 'Change'}
+                  </Button>
+                )}
               </div>
             </CardHeader>
             <CardContent>

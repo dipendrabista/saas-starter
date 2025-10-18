@@ -7,6 +7,7 @@
 
 import { useState, useEffect } from 'react';
 import { X, Key } from 'lucide-react';
+import { H3 } from '@/components/common/Typography';
 
 interface TemplateFormModalProps {
   mode: 'create' | 'edit';
@@ -92,9 +93,9 @@ export function TemplateFormModal({
       <div className="bg-background rounded-lg shadow-lg max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
         {/* Header */}
         <div className="px-6 py-4 border-b border-border flex items-center justify-between">
-          <h3 className="text-xl font-semibold">
+          <H3>
             {mode === 'create' ? 'Create Template' : 'Edit Template'}
-          </h3>
+          </H3>
           <button
             onClick={onClose}
             className="text-muted-foreground hover:text-foreground"
@@ -215,7 +216,7 @@ export function TemplateFormModal({
           </div>
 
           {/* Footer */}
-          <div className="px-6 py-4 border-t border-border flex items-center justify-end gap-3">
+          <div className="px-6 py-4 border-t border-border flex items-center justify-end gap-4">
             <button
               type="button"
               onClick={onClose}

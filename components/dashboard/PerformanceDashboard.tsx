@@ -255,7 +255,7 @@ export function PerformanceDashboard() {
           <CardContent>
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-2xl font-bold">
+                <div className="text-2xl font-bold text-foreground">
                   {formatTime(stats.averageFirstContentfulPaint)}
                 </div>
                 <div className="text-xs text-muted-foreground">
@@ -289,7 +289,7 @@ export function PerformanceDashboard() {
           <CardContent>
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-2xl font-bold">
+                <div className="text-2xl font-bold text-foreground">
                   {formatTime(stats.averageLargestContentfulPaint)}
                 </div>
                 <div className="text-xs text-muted-foreground">
@@ -323,7 +323,7 @@ export function PerformanceDashboard() {
           <CardContent>
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-2xl font-bold">
+                <div className="text-2xl font-bold text-foreground">
                   {formatTime(stats.averageFirstInputDelay)}
                 </div>
                 <div className="text-xs text-muted-foreground">
@@ -357,7 +357,7 @@ export function PerformanceDashboard() {
           <CardContent>
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-2xl font-bold">
+                <div className="text-2xl font-bold text-foreground">
                   {stats.averageCumulativeLayoutShift.toFixed(3)}
                 </div>
                 <div className="text-xs text-muted-foreground">
@@ -393,7 +393,7 @@ export function PerformanceDashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold text-foreground">
               {formatTime(stats.averagePageLoadTime)}
             </div>
             <div className="text-xs text-muted-foreground">
@@ -410,7 +410,7 @@ export function PerformanceDashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold text-foreground">
               {formatTime(stats.averageTimeToInteractive)}
             </div>
             <div className="text-xs text-muted-foreground">Average TTI</div>
@@ -425,7 +425,7 @@ export function PerformanceDashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold text-foreground">
               {stats.averageMemoryUsage
                 ? `${stats.averageMemoryUsage.toFixed(1)} MB`
                 : 'N/A'}
@@ -442,7 +442,7 @@ export function PerformanceDashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold text-foreground">
               {stats.totalRecords.toLocaleString()}
             </div>
             <div className="text-xs text-muted-foreground">

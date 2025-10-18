@@ -69,9 +69,17 @@ export async function GET(request: NextRequest) {
     // ✅ Database-driven: Tenant filtering - show system roles (NULL) + tenant-specific roles
     const isSuperAdmin = await userHasPermission(user.id, 'admin:super_access');
     if (!isSuperAdmin) {
-      // Regular admin: show system roles (NULL) and own tenant roles
+      // Regular admin: show system roles (NULL) and own tenant roles, but exclude Super Admin role
       where.AND.push({
-        OR: [{ tenantId: user.tenantId }, { tenantId: null }],
+        OR: [
+          { tenantId: user.tenantId }, 
+          { 
+            AND: [
+              { tenantId: null },
+              { slug: { not: 'super_admin' } }
+            ]
+          }
+        ],
       });
     } else if (tenantId) {
       // Super admin with tenant filter: show that tenant's roles and system roles

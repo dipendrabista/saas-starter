@@ -85,7 +85,7 @@ export default function PricingPage() {
               </P>
             </div>
 
-            <div className="mx-auto mt-16 max-w-2xl">
+            <div className="mx-auto mt-26 max-w-2xl">
               <div className="space-y-8">
                 {faqs.map((faq, index) => (
                   <Card key={index}>
@@ -113,7 +113,7 @@ export default function PricingPage() {
                 Join thousands of developers who are already building with our
                 SaaS starter.
               </P>
-              <div className="mt-10 flex items-center justify-center gap-x-6">
+              <div className="mt-20 flex items-center justify-center gap-x-6">
                 <a
                   href="/auth/signup"
                   className="rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"

@@ -310,12 +310,12 @@ export default function OrganizationSetupPage() {
       <div className="container mx-auto px-4 py-8 max-w-4xl">
         {/* Header */}
         <div className="mb-8">
-          <div className="flex items-center gap-3 mb-4">
+          <div className="flex items-center gap-4 mb-4">
             <div className="p-2 bg-primary/10 rounded-lg">
               <Building2 className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <H1 className="text-3xl font-bold">Welcome! Let's Get Started</H1>
+              <H1 className="text-3xl font-bold text-foreground">Welcome! Let's Get Started</H1>
               <Lead className="text-muted-foreground">
                 Create your first organization to get started
               </Lead>
@@ -418,14 +418,14 @@ export default function OrganizationSetupPage() {
 
         {/* Success/Error Messages */}
         {success && (
-          <div className="mb-6 p-4 bg-green-500/10 border border-green-200 rounded-lg flex items-center gap-3">
+          <div className="mb-6 p-4 bg-green-500/10 border border-green-200 rounded-lg flex items-center gap-4">
             <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" />
             <P className="text-green-800">{success}</P>
           </div>
         )}
 
         {error && (
-          <div className="mb-6 p-4 bg-red-500/10 border border-red-200 rounded-lg flex items-center gap-3">
+          <div className="mb-6 p-4 bg-red-500/10 border border-red-200 rounded-lg flex items-center gap-4">
             <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
             <P className="text-red-800">{error}</P>
           </div>
@@ -524,7 +524,7 @@ export default function OrganizationSetupPage() {
                           <Badge className="mb-2">Most Popular</Badge>
                         )}
                         <CardTitle className="text-xl">{plan.name}</CardTitle>
-                        <div className="text-3xl font-bold">
+                        <div className="text-3xl font-bold text-foreground">
                           ${plan.price}
                           <span className="text-sm font-normal text-muted-foreground">
                             /{plan.interval}

@@ -1,6 +1,6 @@
 /**
  * Super Admin Dashboard
- * 
+ *
  * Global dashboard for super admins to manage all tenants.
  * Only accessible to users with SUPER_ADMIN role.
  */
@@ -8,7 +8,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
+import { usePermissions } from '@/hooks/usePermissions';
 import {
   Card,
   CardContent,
@@ -17,14 +19,14 @@ import {
   CardTitle,
 } from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
-import { H1, H2, P } from '@/components/common/Typography';
+import { H1, H2, H3, P } from '@/components/common/Typography';
 import { Badge } from '@/components/common/Badge';
 import { Input } from '@/components/common/Input';
-import { 
-  Building2, 
-  Users, 
-  CreditCard, 
-  TrendingUp, 
+import {
+  Building2,
+  Users,
+  CreditCard,
+  TrendingUp,
   Plus,
   Settings,
   Eye,
@@ -90,9 +92,34 @@ interface SuperAdminStats {
 }
 
 export default function SuperAdminPage() {
-  const { user, isAuthenticated, isLoading } = useAuth();
+  const router = useRouter();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { hasPermission, isLoading: permissionsLoading } = usePermissions();
   const [stats, setStats] = useState<SuperAdminStats | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // ✅ Super Admin Only Access
+  useEffect(() => {
+    if (authLoading || permissionsLoading) return;
+
+    if (!isAuthenticated || !user) {
+      router.push('/auth/login');
+      return;
+    }
+
+    if (!hasPermission('super_admin:view_dashboard')) {
+      router.push('/dashboard');
+      toast.error('Access denied. Super Admin only.');
+      return;
+    }
+  }, [
+    isAuthenticated,
+    user,
+    authLoading,
+    permissionsLoading,
+    router,
+    hasPermission,
+  ]);
 
   // Delete confirmation modal states
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -342,7 +369,7 @@ export default function SuperAdminPage() {
           Authorization: `Bearer ${token}`,
         },
       });
-      
+
       if (response.ok) {
         const data = await response.json();
         setStats(data);
@@ -357,7 +384,7 @@ export default function SuperAdminPage() {
     }
   };
 
-  if (isLoading || loading) {
+  if (authLoading || permissionsLoading || loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
@@ -374,7 +401,7 @@ export default function SuperAdminPage() {
         <Card className="w-full max-w-md">
           <CardContent className="pt-6">
             <div className="text-center">
-              <H1 className="text-xl mb-2">Access Denied</H1>
+              <H3 className="mb-2">Access Denied</H3>
               <P className="text-muted-foreground">
                 You need super admin privileges to access this page.
               </P>
@@ -389,7 +416,7 @@ export default function SuperAdminPage() {
     <div className="container mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <H1 className="text-3xl font-bold">Super Admin Dashboard</H1>
+          <H1>Super Admin Dashboard</H1>
           <P className="text-muted-foreground mt-2">
             Manage all tenants and system-wide settings
           </P>
@@ -419,7 +446,9 @@ export default function SuperAdminPage() {
             <Building2 className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats?.totalTenants || 0}</div>
+            <div className="text-2xl font-bold text-foreground">
+              {stats?.totalTenants || 0}
+            </div>
             <P className="text-xs text-muted-foreground">
               {stats?.activeTenants || 0} active • {stats?.inactiveTenants || 0}{' '}
               inactive
@@ -433,7 +462,9 @@ export default function SuperAdminPage() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats?.totalUsers || 0}</div>
+            <div className="text-2xl font-bold text-foreground">
+              {stats?.totalUsers || 0}
+            </div>
             <P className="text-xs text-muted-foreground">
               {stats?.activeUsers || 0} active • {stats?.inactiveUsers || 0}{' '}
               inactive
@@ -449,7 +480,7 @@ export default function SuperAdminPage() {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold text-foreground">
               ${stats?.monthlyRecurringRevenue?.toLocaleString() || '0'}
             </div>
             <P className="text-xs text-muted-foreground">
@@ -464,7 +495,7 @@ export default function SuperAdminPage() {
             <Settings className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold text-foreground">
               {(stats?.totalAdmins || 0) + (stats?.totalSuperAdmins || 0)}
             </div>
             <P className="text-xs text-muted-foreground">
@@ -482,7 +513,7 @@ export default function SuperAdminPage() {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold text-foreground">
               {stats?.averageUsersPerTenant || '0.00'}
             </div>
             <P className="text-xs text-muted-foreground">
@@ -546,12 +577,12 @@ export default function SuperAdminPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
             <div>
-            <CardTitle>Recent Tenants</CardTitle>
-            <CardDescription>
+              <CardTitle>Recent Tenants</CardTitle>
+              <CardDescription>
                 Quick overview of recent organizations
-            </CardDescription>
+              </CardDescription>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-4">
               {totalPages > 1 && (
                 <P className="text-sm text-muted-foreground">
                   Page {currentPage} of {totalPages}
@@ -571,7 +602,7 @@ export default function SuperAdminPage() {
               {currentTenants.map((tenant) => (
                 <div
                   key={tenant.id}
-                  className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors"
+                  className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors"
                 >
                   <div className="flex items-center space-x-3">
                     <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
@@ -586,17 +617,17 @@ export default function SuperAdminPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="text-right mr-2 space-y-1">
-                      <div className="flex items-center gap-1 justify-end">
+                      <div className="flex items-center gap-2 justify-end">
                         <Badge
                           variant={tenant.isActive ? 'default' : 'secondary'}
                           className="text-xs"
                         >
-                      {tenant.isActive ? 'Active' : 'Inactive'}
-                    </Badge>
+                          {tenant.isActive ? 'Active' : 'Inactive'}
+                        </Badge>
                         <Badge
                           className={`text-xs ${
                             tenant.subscription === 'FREE'
-                              ? 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-200'
+                              ? 'bg-muted text-muted-foreground'
                               : tenant.subscription === 'PRO'
                                 ? 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200'
                                 : 'bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-200'
@@ -606,8 +637,8 @@ export default function SuperAdminPage() {
                         </Badge>
                       </div>
                       <P className="text-xs text-muted-foreground">
-                      {tenant.userCount} users
-                    </P>
+                        {tenant.userCount} users
+                      </P>
                     </div>
                     <Button
                       size="sm"
@@ -710,7 +741,7 @@ export default function SuperAdminPage() {
                   size="sm"
                   onClick={goToPreviousPage}
                   disabled={currentPage === 1}
-                  className="gap-1"
+                  className="gap-2"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   Previous
@@ -732,24 +763,24 @@ export default function SuperAdminPage() {
                       </Button>
                     )
                   )}
-              </div>
-              
+                </div>
+
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={goToNextPage}
                   disabled={currentPage === totalPages}
-                  className="gap-1"
+                  className="gap-2"
                 >
                   Next
                   <ChevronRight className="h-4 w-4" />
                 </Button>
-                </div>
+              </div>
             )}
           </CardContent>
         </Card>
-              </div>
-              
+      </div>
+
       {/* Delete Confirmation Modal */}
       {showDeleteModal && tenantToDelete && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
@@ -779,7 +810,7 @@ export default function SuperAdminPage() {
                   <li>All settings and configurations</li>
                 </ul>
               </div>
-              
+
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground">
                   Type{' '}
@@ -797,8 +828,8 @@ export default function SuperAdminPage() {
                   autoFocus
                 />
               </div>
-              
-              <div className="flex gap-3 pt-4">
+
+              <div className="flex gap-4 pt-4">
                 <Button
                   variant="outline"
                   onClick={cancelDeleteTenant}
@@ -815,17 +846,17 @@ export default function SuperAdminPage() {
                   <Trash2 className="h-4 w-4 mr-2" />
                   Delete Permanently
                 </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       )}
 
       {/* Suspend/Activate Confirmation Modal */}
       {showSuspendModal && tenantToSuspend && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
           <Card className="w-full max-w-md">
-        <CardHeader>
+            <CardHeader>
               <CardTitle className="text-xl font-semibold flex items-center gap-2">
                 {tenantToSuspend.isActive ? (
                   <>
@@ -839,7 +870,7 @@ export default function SuperAdminPage() {
                   </>
                 )}
               </CardTitle>
-        </CardHeader>
+            </CardHeader>
             <CardContent className="space-y-4">
               <P className="text-muted-foreground">
                 Are you sure you want to{' '}
@@ -874,9 +905,9 @@ export default function SuperAdminPage() {
                 </div>
               )}
 
-              <div className="flex gap-3 pt-4">
-            <Button 
-              variant="outline" 
+              <div className="flex gap-4 pt-4">
+                <Button
+                  variant="outline"
                   onClick={cancelSuspendTenant}
                   className="flex-1"
                 >
@@ -898,7 +929,7 @@ export default function SuperAdminPage() {
                       Activate
                     </>
                   )}
-            </Button>
+                </Button>
               </div>
             </CardContent>
           </Card>
@@ -932,7 +963,7 @@ export default function SuperAdminPage() {
                 {['FREE', 'PRO', 'ENTERPRISE'].map((plan) => (
                   <label
                     key={plan}
-                    className={`flex items-center gap-3 p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                    className={`flex items-center gap-4 p-4 border-2 rounded-lg cursor-pointer transition-all ${
                       selectedPlan === plan
                         ? 'border-primary bg-primary/5'
                         : 'border-border hover:border-primary/50'
@@ -964,15 +995,15 @@ export default function SuperAdminPage() {
                 ))}
               </div>
 
-              <div className="flex gap-3 pt-4">
-            <Button 
-              variant="outline" 
+              <div className="flex gap-4 pt-4">
+                <Button
+                  variant="outline"
                   onClick={cancelChangePlan}
                   className="flex-1"
-            >
+                >
                   Cancel
-            </Button>
-            <Button 
+                </Button>
+                <Button
                   onClick={confirmChangePlan}
                   disabled={
                     !selectedPlan ||
@@ -982,10 +1013,10 @@ export default function SuperAdminPage() {
                 >
                   <CreditCard className="h-4 w-4 mr-2" />
                   Update Plan
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       )}
     </div>

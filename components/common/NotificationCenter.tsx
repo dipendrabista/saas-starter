@@ -197,7 +197,7 @@ export function NotificationCenter({
                             <h4 className="text-sm font-medium">
                               {notification.title}
                             </h4>
-                            <p className="text-sm text-muted-foreground mt-1">
+                            <p className="text-sm text-muted-foreground mt-2">
                               {notification.message}
                             </p>
                             <div className="flex items-center justify-between mt-2">
@@ -251,7 +251,7 @@ export function NotificationCenter({
           </div>
 
           {localNotifications.length > 0 && (
-            <div className="p-3 border-t bg-muted/30">
+            <div className="p-4 border-t bg-muted/30">
               <Button
                 variant="ghost"
                 size="sm"

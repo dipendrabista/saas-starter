@@ -38,68 +38,98 @@ export async function GET(
             where: { isActive: true },
           });
 
-          // Format the response with real organization data
-          const formattedOrganization = {
-            id: organization.id,
-            name: organization.name,
-            description: organization.description,
-            logo: null, // TODO: Add logo field to database schema
-            website: null, // TODO: Add website field to database schema
-            slug: organization.slug,
-            isActive: organization.isActive,
-            createdAt: organization.createdAt.toISOString(),
-            updatedAt: organization.updatedAt.toISOString(),
-            members: (() => {
-              // Get team members from organization settings
-              try {
-                if (organization.settings) {
-                  const settings = JSON.parse(organization.settings);
-                  const members = settings.members || [];
+        // Get members with current roles from database
+        let membersWithCurrentRoles = [];
+        try {
+          // Get members from organization settings first (for basic info)
+          let membersFromSettings = [];
+          if (organization.settings) {
+            const settings = JSON.parse(organization.settings);
+            membersFromSettings = settings.members || [];
+          }
 
-                  console.log('Organization members from settings:', {
-                    organizationId: params.id,
-                    membersCount: members.length,
-                    members: members.map((m: any) => ({
-                      id: m.id,
-                      email: m.email,
-                      role: m.role,
-                    })),
-                  });
-
-                  if (members.length > 0) {
-                    // Return members from organization settings
-                    return members;
+          // Get current roles from database for each member
+          membersWithCurrentRoles = await Promise.all(
+            membersFromSettings.map(async (member: any) => {
+              // Get user's current role from database
+              const userWithRoles = await prisma.user.findUnique({
+                where: { id: member.id },
+                include: {
+                  userRoles: {
+                    where: { isActive: true },
+                    include: {
+                      role: true
+                    }
                   }
                 }
-              } catch (error) {
-                console.error('Error parsing organization settings:', error);
-              }
-
-              // Fallback: return the organization owner as the only member
-              const fallbackMembers = user
-                ? [
-                    {
-                      id: user.id,
-                      name: user.name,
-                      email: user.email,
-                      role: 'tenant_admin',
-                      joinedAt: organization.createdAt.toISOString(),
-                    },
-                  ]
-                : [];
-
-              console.log('Using fallback members:', {
-                organizationId: params.id,
-                membersCount: fallbackMembers.length,
-                members: fallbackMembers.map((m) => ({
-                  id: m.id,
-                  email: m.email,
-                  role: m.role,
-                })),
               });
 
-              return fallbackMembers;
-            })(),
+              if (userWithRoles && userWithRoles.userRoles.length > 0) {
+                // Get the highest priority role
+                const rolePriority = {
+                  'super_admin': 1,
+                  'tenant_admin': 2,
+                  'organization_manager': 3,
+                  'member': 4,
+                  'viewer': 5,
+                  'guest': 6,
+                };
+
+                const highestPriorityRole = userWithRoles.userRoles.reduce((prev, current) => {
+                  const prevPriority = rolePriority[prev.role.slug] || 999;
+                  const currentPriority = rolePriority[current.role.slug] || 999;
+                  return currentPriority < prevPriority ? current : prev;
+                });
+
+                return {
+                  ...member,
+                  role: highestPriorityRole.role.slug,
+                  roleName: highestPriorityRole.role.name
+                };
+              }
+
+              // Fallback to settings role if no RBAC role found
+              return member;
+            })
+          );
+
+          console.log('Organization members with current roles:', {
+            organizationId: params.id,
+            membersCount: membersWithCurrentRoles.length,
+            members: membersWithCurrentRoles.map((m: any) => ({
+              id: m.id,
+              email: m.email,
+              role: m.role,
+            })),
+          });
+        } catch (error) {
+          console.error('Error getting members with current roles:', error);
+          // Fallback: return the organization owner as the only member
+          membersWithCurrentRoles = user
+            ? [
+                {
+                  id: user.id,
+                  name: user.name,
+                  email: user.email,
+                  role: 'tenant_admin',
+                  joinedAt: organization.createdAt.toISOString(),
+                },
+              ]
+            : [];
+        }
+
+        // Format the response with real organization data
+        const formattedOrganization = {
+          id: organization.id,
+          name: organization.name,
+          description: organization.description,
+          logo: null, // TODO: Add logo field to database schema
+          website: null, // TODO: Add website field to database schema
+          slug: organization.slug,
+          isActive: organization.isActive,
+          createdAt: organization.createdAt.toISOString(),
+          updatedAt: organization.updatedAt.toISOString(),
+          members: membersWithCurrentRoles,
             pendingInvites: (() => {
               // Get pending invites from organization settings
               try {

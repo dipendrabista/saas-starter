@@ -43,6 +43,7 @@ interface SimpleUser {
 interface LoginCredentials {
   email: string;
   password: string;
+  rememberMe?: boolean;
 }
 
 interface RegisterCredentials {

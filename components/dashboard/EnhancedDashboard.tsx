@@ -317,7 +317,7 @@ export function EnhancedDashboard() {
           <H1 className="text-3xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
             Welcome back, {user?.name || 'User'}!
           </H1>
-          <P className="text-muted-foreground mt-1">
+          <P className="text-muted-foreground mt-2">
             Here's what's happening with {tenant?.name || 'your organization'}{' '}
             today.
           </P>
@@ -419,7 +419,7 @@ export function EnhancedDashboard() {
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-2xl font-bold text-foreground">
                 {stats.users.total.toLocaleString()}
               </div>
               <div className="flex items-center text-xs text-muted-foreground">
@@ -455,7 +455,7 @@ export function EnhancedDashboard() {
               <DollarSign className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-2xl font-bold text-foreground">
                 {formatCurrency(stats.revenue.monthly)}
               </div>
               <div className="flex items-center text-xs text-muted-foreground">
@@ -483,7 +483,7 @@ export function EnhancedDashboard() {
                     }}
                   ></div>
                 </div>
-                <P className="text-xs text-muted-foreground mt-1">
+                <P className="text-xs text-muted-foreground mt-2">
                   {formatCurrency(stats.revenue.monthly)} of{' '}
                   {formatCurrency(stats.revenue.target)} target
                 </P>
@@ -500,7 +500,7 @@ export function EnhancedDashboard() {
               <Activity className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-2xl font-bold text-foreground">
                 {stats.subscriptions.active.toLocaleString()}
               </div>
               <div className="flex items-center text-xs text-muted-foreground">
@@ -536,7 +536,7 @@ export function EnhancedDashboard() {
               <Shield className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-2xl font-bold text-foreground">
                 {stats.system.uptime.toFixed(1)}%
               </div>
               <div className="flex items-center text-xs text-muted-foreground">
@@ -546,11 +546,11 @@ export function EnhancedDashboard() {
                 </span>
               </div>
               <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-2">
                   <Cpu className="h-3 w-3" />
                   <span>{stats.system.performance}% CPU</span>
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-2">
                   <HardDrive className="h-3 w-3" />
                   <span>{stats.system.storage}% Storage</span>
                 </div>
@@ -604,7 +604,7 @@ export function EnhancedDashboard() {
                         <P className="text-xs text-muted-foreground">
                           {activity.description}
                         </P>
-                        <div className="flex items-center gap-2 mt-1">
+                        <div className="flex items-center gap-2 mt-2">
                           <Clock className="h-3 w-3 text-muted-foreground" />
                           <span className="text-xs text-muted-foreground">
                             {new Date(activity.timestamp).toLocaleTimeString()}

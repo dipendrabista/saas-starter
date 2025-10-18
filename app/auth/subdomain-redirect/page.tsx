@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { SubdomainRedirect } from '@/components/auth/SubdomainRedirect';
 import { useAuth } from '@/hooks/useAuth';
+import { H2 } from '@/components/common/Typography';
 
 export default function SubdomainRedirectPage() {
   const router = useRouter();
@@ -68,9 +69,9 @@ export default function SubdomainRedirectPage() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <h2 className="text-2xl font-bold text-destructive mb-4">
+          <H2>
             Invalid Redirect
-          </h2>
+          </H2>
           <p className="text-muted-foreground mb-4">
             No tenant subdomain provided.
           </p>

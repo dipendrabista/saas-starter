@@ -95,7 +95,7 @@ export function EmptyState({
 
       {/* Actions */}
       {(action || secondaryAction) && (
-        <div className="flex items-center gap-3 mt-6">
+        <div className="flex items-center gap-4 mt-6">
           {action && (
             <Button onClick={action.onClick}>
               {action.label}

@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { useAuth } from '@/hooks/useAuth';
+import { usePermissions, useOrganizationPermissions } from '@/hooks/usePermissions';
 import {
   Card,
   CardContent,
@@ -13,14 +15,6 @@ import { Button } from '@/components/common/Button';
 import { Badge } from '@/components/common/Badge';
 import { Label } from '@/components/common/Label';
 import { H1, H2, H3, P, Lead } from '@/components/common/Typography';
-import {
-  Modal,
-  ModalContent,
-  ModalDescription,
-  ModalFooter,
-  ModalHeader,
-  ModalTitle,
-} from '@/components/common/Modal';
 import {
   Building2,
   Users,
@@ -35,6 +29,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { makeAuthenticatedRequest } from '@/hooks/useAuth';
+import { getRoleDisplayName } from '@/lib/constants/roles';
 
 interface Organization {
   id: string;
@@ -70,10 +65,11 @@ interface Organization {
 export default function OrganizationDashboardPage() {
   const params = useParams();
   const router = useRouter();
+  const { hasPermission } = usePermissions();
+  const orgPerms = useOrganizationPermissions();
   const [organization, setOrganization] = useState<Organization | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   const organizationId = params.id as string;
@@ -151,10 +147,18 @@ export default function OrganizationDashboardPage() {
 
   const getRoleBadgeVariant = (role: string) => {
     switch (role) {
+      case 'super_admin':
+        return 'destructive';
       case 'tenant_admin':
         return 'default';
-      case 'member':
+      case 'organization_manager':
         return 'secondary';
+      case 'member':
+        return 'outline';
+      case 'viewer':
+        return 'secondary';
+      case 'guest':
+        return 'outline';
       default:
         return 'outline';
     }
@@ -211,38 +215,44 @@ export default function OrganizationDashboardPage() {
               )}
             </div>
             <div>
-              <H1 className="mb-1">{organization.name}</H1>
+              <H1 className="mb-2">{organization.name}</H1>
               <P className="text-muted-foreground">
                 Created on {formatDate(organization.createdAt)}
               </P>
             </div>
           </div>
           <div className="flex items-center space-x-2">
-            <Button
-              variant="outline"
-              onClick={() =>
-                router.push(`/organization/${organizationId}/settings`)
-              }
-            >
-              <Settings className="h-4 w-4 mr-2" />
-              Settings
-            </Button>
-            <Button
-              onClick={() =>
-                router.push(`/organization/${organizationId}/team`)
-              }
-            >
-              <Users className="h-4 w-4 mr-2" />
-              Manage Team
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={deleteOrganization}
-              disabled={loading}
-            >
-              <Trash2 className="h-4 w-4 mr-2" />
-              Delete Organization
-            </Button>
+            {orgPerms.canUpdateSettings && (
+              <Button
+                variant="outline"
+                onClick={() =>
+                  router.push(`/organization/${organizationId}/settings`)
+                }
+              >
+                <Settings className="h-4 w-4 mr-2" />
+                Settings
+              </Button>
+            )}
+            {orgPerms.canManageTeams && (
+              <Button
+                onClick={() =>
+                  router.push(`/organization/${organizationId}/team`)
+                }
+              >
+                <Users className="h-4 w-4 mr-2" />
+                Manage Team
+              </Button>
+            )}
+            {orgPerms.canDeleteOrganization && (
+              <Button
+                variant="destructive"
+                onClick={deleteOrganization}
+                disabled={loading}
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                Delete Organization
+              </Button>
+            )}
           </div>
         </div>
 
@@ -255,7 +265,7 @@ export default function OrganizationDashboardPage() {
                   <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold">
+                  <p className="text-2xl font-bold text-foreground">
                     {organization.members.length}
                   </p>
                   <p className="text-sm text-muted-foreground">Team Members</p>
@@ -271,7 +281,7 @@ export default function OrganizationDashboardPage() {
                   <Mail className="h-5 w-5 text-orange-600 dark:text-orange-400" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold">
+                  <p className="text-2xl font-bold text-foreground">
                     {organization.pendingInvites.length}
                   </p>
                   <p className="text-sm text-muted-foreground">
@@ -289,7 +299,7 @@ export default function OrganizationDashboardPage() {
                   <Calendar className="h-5 w-5 text-green-600 dark:text-green-400" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold">
+                  <p className="text-2xl font-bold text-foreground">
                     {Math.floor(
                       (Date.now() -
                         new Date(organization.createdAt).getTime()) /
@@ -361,7 +371,7 @@ export default function OrganizationDashboardPage() {
                 <Label className="text-sm font-medium text-muted-foreground">
                   Status
                 </Label>
-                <div className="mt-1">
+                <div className="mt-2">
                   <Badge
                     variant={organization.isActive ? 'default' : 'secondary'}
                   >
@@ -401,17 +411,19 @@ export default function OrganizationDashboardPage() {
                   <p className="text-sm text-muted-foreground">
                     No team members yet
                   </p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="mt-2"
-                    onClick={() =>
-                      router.push(`/organization/${organizationId}/team`)
-                    }
-                  >
-                    <Plus className="h-4 w-4 mr-1" />
-                    Invite Members
-                  </Button>
+                  {orgPerms.canInviteMembers && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mt-2"
+                      onClick={() =>
+                        router.push(`/organization/${organizationId}/team`)
+                      }
+                    >
+                      <Plus className="h-4 w-4 mr-1" />
+                      Invite Members
+                    </Button>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -437,7 +449,7 @@ export default function OrganizationDashboardPage() {
                         </div>
                       </div>
                       <Badge variant={getRoleBadgeVariant(member.role)}>
-                        {member.role}
+                        {getRoleDisplayName(member.role)}
                       </Badge>
                     </div>
                   ))}
@@ -461,7 +473,7 @@ export default function OrganizationDashboardPage() {
                 {organization.pendingInvites.map((invite) => (
                   <div
                     key={invite.id}
-                    className="flex items-center justify-between p-3 bg-muted/50 rounded-lg"
+                    className="flex items-center justify-between p-4 bg-muted/50 rounded-lg"
                   >
                     <div className="flex items-center space-x-3">
                       <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center">
@@ -475,7 +487,7 @@ export default function OrganizationDashboardPage() {
                       </div>
                     </div>
                     <div className="flex items-center space-x-2">
-                      <Badge variant="outline">{invite.role}</Badge>
+                      <Badge variant="outline">{getRoleDisplayName(invite.role)}</Badge>
                       <Badge variant="secondary">
                         Expires {formatDate(invite.expiresAt)}
                       </Badge>

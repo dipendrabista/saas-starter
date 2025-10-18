@@ -78,7 +78,7 @@ export function OrganizationContext({ children }: OrganizationContextProps) {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Card className="w-[500px]">
           <CardHeader>
-            <CardTitle className="text-2xl font-bold">
+            <CardTitle className="text-2xl font-bold text-foreground">
               No Organization
             </CardTitle>
             <CardDescription>No organization context available</CardDescription>
@@ -112,7 +112,7 @@ export function OrganizationContext({ children }: OrganizationContextProps) {
                 </div>
               )}
               <div>
-                <H1 className="text-xl font-bold">{organization.name}</H1>
+                <H1 className="text-xl font-bold text-foreground">{organization.name}</H1>
                 <div className="flex items-center space-x-2">
                   <Badge
                     variant={organization.isActive ? 'default' : 'secondary'}

@@ -322,12 +322,11 @@ export async function POST(request: NextRequest) {
         redirectUrl = '/super-admin';
       } else if (
         isMainDomain &&
-        (updatedUser.role === 'tenant_admin' ||
-          updatedUser.role === 'tenant_admin')
+        updatedUser.tenantId
       ) {
-        // Tenant Admin logging in on main domain - redirect to tenant subdomain with auth tokens
+        // Any user with a tenant logging in on main domain - redirect to tenant subdomain with auth tokens
         const tenantSubdomain = userTenant?.subdomain;
-        console.log('Google OAuth - Admin on main domain:', {
+        console.log('Google OAuth - User on main domain:', {
           tenantSubdomain,
           hasTenant: !!tenantSubdomain,
         });
@@ -359,12 +358,11 @@ export async function POST(request: NextRequest) {
         }
       } else if (
         subdomain &&
-        (updatedUser.role === 'tenant_admin' ||
-          updatedUser.role === 'tenant_admin')
+        updatedUser.tenantId
       ) {
-        // Tenant Admin logging in on subdomain - check if they belong to this tenant
+        // Any user with a tenant logging in on subdomain - check if they belong to this tenant
         const tenantSubdomain = userTenant?.subdomain;
-        console.log('Google OAuth - Admin on subdomain:', {
+        console.log('Google OAuth - User on subdomain:', {
           currentSubdomain: subdomain,
           userTenantSubdomain: tenantSubdomain,
           isCorrectTenant: subdomain === tenantSubdomain,
@@ -403,6 +401,10 @@ export async function POST(request: NextRequest) {
             console.log('Google OAuth - No tenant found, redirecting to setup');
           }
         }
+      } else if (!updatedUser.tenantId) {
+        // User doesn't have a tenant - go to setup
+        redirectUrl = '/setup/organization';
+        console.log('Google OAuth - User has no tenant, redirecting to setup');
       } else {
         // Default case - go to dashboard
         redirectUrl = '/dashboard';

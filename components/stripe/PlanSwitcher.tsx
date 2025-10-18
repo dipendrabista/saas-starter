@@ -196,7 +196,7 @@ export function PlanSwitcher({
                 </div>
                 <CardDescription>{plan.description}</CardDescription>
                 <div className="mt-2">
-                  <span className="text-2xl font-bold">${price}</span>
+                  <span className="text-2xl font-bold text-foreground">${price}</span>
                   <span className="text-muted-foreground">
                     /{selectedInterval === 'year' ? 'year' : 'month'}
                   </span>

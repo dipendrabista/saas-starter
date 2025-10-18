@@ -135,7 +135,7 @@ export function EnhancedFeatures() {
             </P>
           </div>
 
-          <div className="mx-auto mt-16 grid max-w-2xl grid-cols-1 gap-8 lg:max-w-none lg:grid-cols-3">
+          <div className="mx-auto mt-26 grid max-w-2xl grid-cols-1 gap-8 lg:max-w-none lg:grid-cols-3">
             {[...Array(6)].map((_, index) => (
               <Card key={index} className="relative group animate-pulse">
                 <CardHeader>
@@ -172,7 +172,7 @@ export function EnhancedFeatures() {
             </P>
           </div>
 
-          <div className="mx-auto mt-16 max-w-md">
+          <div className="mx-auto mt-26 max-w-md">
             <Card>
               <CardContent className="p-6 text-center">
                 <XCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
@@ -202,7 +202,7 @@ export function EnhancedFeatures() {
             </P>
           </div>
 
-          <div className="mx-auto mt-16 max-w-md">
+          <div className="mx-auto mt-26 max-w-md">
             <Card>
               <CardContent className="p-6 text-center">
                 <Star className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
@@ -242,7 +242,7 @@ export function EnhancedFeatures() {
 
         {/* Category Filter */}
         {categories.length > 1 && (
-          <div className="mt-12 flex justify-center">
+          <div className="mt-22 flex justify-center">
             <div className="flex space-x-2 p-1 bg-muted rounded-lg">
               {categories.map((category) => (
                 <Button
@@ -259,7 +259,7 @@ export function EnhancedFeatures() {
           </div>
         )}
 
-        <div className="mx-auto mt-16 grid max-w-2xl grid-cols-1 gap-8 lg:max-w-none lg:grid-cols-3">
+        <div className="mx-auto mt-26 grid max-w-2xl grid-cols-1 gap-8 lg:max-w-none lg:grid-cols-3">
           {features
             .filter(
               (feature) =>

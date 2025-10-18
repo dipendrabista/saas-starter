@@ -60,7 +60,7 @@ export function MemberDashboard() {
       {/* Welcome Section */}
       <div className="flex items-center justify-between">
         <div>
-          <H1 className="text-3xl font-bold">
+          <H1 className="text-3xl font-bold text-foreground">
             {getGreeting()}, {user?.name || 'Member'}!
           </H1>
           <Lead className="text-muted-foreground mt-2">
@@ -68,7 +68,7 @@ export function MemberDashboard() {
           </Lead>
           {/* Tenant Information */}
           {user?.tenant && (
-            <div className="flex items-center gap-2 mt-3">
+            <div className="flex items-center gap-2 mt-4">
               <Building2 className="h-4 w-4 text-muted-foreground" />
               <span className="text-sm text-muted-foreground">
                 Working in:{' '}
@@ -82,6 +82,59 @@ export function MemberDashboard() {
         <div className="flex items-center space-x-2">
           <RoleBadge role={user?.role || 'member'} showIcon={true} />
         </div>
+      </div>
+
+      {/* My Quick Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card>
+          <CardHeader className="pb-3">
+            <CardDescription>My Organizations</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-foreground">1</div>
+            <P className="text-xs text-muted-foreground mt-2">
+              Active memberships
+            </P>
+          </CardContent>
+        </Card>
+
+        {hasPermission('project:read') && (
+          <Card>
+            <CardHeader className="pb-3">
+              <CardDescription>My Projects</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-foreground">0</div>
+              <P className="text-xs text-muted-foreground mt-2">
+                Assigned projects
+              </P>
+            </CardContent>
+          </Card>
+        )}
+
+        {hasPermission('file:read') && (
+          <Card>
+            <CardHeader className="pb-3">
+              <CardDescription>My Files</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-foreground">0</div>
+              <P className="text-xs text-muted-foreground mt-2">
+                Uploaded files
+              </P>
+            </CardContent>
+          </Card>
+        )}
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardDescription>Recent Activity</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-foreground">0</div>
+            <P className="text-xs text-muted-foreground mt-2">This week</P>
+          </CardContent>
+        </Card>
       </div>
 
       {/* ✅ Database-driven: Organization Information - Based on permissions */}
@@ -129,8 +182,8 @@ export function MemberDashboard() {
                 <h4 className="text-sm font-medium text-foreground">
                   Your Role
                 </h4>
-                <Badge variant={getRoleBadgeVariant(user.role)}>
-                  {user.role}
+                <Badge variant={getRoleBadgeVariant(user?.role || 'member')}>
+                  {user?.role || 'member'}
                 </Badge>
               </div>
 
@@ -139,7 +192,7 @@ export function MemberDashboard() {
                   <h4 className="text-sm font-medium text-foreground">
                     Features
                   </h4>
-                  <div className="flex flex-wrap gap-1">
+                  <div className="flex flex-wrap gap-2">
                     <Badge variant="outline" className="text-xs">
                       Organization Management
                     </Badge>
@@ -210,7 +263,9 @@ export function MemberDashboard() {
             <User className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{user?.role || 'member'}</div>
+            <div className="text-2xl font-bold text-foreground">
+              {user?.role || 'member'}
+            </div>
             <P className="text-xs text-muted-foreground">
               In {currentOrganization?.name || 'organization'}
             </P>
@@ -223,7 +278,7 @@ export function MemberDashboard() {
             <Calendar className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold text-foreground">
               {currentOrganization?.joinedAt
                 ? new Date(currentOrganization.joinedAt).toLocaleDateString(
                     'en-US',
@@ -245,7 +300,7 @@ export function MemberDashboard() {
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold text-foreground">
               {user?.lastLoginAt
                 ? new Date(user.lastLoginAt).toLocaleDateString('en-US', {
                     month: 'short',
@@ -270,7 +325,7 @@ export function MemberDashboard() {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">Active</div>
+            <div className="text-2xl font-bold text-foreground">Active</div>
             <P className="text-xs text-muted-foreground">
               {user?.isActive ? 'Account active' : 'Account inactive'}
             </P>
@@ -292,14 +347,14 @@ export function MemberDashboard() {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              <div className="flex items-center space-x-3 p-3 rounded-lg border">
+              <div className="flex items-center space-x-3 p-4 rounded-lg border">
                 <div className="h-2 w-2 bg-green-500/100 rounded-full" />
                 <div className="flex-1">
                   <P className="text-sm font-medium">Logged in successfully</P>
                   <P className="text-xs text-muted-foreground">Just now</P>
                 </div>
               </div>
-              <div className="flex items-center space-x-3 p-3 rounded-lg border">
+              <div className="flex items-center space-x-3 p-4 rounded-lg border">
                 <div className="h-2 w-2 bg-blue-500/100 rounded-full" />
                 <div className="flex-1">
                   <P className="text-sm font-medium">Joined organization</P>
@@ -379,7 +434,7 @@ export function MemberDashboard() {
               <li>• Access organization resources</li>
               <li>• View your activity history</li>
             </ul>
-            <P className="text-sm mt-3">
+            <P className="text-sm mt-4">
               For administrative tasks like organization settings, tenant
               management, or subscription changes, please contact your
               organization owner or admin.

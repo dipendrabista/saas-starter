@@ -333,7 +333,7 @@ export function AuditDashboard() {
               <BarChart3 className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-2xl font-bold text-foreground">
                 {stats.summary.totalEvents.toLocaleString()}
               </div>
               <p className="text-xs text-muted-foreground">
@@ -350,7 +350,7 @@ export function AuditDashboard() {
               <Clock className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-2xl font-bold text-foreground">
                 {stats.summary.events24h.toLocaleString()}
               </div>
               <p className="text-xs text-muted-foreground">
@@ -365,7 +365,7 @@ export function AuditDashboard() {
               <AlertTriangle className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-2xl font-bold text-foreground">
                 {stats.summary.errorRate}%
               </div>
               <p className="text-xs text-muted-foreground">Failed operations</p>
@@ -380,7 +380,7 @@ export function AuditDashboard() {
               <User className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-2xl font-bold text-foreground">
                 {stats.topItems.actors.length}
               </div>
               <p className="text-xs text-muted-foreground">Unique actors</p>
@@ -402,7 +402,7 @@ export function AuditDashboard() {
             <div>
               <label className="text-sm font-medium">Search</label>
               <div className="relative">
-                <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <Search className="absolute left-3 top-4 h-4 w-4 text-muted-foreground" />
                 <input
                   type="text"
                   placeholder="Search actions..."

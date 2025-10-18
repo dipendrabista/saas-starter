@@ -172,7 +172,7 @@ export class AuthService {
       });
 
       // Generate tokens
-      const tokens = this.generateTokens(user);
+      const tokens = this.generateTokens(user, credentials.rememberMe);
 
       return {
         success: true,
@@ -360,7 +360,7 @@ export class AuthService {
   /**
    * Generate JWT tokens
    */
-  private generateTokens(user: any): { accessToken: string; refreshToken: string } {
+  private generateTokens(user: any, rememberMe: boolean = false): { accessToken: string; refreshToken: string } {
     const payload = {
       userId: user.id,
       email: user.email,
@@ -368,12 +368,16 @@ export class AuthService {
       organizationId: user.organizationId,
     };
 
+    // Set different expiration times based on rememberMe
+    const accessTokenExpiry = rememberMe ? '30d' : AUTH_CONFIG.jwt.expiresIn;
+    const refreshTokenExpiry = rememberMe ? '30d' : AUTH_CONFIG.jwt.refreshExpiresIn;
+
     const accessToken = jwt.sign(payload, AUTH_CONFIG.jwt.secret, {
-      expiresIn: AUTH_CONFIG.jwt.expiresIn,
+      expiresIn: accessTokenExpiry,
     });
 
     const refreshToken = jwt.sign(payload, AUTH_CONFIG.jwt.secret, {
-      expiresIn: AUTH_CONFIG.jwt.refreshExpiresIn,
+      expiresIn: refreshTokenExpiry,
     });
 
     return { accessToken, refreshToken };

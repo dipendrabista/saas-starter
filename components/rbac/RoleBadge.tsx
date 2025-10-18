@@ -38,7 +38,7 @@ export function RoleBadge({
 
   return (
     <Badge variant={badgeVariant} className={className}>
-      <span className="flex items-center gap-1">
+      <span className="flex items-center gap-2">
         {showIcon && getRoleIcon(role)}
         {displayName}
       </span>

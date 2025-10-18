@@ -77,7 +77,7 @@ import { prisma } from '@/lib/db';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { email, password } = body;
+    const { email, password, rememberMe } = body;
 
     // Validate input
     if (!email || !password) {
@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Attempt login
-    const result = await authService.login({ email, password });
+    const result = await authService.login({ email, password, rememberMe });
 
     if (!result.success) {
       // Log failed login attempt

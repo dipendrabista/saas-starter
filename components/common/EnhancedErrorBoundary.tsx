@@ -213,7 +213,7 @@ export class EnhancedErrorBoundary extends Component<Props, State> {
                 )}
 
               {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row gap-3">
+              <div className="flex flex-col sm:flex-row gap-4">
                 <Button onClick={this.handleRetry} className="flex-1">
                   <RefreshCw className="h-4 w-4 mr-2" />
                   Try Again

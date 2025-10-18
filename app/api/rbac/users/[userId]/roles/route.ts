@@ -133,6 +133,12 @@ export async function POST(
       },
     });
 
+    // Update legacy role field to match the assigned role
+    await prisma.user.update({
+      where: { id: userId },
+      data: { role: role.slug }
+    });
+
     // Audit log
     const auditContext = createAuditContextFromHeaders(request, user);
     await audit.logAuth(auditContext, 'role.assigned', {
@@ -252,6 +258,47 @@ export async function DELETE(
       data: {
         isActive: false,
       },
+    });
+
+    // Update legacy role field - set to the highest priority remaining active role
+    const remainingRoles = await prisma.userRole.findMany({
+      where: {
+        userId,
+        isActive: true,
+      },
+      include: {
+        role: true,
+      },
+      orderBy: {
+        role: {
+          slug: 'asc', // This will help prioritize roles
+        },
+      },
+    });
+
+    // Priority order: super_admin > tenant_admin > organization_manager > member > viewer > guest
+    const rolePriority = {
+      'super_admin': 1,
+      'tenant_admin': 2,
+      'organization_manager': 3,
+      'member': 4,
+      'viewer': 5,
+      'guest': 6,
+    };
+
+    let primaryRole = 'member'; // Default fallback
+    if (remainingRoles.length > 0) {
+      const highestPriorityRole = remainingRoles.reduce((prev, current) => {
+        const prevPriority = rolePriority[prev.role.slug] || 999;
+        const currentPriority = rolePriority[current.role.slug] || 999;
+        return currentPriority < prevPriority ? current : prev;
+      });
+      primaryRole = highestPriorityRole.role.slug;
+    }
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { role: primaryRole }
     });
 
     // Audit log

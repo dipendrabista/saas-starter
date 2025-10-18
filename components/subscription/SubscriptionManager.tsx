@@ -298,7 +298,7 @@ export function SubscriptionManager({
               <H3 className="text-lg font-semibold">
                 {currentSubscription.plan} Plan
               </H3>
-              <P className="text-2xl font-bold">
+              <P className="text-2xl font-bold text-foreground">
                 ${getPlanPrice(currentSubscription.plan)}
                 <Small className="text-sm font-normal text-muted-foreground">
                   /month
@@ -412,7 +412,7 @@ export function SubscriptionManager({
                 <div className="p-4 border rounded-lg">
                   <div className="flex items-center justify-between mb-2">
                     <H3 className="text-lg font-semibold">Pro Plan</H3>
-                    <P className="text-2xl font-bold">
+                    <P className="text-2xl font-bold text-foreground">
                       $29<Small className="text-sm font-normal">/month</Small>
                     </P>
                   </div>
@@ -433,7 +433,7 @@ export function SubscriptionManager({
                 <div className="p-4 border rounded-lg">
                   <div className="flex items-center justify-between mb-2">
                     <H3 className="text-lg font-semibold">Enterprise Plan</H3>
-                    <P className="text-2xl font-bold">
+                    <P className="text-2xl font-bold text-foreground">
                       $99<Small className="text-sm font-normal">/month</Small>
                     </P>
                   </div>

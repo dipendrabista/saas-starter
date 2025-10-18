@@ -151,7 +151,7 @@ export default function TenantDetailsPage() {
 
         <div className="flex items-center justify-between">
           <div>
-            <H1 className="text-3xl font-bold flex items-center gap-3">
+            <H1 className="text-3xl font-bold flex items-center gap-4">
               <Building2 className="h-8 w-8 text-primary" />
               {tenant.name}
             </H1>

@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { jwtService } from '@/lib/auth/jwt.service';
+import { userHasPermission } from '@/lib/rbac/permission-service';
 
 const prisma = new PrismaClient();
 
@@ -31,21 +32,57 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Check if user is admin
-    if (user.role !== 'tenant_admin' && user.role !== 'super_admin') {
+    // ✅ Database-driven: Check permissions
+    const hasPermission = await userHasPermission(user.id, 'permission:read');
+    if (!hasPermission) {
       return NextResponse.json(
-        { error: 'Unauthorized - Admin access required' },
+        { error: 'You do not have permission to view permissions' },
         { status: 403 }
       );
     }
 
-    const tenantId = user.role === 'super_admin' ? undefined : user.tenantId;
+    const isSuperAdmin = await userHasPermission(user.id, 'admin:super_access');
+    const tenantId = isSuperAdmin ? undefined : user.tenantId;
 
     // Build where clause
     const where: any = {
       ...(tenantId ? { OR: [{ tenantId }, { tenantId: null }] } : {}),
       isActive: true,
     };
+
+    // Filter out Super Admin specific permissions for non-Super Admin users
+    if (!isSuperAdmin) {
+      where.NOT = {
+        OR: [
+          // Super Admin specific permissions
+          { resource: 'super_admin' },
+          { name: { contains: 'super_admin' } },
+          { action: { contains: 'super_admin' } },
+          // Admin super access permission
+          { name: 'Admin: Super Access' },
+          { resource: 'admin', action: 'super_access' },
+          // Dashboard super admin permission
+          { name: 'Dashboard: View Super Admin' },
+          { resource: 'dashboard', action: 'view_super_admin' },
+          // Audit permissions for Super Admin only
+          { name: 'View All Tenant Audit Logs' },
+          { name: 'View Tenant Comparison' },
+          { name: 'View Platform-Wide Analytics' },
+          // RBAC Advanced permissions for Super Admin only
+          { name: 'Rbac Advanced: Manage System Roles' },
+          { name: 'Rbac Role: Create System Role' },
+          // Tenant Management Super Admin permissions
+          { name: 'Tenant Management: Impersonate Tenant' },
+          // Additional Super Admin specific resources
+          { resource: 'audit', action: 'view_all_tenants' },
+          { resource: 'audit_analytics', action: 'view_tenant_comparison' },
+          { resource: 'audit_analytics', action: 'view_platform_wide' },
+          { resource: 'rbac_advanced', action: 'manage_system_roles' },
+          { resource: 'rbac_role', action: 'create_system_role' },
+          { resource: 'tenant_management', action: 'impersonate_tenant' },
+        ],
+      };
+    }
 
     // Get unique resources
     const permissions = await prisma.permission.findMany({

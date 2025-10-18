@@ -39,7 +39,7 @@ export function Hero() {
             </Lead>
           </div>
           <div
-            className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4 animate-fade-in-up"
+            className="mt-20 flex flex-col sm:flex-row items-center justify-center gap-4 animate-fade-in-up"
             style={{ animationDelay: '0.4s' }}
           >
             <Button size="xl" variant="gradient" asChild className="group">

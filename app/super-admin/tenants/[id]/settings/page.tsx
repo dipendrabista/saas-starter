@@ -203,7 +203,7 @@ export default function TenantSettingsPage() {
 
         <div className="flex items-center justify-between">
           <div>
-            <H1 className="text-3xl font-bold flex items-center gap-3">
+            <H1 className="text-3xl font-bold flex items-center gap-4">
               <SettingsIcon className="h-8 w-8 text-primary" />
               Tenant Settings
             </H1>
@@ -246,7 +246,7 @@ export default function TenantSettingsPage() {
                 placeholder="Enter tenant slug"
                 className="font-mono"
               />
-              <P className="text-xs text-muted-foreground mt-1">
+              <P className="text-xs text-muted-foreground mt-2">
                 Used for identification and routing
               </P>
             </div>
@@ -273,7 +273,7 @@ export default function TenantSettingsPage() {
                 placeholder="subdomain"
                 className="font-mono"
               />
-              <P className="text-xs text-muted-foreground mt-1">
+              <P className="text-xs text-muted-foreground mt-2">
                 Tenant will be accessible at: {formData.subdomain || 'subdomain'}.localhost:3000
               </P>
             </div>
@@ -287,7 +287,7 @@ export default function TenantSettingsPage() {
                 placeholder="example.com"
                 className="font-mono"
               />
-              <P className="text-xs text-muted-foreground mt-1">
+              <P className="text-xs text-muted-foreground mt-2">
                 Configure a custom domain for this tenant
               </P>
             </div>
@@ -338,7 +338,7 @@ export default function TenantSettingsPage() {
         </Card>
 
         {/* Save Button */}
-        <div className="flex justify-end gap-3">
+        <div className="flex justify-end gap-4">
           <Button variant="outline" onClick={() => router.back()}>
             Cancel
           </Button>

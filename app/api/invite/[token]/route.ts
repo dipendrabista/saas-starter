@@ -273,6 +273,43 @@ export async function POST(
           settings: JSON.stringify(updatedSettings),
         },
       });
+
+      // Update user's role in the database and assign RBAC role
+      const roleSlug = inviteData.role;
+      
+      // Update legacy role field
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { role: roleSlug }
+      });
+
+      // Find the role ID for the assigned role
+      const role = await prisma.role.findFirst({
+        where: { slug: roleSlug }
+      });
+
+      if (role) {
+        // Check if user already has this role assigned
+        const existingUserRole = await prisma.userRole.findFirst({
+          where: {
+            userId: user.id,
+            roleId: role.id,
+            isActive: true
+          }
+        });
+
+        // If not already assigned, create the role assignment
+        if (!existingUserRole) {
+          await prisma.userRole.create({
+            data: {
+              userId: user.id,
+              roleId: role.id,
+              assignedBy: null, // System assigned through invite
+              isActive: true,
+            }
+          });
+        }
+      }
     }
 
     // Get organization and tenant details for subdomain redirect

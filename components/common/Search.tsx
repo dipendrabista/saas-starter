@@ -183,7 +183,7 @@ export function Search({
 
       {/* Search Results Dropdown */}
       {isOpen && (
-        <Card className="absolute top-full left-0 right-0 mt-1 z-50 max-h-96 overflow-y-auto">
+        <Card className="absolute top-full left-0 right-0 mt-2 z-50 max-h-96 overflow-y-auto">
           <div className="p-2">
             {/* Filters */}
             {showFilters && filters.length > 0 && (
@@ -242,7 +242,7 @@ export function Search({
                         </Badge>
                       </div>
                       {result.description && (
-                        <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
+                        <p className="text-xs text-muted-foreground mt-2 line-clamp-2">
                           {result.description}
                         </p>
                       )}

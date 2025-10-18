@@ -15,7 +15,7 @@ export function Footer() {
                   S
                 </span>
               </div>
-              <span className="text-xl font-bold">SaaS Starter</span>
+              <span className="text-xl font-bold text-foreground">SaaS Starter</span>
             </Link>
             <P className="max-w-xs text-sm">
               A fully optimized, production-ready Next.js SaaS Starter with
@@ -171,7 +171,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 border-t pt-8">
+        <div className="mt-22 border-t pt-8">
           <div className="flex flex-col items-center justify-between space-y-4 md:flex-row md:space-y-0">
             <p className="text-sm text-muted-foreground">
               © 2024 SaaS Starter. All rights reserved.

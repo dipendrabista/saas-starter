@@ -8,8 +8,12 @@
 
 import { useAuth } from '@/hooks/useAuth';
 import { usePermissions } from '@/hooks/usePermissions';
+import { H2, P } from '@/components/common/Typography';
 import { MemberDashboard } from '@/components/dashboard/MemberDashboard';
 import { AdminDashboard } from '@/components/dashboard/AdminDashboard';
+import { OrganizationManagerDashboard } from '@/components/dashboard/OrganizationManagerDashboard';
+import { ViewerDashboard } from '@/components/dashboard/ViewerDashboard';
+import { GuestDashboard } from '@/components/dashboard/GuestDashboard';
 import dynamic from 'next/dynamic';
 
 // Lazy load the enhanced dashboard component for fallback
@@ -26,7 +30,7 @@ const EnhancedDashboard = dynamic(
 
 export default function DashboardPage() {
   const { user, isLoading } = useAuth();
-  const { hasPermission, loading: permissionsLoading } = usePermissions();
+  const { hasPermission, isLoading: permissionsLoading } = usePermissions();
 
   if (isLoading || permissionsLoading) {
     return (
@@ -52,25 +56,40 @@ export default function DashboardPage() {
     return <AdminDashboard />;
   }
 
-  if (hasPermission('dashboard:view_member')) {
+  // Organization Manager gets dedicated dashboard
+  if (
+    user?.role === 'organization_manager' &&
+    hasPermission('dashboard:view_member')
+  ) {
+    return <OrganizationManagerDashboard />;
+  }
+
+  // Member gets member dashboard (only if they have view_member permission)
+  if (user?.role === 'member' && hasPermission('dashboard:view_member')) {
     return <MemberDashboard />;
   }
 
-  // ✅ Database-driven: Basic dashboard for users with 'dashboard:view' permission
+  // Viewer gets read-only dashboard (only if they are viewer role)
+  if (user?.role === 'viewer' && hasPermission('dashboard:view')) {
+    return <ViewerDashboard />;
+  }
+
+  // Guest gets minimal dashboard (only if they are guest role)
+  if (user?.role === 'guest') {
+    return <GuestDashboard />;
+  }
+
+  // Fallback for other roles with basic view permission
   if (hasPermission('dashboard:view')) {
-    return <EnhancedDashboard />;
+    return <ViewerDashboard />;
   }
 
   // No dashboard access
   return (
     <div className="flex items-center justify-center min-h-[400px]">
       <div className="text-center">
-        <h2 className="text-2xl font-semibold text-muted-foreground mb-2">
-          No Dashboard Access
-        </h2>
-        <p className="text-muted-foreground">
-          You don't have permission to view any dashboard.
-        </p>
+        <H2 className="text-muted-foreground mb-2">No Dashboard Access</H2>
+        <P>You don't have permission to view any dashboard.</P>
       </div>
     </div>
   );
