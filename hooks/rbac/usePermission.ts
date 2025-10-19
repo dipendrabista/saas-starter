@@ -7,6 +7,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { logger } from '@/lib/logger';
 import { useAuth } from '@/hooks/useAuth'; // Assuming you have this
 
 interface UsePermissionOptions {
@@ -82,8 +83,8 @@ export function usePermission(
       const data = await response.json();
       setHasPermission(data.allowed || false);
       return data.allowed || false;
-    } catch (err: any) {
-      console.error('Error checking permission:', err);
+    } catch (err: unknown) {
+      logger.error('Error checking permission:', err);
       setError(err.message || 'Failed to check permission');
       setHasPermission(false);
       return false;
@@ -173,8 +174,8 @@ export function usePermissions(
       }
 
       setPermissions(results);
-    } catch (err: any) {
-      console.error('Error checking permissions:', err);
+    } catch (err: unknown) {
+      logger.error('Error checking permissions:', err);
       setError(err.message || 'Failed to check permissions');
     } finally {
       setLoading(false);
@@ -267,8 +268,8 @@ export function useRole(
       );
 
       setHasRole(hasAnyRole);
-    } catch (err: any) {
-      console.error('Error checking role:', err);
+    } catch (err: unknown) {
+      logger.error('Error checking role:', err);
       setError(err.message || 'Failed to check role');
       setHasRole(false);
     } finally {
@@ -358,8 +359,8 @@ export function useUserPermissions(context?: {
 
       const data = await response.json();
       setPermissions(data.permissions || []);
-    } catch (err: any) {
-      console.error('Error fetching permissions:', err);
+    } catch (err: unknown) {
+      logger.error('Error fetching permissions:', err);
       setError(err.message || 'Failed to fetch permissions');
     } finally {
       setLoading(false);

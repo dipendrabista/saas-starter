@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { jwtService } from '@/lib/auth/jwt.service';
 import { audit, createAuditContextFromHeaders } from '@/lib/audit';
+import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,8 +51,8 @@ export async function GET(
         permissions: JSON.parse(template.permissions),
       },
     });
-  } catch (error: any) {
-    console.error('Error fetching template:', error);
+  } catch (error: unknown) {
+    logger.error('Error fetching template:', error as Error);
     return NextResponse.json(
       { error: 'Failed to fetch template' },
       { status: 500 }
@@ -159,8 +160,8 @@ export async function PUT(
         permissions: JSON.parse(updatedTemplate.permissions),
       },
     });
-  } catch (error: any) {
-    console.error('Error updating template:', error);
+  } catch (error: unknown) {
+    logger.error('Error updating template:', error as Error);
     return NextResponse.json(
       { error: 'Failed to update template' },
       { status: 500 }
@@ -256,8 +257,8 @@ export async function DELETE(
       success: true,
       message: 'Template deleted successfully',
     });
-  } catch (error: any) {
-    console.error('Error deleting template:', error);
+  } catch (error: unknown) {
+    logger.error('Error deleting template:', error as Error);
     return NextResponse.json(
       { error: 'Failed to delete template' },
       { status: 500 }

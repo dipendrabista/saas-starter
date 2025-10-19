@@ -10,6 +10,7 @@ import { audit as retracedAudit } from './service';
 import { customAudit } from './custom-service';
 import { prismaAudit } from './prisma-service';
 import { createAuditContextFromRequest } from './utils';
+import { logger } from '@/lib/logger';
 
 // Determine which audit service to use
 const getAuditService = () => {
@@ -40,9 +41,9 @@ export const audit = {
   getProvider: () => auditConfig.provider,
 
   // Log general events
-  logEvent: async (context: any, eventData: any, metadata?: any) => {
+  logEvent: async (context: unknown, eventData: unknown, metadata?: any) => {
     if (!activeAuditService) {
-      console.warn('Audit service not available');
+      logger.warn('Audit service not available');
       return;
     }
     return activeAuditService.logEvent(context, eventData, metadata);
@@ -50,7 +51,7 @@ export const audit = {
 
   // Log with simplified interface
   log: async (
-    context: any,
+    context: unknown,
     action: string,
     success: boolean,
     category?: string,
@@ -59,7 +60,7 @@ export const audit = {
     metadata?: any
   ) => {
     if (!activeAuditService) {
-      console.warn('Audit service not available');
+      logger.warn('Audit service not available');
       return;
     }
     return activeAuditService.log(
@@ -74,9 +75,9 @@ export const audit = {
   },
 
   // Log authentication events
-  logAuth: async (context: any, action: string, metadata?: any) => {
+  logAuth: async (context: unknown, action: string, metadata?: any) => {
     if (!activeAuditService) {
-      console.warn('Audit service not available');
+      logger.warn('Audit service not available');
       return;
     }
     // Extract success flag from metadata, default to true
@@ -94,9 +95,9 @@ export const audit = {
   },
 
   // Log authorization events
-  logAuthorization: async (context: any, action: string, metadata?: any) => {
+  logAuthorization: async (context: unknown, action: string, metadata?: any) => {
     if (!activeAuditService) {
-      console.warn('Audit service not available');
+      logger.warn('Audit service not available');
       return;
     }
     if (
@@ -117,9 +118,9 @@ export const audit = {
   },
 
   // Log data access events
-  logDataAccess: async (context: any, action: string, metadata?: any) => {
+  logDataAccess: async (context: unknown, action: string, metadata?: any) => {
     if (!activeAuditService) {
-      console.warn('Audit service not available');
+      logger.warn('Audit service not available');
       return;
     }
     if (
@@ -140,9 +141,9 @@ export const audit = {
   },
 
   // Log data modification events
-  logDataModification: async (context: any, action: string, metadata?: any) => {
+  logDataModification: async (context: unknown, action: string, metadata?: any) => {
     if (!activeAuditService) {
-      console.warn('Audit service not available');
+      logger.warn('Audit service not available');
       return;
     }
     if (
@@ -164,13 +165,13 @@ export const audit = {
 
   // Log error events
   logError: async (
-    context: any,
+    context: unknown,
     action: string,
     error: Error,
     metadata?: any
   ) => {
     if (!activeAuditService) {
-      console.warn('Audit service not available');
+      logger.warn('Audit service not available');
       return;
     }
     if (
@@ -195,9 +196,9 @@ export const audit = {
   },
 
   // Log user interaction events
-  logInteraction: async (context: any, action: string, metadata?: any) => {
+  logInteraction: async (context: unknown, action: string, metadata?: any) => {
     if (!activeAuditService) {
-      console.warn('Audit service not available');
+      logger.warn('Audit service not available');
       return;
     }
     if (
@@ -219,14 +220,14 @@ export const audit = {
 
   // Log user events
   logUser: async (
-    context: any,
+    context: unknown,
     action: string,
     targetUserId: string,
     targetUserName: string,
     metadata?: any
   ) => {
     if (!activeAuditService) {
-      console.warn('Audit service not available');
+      logger.warn('Audit service not available');
       return;
     }
     return activeAuditService.logUser(
@@ -240,14 +241,14 @@ export const audit = {
 
   // Log tenant events
   logTenant: async (
-    context: any,
+    context: unknown,
     action: string,
     tenantId: string,
     tenantName: string,
     metadata?: any
   ) => {
     if (!activeAuditService) {
-      console.warn('Audit service not available');
+      logger.warn('Audit service not available');
       return;
     }
     return activeAuditService.logTenant(
@@ -261,14 +262,14 @@ export const audit = {
 
   // Log file events
   logFile: async (
-    context: any,
+    context: unknown,
     action: string,
     fileId: string,
     fileName: string,
     metadata?: any
   ) => {
     if (!activeAuditService) {
-      console.warn('Audit service not available');
+      logger.warn('Audit service not available');
       return;
     }
     return activeAuditService.logFile(
@@ -282,13 +283,13 @@ export const audit = {
 
   // Log billing events
   logBilling: async (
-    context: any,
+    context: unknown,
     action: string,
     subscriptionId?: string,
     metadata?: any
   ) => {
     if (!activeAuditService) {
-      console.warn('Audit service not available');
+      logger.warn('Audit service not available');
       return;
     }
     return activeAuditService.logBilling(
@@ -300,18 +301,18 @@ export const audit = {
   },
 
   // Log system events
-  logSystem: async (context: any, action: string, metadata?: any) => {
+  logSystem: async (context: unknown, action: string, metadata?: any) => {
     if (!activeAuditService) {
-      console.warn('Audit service not available');
+      logger.warn('Audit service not available');
       return;
     }
     return activeAuditService.logSystem(context, action, metadata);
   },
 
   // Log security events
-  logSecurity: async (context: any, action: string, metadata?: any) => {
+  logSecurity: async (context: unknown, action: string, metadata?: any) => {
     if (!activeAuditService) {
-      console.warn('Audit service not available');
+      logger.warn('Audit service not available');
       return;
     }
     return activeAuditService.logSecurity(context, action, metadata);
@@ -326,7 +327,7 @@ export const audit = {
     offset?: number
   ) => {
     if (!activeAuditService) {
-      console.warn('Audit service not available');
+      logger.warn('Audit service not available');
       return [];
     }
     return activeAuditService.getTrail(
@@ -341,7 +342,7 @@ export const audit = {
   // Search audit events
   search: async (query: any) => {
     if (!activeAuditService) {
-      console.warn('Audit service not available');
+      logger.warn('Audit service not available');
       return [];
     }
     return activeAuditService.search(query);
@@ -353,7 +354,7 @@ export const audit = {
       !activeAuditService ||
       (auditConfig.provider !== 'custom' && auditConfig.provider !== 'prisma')
     ) {
-      console.warn(
+      logger.warn(
         'Audit statistics only available with custom or prisma service'
       );
       return null;
@@ -367,7 +368,7 @@ export const audit = {
       !activeAuditService ||
       (auditConfig.provider !== 'custom' && auditConfig.provider !== 'prisma')
     ) {
-      console.warn(
+      logger.warn(
         'Audit cleanup only available with custom or prisma service'
       );
       return 0;
@@ -391,7 +392,7 @@ export { customAudit } from './custom-service';
 export { prismaAudit } from './prisma-service';
 
 // Log initialization
-console.log(
+logger.info(
   `🔍 Audit system initialized with provider: ${auditConfig.provider}`
 );
-console.log(`📊 Audit logging ${audit.isEnabled() ? 'enabled' : 'disabled'}`);
+logger.info(`📊 Audit logging ${audit.isEnabled() ? 'enabled' : 'disabled'}`);

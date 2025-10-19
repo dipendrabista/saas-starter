@@ -11,6 +11,9 @@ import { prisma } from '@/lib/db';
 import { AUTH_CONFIG, PASSWORD_RULES, EMAIL_REGEX, SLUG_REGEX } from './config';
 import { PROJECT_TEMPLATES, SYSTEM_ROLES, SYSTEM_PERMISSIONS } from './config';
 import type {
+import { logger } from '@/lib/logger';
+import { User } from '@prisma/client';
+import React from 'react';
   AuthUser,
   LoginCredentials,
   RegisterData,
@@ -100,7 +103,7 @@ export class AuthService {
         message: 'User registered successfully',
       };
     } catch (error) {
-      console.error('Registration error:', error);
+      logger.error('Registration error:', error as Error);
       return {
         success: false,
         error: 'Registration failed',
@@ -180,7 +183,7 @@ export class AuthService {
         message: 'Login successful',
       };
     } catch (error) {
-      console.error('Login error:', error);
+      logger.error('Login error:', error as Error);
       return {
         success: false,
         error: 'Login failed',
@@ -233,7 +236,7 @@ export class AuthService {
 
       return project;
     } catch (error) {
-      console.error('Project creation error:', error);
+      logger.error('Project creation error:', error as Error);
       throw error;
     }
   }
@@ -241,7 +244,7 @@ export class AuthService {
   /**
    * Setup project from template
    */
-  private async setupProjectFromTemplate(projectId: string, template: any): Promise<void> {
+  private async setupProjectFromTemplate(projectId: string, template: React.FormEvent): Promise<void> {
     // Create system roles
     for (const roleConfig of SYSTEM_ROLES) {
       await prisma.role.create({
@@ -303,7 +306,7 @@ export class AuthService {
   /**
    * Assign permissions to roles
    */
-  private async assignPermissionsToRoles(projectId: string, template: any): Promise<void> {
+  private async assignPermissionsToRoles(projectId: string, template: React.FormEvent): Promise<void> {
     const roles = await prisma.role.findMany({
       where: { projectId },
     });
@@ -360,7 +363,7 @@ export class AuthService {
   /**
    * Generate JWT tokens
    */
-  private generateTokens(user: any, rememberMe: boolean = false): { accessToken: string; refreshToken: string } {
+  private generateTokens(user: User, rememberMe: boolean = false): { accessToken: string; refreshToken: string } {
     const payload = {
       userId: user.id,
       email: user.email,
@@ -415,7 +418,7 @@ export class AuthService {
 
       return user as AuthUser;
     } catch (error) {
-      console.error('Get user error:', error);
+      logger.error('Get user error:', error as Error);
       return null;
     }
   }
@@ -446,7 +449,7 @@ export class AuthService {
 
       return user as AuthUser;
     } catch (error) {
-      console.error('Update user error:', error);
+      logger.error('Update user error:', error as Error);
       return null;
     }
   }

@@ -11,6 +11,7 @@ import {
   GoogleUserInfo,
 } from './types';
 import { getGoogleOAuthConfigFromEnv } from './config';
+import { logger } from '@/lib/logger';
 
 /**
  * Google OAuth verification function
@@ -92,7 +93,7 @@ export function createSimpleToken(payload: any): string {
 /**
  * Verify a simple token (for demo purposes)
  */
-export function verifySimpleToken(token: string): any {
+export function verifySimpleToken(token: string): unknown {
   try {
     const payload = JSON.parse(Buffer.from(token, 'base64').toString());
 
@@ -258,7 +259,7 @@ export function createGoogleOAuthHandler(userService?: UserService) {
         });
       }
     } catch (error) {
-      console.error('Google OAuth error:', error);
+      logger.error('Google OAuth error:', error as Error);
 
       const errorMessage =
         (error as any)?.message || 'Google authentication failed';

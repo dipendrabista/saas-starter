@@ -10,6 +10,7 @@ import { audit, createAuditContextFromHeaders } from '@/lib/audit/service';
 import { AUDIT_EVENTS } from '@/lib/audit/types';
 import { jwtService } from '@/lib/auth/jwt.service';
 import { userHasPermission } from '@/lib/rbac/permission-service';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
     const token = authHeader?.replace('Bearer ', '') || cookieToken;
 
     if (!token) {
-      console.log('Dashboard Stats - No token found');
+      logger.info('Dashboard Stats - No token found');
       return NextResponse.json(
         { success: false, error: 'Authentication required' },
         { status: 401 }
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest) {
     // Verify JWT token
     const user = await jwtService.getUserFromToken(token);
     if (!user) {
-      console.log('Dashboard Stats - Invalid token');
+      logger.info('Dashboard Stats - Invalid token');
       return NextResponse.json(
         { success: false, error: 'Invalid or expired token' },
         { status: 401 }
@@ -57,7 +58,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    console.log('Dashboard Stats - Authenticated user:', {
+    logger.info('Dashboard Stats - Authenticated user:', {
       userId,
       userRole,
       tenantId,
@@ -71,9 +72,9 @@ export async function GET(request: NextRequest) {
 
     // ✅ Database-driven: Base query conditions based on permissions
     const isSuperAdmin = await userHasPermission(userId, 'admin:super_access');
-    let userQueryConditions: any = {};
-    let subscriptionQueryConditions: any = {};
-    let auditQueryConditions: any = {};
+    let userQueryConditions: unknown = {};
+    let subscriptionQueryConditions: unknown = {};
+    let auditQueryConditions: unknown = {};
 
     if (isSuperAdmin) {
       // Super admin can see all data
@@ -335,8 +336,8 @@ export async function GET(request: NextRequest) {
       generatedAt: new Date().toISOString(),
     });
   } catch (error) {
-    console.error('❌ Dashboard Stats API Error:', error);
-    console.error('Error details:', {
+    logger.error('❌ Dashboard Stats API Error:', error as Error);
+    logger.error('Error details:', {
       message: error instanceof Error ? error.message : 'Unknown error',
       stack: error instanceof Error ? error.stack : undefined,
       userId,

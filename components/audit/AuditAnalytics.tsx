@@ -38,6 +38,9 @@ import {
 } from 'lucide-react';
 import { H2 } from '@/components/common/Typography';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
+import { User } from '@prisma/client';
+import { Tenant } from '@prisma/client';
 
 interface Props {
   tenantId?: string;
@@ -92,7 +95,7 @@ export default function AuditAnalytics({ tenantId }: Props) {
         toast.error(error.error || 'Failed to load analytics');
       }
     } catch (error) {
-      console.error('Error fetching analytics:', error);
+      logger.error('Error fetching analytics:', error as Error);
       toast.error('Failed to load analytics');
     } finally {
       setLoading(false);
@@ -333,7 +336,7 @@ export default function AuditAnalytics({ tenantId }: Props) {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {analytics.tenants.map((tenant: any, index: number) => (
+                  {analytics.tenants.map((tenant: Tenant, index: number) => (
                     <tr key={tenant.tenantId} className="hover:bg-muted/50">
                       <td className="px-6 py-4">
                         <div className="flex items-center">
@@ -388,7 +391,7 @@ export default function AuditAnalytics({ tenantId }: Props) {
                       dataKey="value"
                     >
                       {analytics.categoryBreakdown.map(
-                        (_: any, index: number) => (
+                        (_: unknown, index: number) => (
                           <Cell
                             key={`cell-${index}`}
                             fill={COLORS[index % COLORS.length]}
@@ -440,7 +443,7 @@ export default function AuditAnalytics({ tenantId }: Props) {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {analytics.users.map((user: any, index: number) => (
+                  {analytics.users.map((user: User, index: number) => (
                     <tr key={user.userId} className="hover:bg-muted/50">
                       <td className="px-6 py-4">
                         <div className="flex items-center">
@@ -536,7 +539,7 @@ export default function AuditAnalytics({ tenantId }: Props) {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {analytics.organizations.map((org: any, index: number) => (
+                  {analytics.organizations.map((org: unknown, index: number) => (
                     <tr key={org.organizationId} className="hover:bg-muted/50">
                       <td className="px-6 py-4">
                         <div className="flex items-center">

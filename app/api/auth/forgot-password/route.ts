@@ -11,6 +11,7 @@ import { audit, createAuditContextFromHeaders } from '@/lib/audit/service';
 import { AUDIT_EVENTS } from '@/lib/audit/types';
 import { emailService } from '@/lib/email/service';
 import crypto from 'crypto';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -147,7 +148,7 @@ export async function POST(request: NextRequest) {
         message: 'Password reset email sent successfully.',
       });
     } catch (emailError) {
-      console.error('Error sending password reset email:', emailError);
+      logger.error('Error sending password reset email:', emailError);
 
       // Log email sending failure
       await audit.logAuth(
@@ -170,7 +171,7 @@ export async function POST(request: NextRequest) {
       );
     }
   } catch (error) {
-    console.error('Forgot password error:', error);
+    logger.error('Forgot password error:', error as Error);
     return NextResponse.json(
       {
         success: false,

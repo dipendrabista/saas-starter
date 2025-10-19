@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -75,7 +76,7 @@ export async function POST(request: NextRequest) {
       message: 'Email verified successfully',
     });
   } catch (error) {
-    console.error('Email verification error:', error);
+    logger.error('Email verification error:', error as Error);
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(

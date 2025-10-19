@@ -205,7 +205,7 @@ export type EmailVerificationAction = 'send' | 'verify' | 'resend' | 'check';
 export interface EmailVerificationError {
   code: string;
   message: string;
-  details?: any;
+  details?: unknown;
   timestamp: Date;
 }
 

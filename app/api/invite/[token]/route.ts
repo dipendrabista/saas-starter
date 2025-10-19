@@ -6,6 +6,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 const prisma = new PrismaClient();
 
@@ -46,7 +48,7 @@ export async function GET(
           }
         }
       } catch (error) {
-        console.error('Error parsing organization settings:', error);
+        logger.error('Error parsing organization settings:', error as Error);
       }
     }
 
@@ -76,7 +78,7 @@ export async function GET(
       },
     });
   } catch (error) {
-    console.error('Error fetching invite details:', error);
+    logger.error('Error fetching invite details:', error as Error);
     return NextResponse.json(
       { success: false, error: 'Failed to fetch invite details' },
       { status: 500 }
@@ -130,7 +132,7 @@ export async function POST(
             }
           }
         } catch (error) {
-          console.error('Error parsing organization settings:', error);
+          logger.error('Error parsing organization settings:', error as Error);
         }
       }
 
@@ -179,7 +181,7 @@ export async function POST(
           }
         }
       } catch (error) {
-        console.error('Error parsing organization settings:', error);
+        logger.error('Error parsing organization settings:', error as Error);
       }
     }
 
@@ -213,18 +215,18 @@ export async function POST(
     });
 
     if (organization) {
-      let currentSettings: any = {};
+      let currentSettings: unknown = {};
       try {
         if (organization.settings) {
           currentSettings = JSON.parse(organization.settings);
         }
       } catch (error) {
-        console.error('Error parsing organization settings:', error);
+        logger.error('Error parsing organization settings:', error as Error);
       }
 
       // Update pending invites to mark the specific invite as accepted
       const pendingInvites = currentSettings.pendingInvites || [];
-      const updatedInvites = pendingInvites.map((invite: any) => {
+      const updatedInvites = pendingInvites.map((invite: React.FormEvent) => {
         if (invite.id === inviteData.id) {
           return {
             ...invite,
@@ -342,7 +344,7 @@ export async function POST(
       tenantId: user.tenantId,
     });
 
-    console.log('Invite acceptance - Generated tokens:', {
+    logger.info('Invite acceptance - Generated tokens:', {
       userId: user.id,
       email: user.email,
       role: user.role,
@@ -384,8 +386,8 @@ export async function POST(
         lastLoginAt: user.lastLoginAt,
       },
     });
-  } catch (error: any) {
-    console.error('Error accepting invitation:', error);
+  } catch (error: unknown) {
+    logger.error('Error accepting invitation:', error as Error);
     return NextResponse.json(
       { success: false, error: 'Failed to accept invitation' },
       { status: 500 }

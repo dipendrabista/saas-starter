@@ -8,12 +8,13 @@
 import { useState, useEffect } from 'react';
 import { X, Key } from 'lucide-react';
 import { H3 } from '@/components/common/Typography';
+import { logger } from '@/lib/logger';
 
 interface TemplateFormModalProps {
   mode: 'create' | 'edit';
-  template?: any;
+  template?: unknown;
   onClose: () => void;
-  onSave: (data: any) => Promise<void>;
+  onSave: (data: unknown) => Promise<void>;
 }
 
 export function TemplateFormModal({
@@ -58,7 +59,7 @@ export function TemplateFormModal({
         setAllPermissions(data.data?.all || []);
       }
     } catch (error) {
-      console.error('Error fetching permissions:', error);
+      logger.error('Error fetching permissions:', error as Error);
     } finally {
       setFetchingPerms(false);
     }

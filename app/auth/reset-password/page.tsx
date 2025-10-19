@@ -10,6 +10,7 @@ import { Label } from '@/components/common/Label';
 import { H1, P } from '@/components/common/Typography';
 import { Lock, CheckCircle, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 interface ResetPasswordFormData {
   password: string;
@@ -64,7 +65,7 @@ export default function ResetPasswordPage() {
         setError('Invalid or expired reset token');
       }
     } catch (error) {
-      console.error('Token validation error:', error);
+      logger.error('Token validation error:', error as Error);
       setIsTokenValid(false);
       setError('Failed to validate reset token');
     }
@@ -152,7 +153,7 @@ export default function ResetPasswordPage() {
         });
       }
     } catch (error) {
-      console.error('Reset password error:', error);
+      logger.error('Reset password error:', error as Error);
       setError('Network error. Please try again.');
       toast.error('Network error', {
         description: 'Please check your connection and try again.',

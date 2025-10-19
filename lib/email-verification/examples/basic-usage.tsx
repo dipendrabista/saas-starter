@@ -18,16 +18,17 @@ import {
   EmailVerificationGuard,
 } from '../index';
 import { EmailVerificationStatus } from '@/components/EmailVerificationProvider';
+import { logger } from '@/lib/logger';
 
 // Example 1: Basic Hook Usage
 export function BasicHookExample() {
   const { sendVerification, isLoading, error, isVerified } =
     useEmailVerification({
       onSuccess: (response) => {
-        console.log('Verification sent!', response);
+        logger.info('Verification sent!', response);
       },
       onError: (error) => {
-        console.error('Error:', error);
+        logger.error('Error:', error as Error);
       },
     });
 
@@ -98,10 +99,10 @@ export function ButtonComponentExample() {
       <EmailVerificationButton
         email="user@example.com"
         onSuccess={(response) => {
-          console.log('Verification sent!', response);
+          logger.info('Verification sent!', response);
         }}
         onError={(error) => {
-          console.error('Error:', error);
+          logger.error('Error:', error as Error);
         }}
         className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded"
         loadingClassName="opacity-50 cursor-not-allowed"
@@ -139,10 +140,10 @@ export function FormComponentExample() {
 
       <EmailVerificationForm
         onSuccess={(response) => {
-          console.log('Verification sent!', response);
+          logger.info('Verification sent!', response);
         }}
         onError={(error) => {
-          console.error('Error:', error);
+          logger.error('Error:', error as Error);
         }}
         showEmailInput={true}
         defaultEmail="user@example.com"
@@ -162,7 +163,7 @@ export function AlertComponentExample() {
         email="user@example.com"
         variant="warning"
         showResendButton={true}
-        onResend={() => console.log('Resending...')}
+        onResend={() => logger.info('Resending...')}
         className="mb-4"
       />
 
@@ -177,7 +178,7 @@ export function AlertComponentExample() {
         email="user@example.com"
         variant="error"
         showResendButton={true}
-        onResend={() => console.log('Resending...')}
+        onResend={() => logger.info('Resending...')}
         className="mb-4"
       />
     </div>
@@ -192,13 +193,13 @@ export function ProviderExample() {
       autoCheckStatus={true}
       checkInterval={30000}
       onStatusChange={(status) => {
-        console.log('Status changed:', status);
+        logger.info('Status changed:', status);
       }}
       onVerificationSuccess={(response) => {
-        console.log('Verification success:', response);
+        logger.info('Verification success:', response);
       }}
       onVerificationError={(error) => {
-        console.error('Verification error:', error);
+        logger.error('Verification error:', error as Error);
       }}
     >
       <div className="p-4">
@@ -206,10 +207,10 @@ export function ProviderExample() {
 
         <EmailVerificationForm
           onSuccess={(response) => {
-            console.log('Verification sent!', response);
+            logger.info('Verification sent!', response);
           }}
           onError={(error) => {
-            console.error('Error:', error);
+            logger.error('Error:', error as Error);
           }}
         />
       </div>
@@ -223,10 +224,10 @@ export function PageComponentExample() {
     <EmailVerificationPage
       email="user@example.com"
       onSuccess={(response) => {
-        console.log('Verification sent!', response);
+        logger.info('Verification sent!', response);
       }}
       onError={(error) => {
-        console.error('Error:', error);
+        logger.error('Error:', error as Error);
       }}
     />
   );
@@ -252,11 +253,11 @@ export function ModalComponentExample() {
         onClose={() => setIsOpen(false)}
         email="user@example.com"
         onSuccess={(response) => {
-          console.log('Verification sent!', response);
+          logger.info('Verification sent!', response);
           setIsOpen(false);
         }}
         onError={(error) => {
-          console.error('Error:', error);
+          logger.error('Error:', error as Error);
         }}
       />
     </div>
@@ -272,13 +273,13 @@ export function GuardComponentExample() {
       <EmailVerificationGuard
         email="user@example.com"
         onVerified={() => {
-          console.log('User is verified!');
+          logger.info('User is verified!');
         }}
         onPending={() => {
-          console.log('Verification pending...');
+          logger.info('Verification pending...');
         }}
         onError={() => {
-          console.log('Verification error...');
+          logger.info('Verification error...');
         }}
         fallback={
           <div className="p-4 bg-yellow-100 border border-yellow-300 rounded">
@@ -319,10 +320,10 @@ export function ErrorHandlingExample() {
   const { sendVerification, isLoading, error, isVerified } =
     useEmailVerification({
       onSuccess: (response) => {
-        console.log('Verification sent!', response);
+        logger.info('Verification sent!', response);
       },
       onError: (error) => {
-        console.error('Error:', error);
+        logger.error('Error:', error as Error);
 
         // Handle specific errors
         if (error.includes('rate limit')) {
@@ -339,7 +340,7 @@ export function ErrorHandlingExample() {
     try {
       await sendVerification('user@example.com');
     } catch (error) {
-      console.error('Unexpected error:', error);
+      logger.error('Unexpected error:', error as Error);
     }
   };
 
@@ -380,10 +381,10 @@ export function MultipleEmailExample() {
   const { sendVerification, isLoading, error, isVerified } =
     useEmailVerification({
       onSuccess: (response) => {
-        console.log('Verification sent!', response);
+        logger.info('Verification sent!', response);
       },
       onError: (error) => {
-        console.error('Error:', error);
+        logger.error('Error:', error as Error);
       },
     });
 
@@ -429,12 +430,12 @@ export function UserManagementExample() {
   const { sendVerification, isLoading, error, isVerified } =
     useEmailVerification({
       onSuccess: (response) => {
-        console.log('Verification sent!', response);
+        logger.info('Verification sent!', response);
         // Update user state
         setUser((prev) => ({ ...prev, isVerified: true }));
       },
       onError: (error) => {
-        console.error('Error:', error);
+        logger.error('Error:', error as Error);
       },
     });
 
@@ -477,7 +478,7 @@ export function CompleteAppExample() {
       autoCheckStatus={true}
       checkInterval={30000}
       onStatusChange={(status) => {
-        console.log('Status changed:', status);
+        logger.info('Status changed:', status);
       }}
     >
       <div className="min-h-screen bg-gray-50">
@@ -491,10 +492,10 @@ export function CompleteAppExample() {
               <h2 className="text-xl font-bold mb-4">Verification Form</h2>
               <EmailVerificationForm
                 onSuccess={(response) => {
-                  console.log('Verification sent!', response);
+                  logger.info('Verification sent!', response);
                 }}
                 onError={(error) => {
-                  console.error('Error:', error);
+                  logger.error('Error:', error as Error);
                 }}
               />
             </div>

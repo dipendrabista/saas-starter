@@ -9,6 +9,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useTenant } from '@/hooks/useTenant';
+import { logger } from '@/lib/logger';
 
 interface PerformanceMetrics {
   pageLoadTime: number;
@@ -186,7 +187,7 @@ export function PerformanceMonitor({
           }),
         });
       } catch (error) {
-        console.error('Failed to collect performance metrics:', error);
+        logger.error('Failed to collect performance metrics:', error as Error);
       }
     };
 

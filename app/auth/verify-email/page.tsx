@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { CheckCircle, Mail, RefreshCw, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { logger } from '@/lib/logger';
 
 export default function VerifyEmailPage() {
   const searchParams = useSearchParams();
@@ -45,7 +46,7 @@ export default function VerifyEmailPage() {
           }
         }
       } catch (error) {
-        console.error('Error checking verification status:', error);
+        logger.error('Error checking verification status:', error as Error);
       }
     };
 

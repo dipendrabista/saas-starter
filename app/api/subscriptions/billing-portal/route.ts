@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { stripe, createBillingPortalSession } from '@/lib/stripe';
 import { db } from '@/lib/db';
+import { logger } from '@/lib/logger';
 
 export async function POST(req: NextRequest) {
   try {
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ url: portalSession.url });
   } catch (error) {
-    console.error('Error creating billing portal session:', error);
+    logger.error('Error creating billing portal session:', error as Error);
     return NextResponse.json(
       { error: 'Failed to create billing portal session' },
       { status: 500 }

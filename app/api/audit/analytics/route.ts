@@ -13,6 +13,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import jwtService from '@/lib/auth/jwt.service';
 import { userHasPermission } from '@/lib/rbac/permission-service';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 export const dynamic = 'force-dynamic';
 
@@ -73,7 +75,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Build base filters
-    const baseWhere: any = {
+    const baseWhere: React.FormEvent = {
       timestamp: {
         gte: startDate,
         lte: endDate,
@@ -98,7 +100,7 @@ export async function GET(request: NextRequest) {
       baseWhere.actorId = userId;
     }
 
-    let analytics: any = {};
+    let analytics: unknown = {};
 
     // === TENANT-WISE ANALYTICS ===
     if (view === 'tenant') {
@@ -306,7 +308,7 @@ export async function GET(request: NextRequest) {
     // === ORGANIZATION-WISE ANALYTICS ===
     else if (view === 'organization') {
       // Get organizations for the tenant
-      const orgWhere: any = {};
+      const orgWhere: React.FormEvent = {};
       if (!isSuperAdmin && user.tenantId) {
         orgWhere.tenantId = user.tenantId;
       } else if (tenantId) {
@@ -486,8 +488,8 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('❌ Audit Analytics API Error:', error);
-    console.error('Error details:', {
+    logger.error('❌ Audit Analytics API Error:', error as Error);
+    logger.error('Error details:', {
       message: error instanceof Error ? error.message : 'Unknown error',
       stack: error instanceof Error ? error.stack : undefined,
     });

@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { jwtService } from '@/lib/auth/jwt.service';
 import { getUserPermissions } from '@/lib/rbac/permission-service';
+import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,8 +57,8 @@ export async function POST(request: NextRequest) {
         isSuper: userPerms.isSuper,
       },
     });
-  } catch (error: any) {
-    console.error('Error refreshing permissions:', error);
+  } catch (error: unknown) {
+    logger.error('Error refreshing permissions:', error as Error);
     return NextResponse.json(
       {
         error: 'Failed to refresh permissions',

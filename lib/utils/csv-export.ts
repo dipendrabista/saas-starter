@@ -7,7 +7,7 @@
 export interface ExportColumn<T = any> {
   key: keyof T | string;
   label: string;
-  format?: (value: any, item: T) => string;
+  format?: (value: React.FormEvent, item: T) => string;
 }
 
 export interface ExportOptions {
@@ -42,7 +42,7 @@ export function convertToCSV<T>(
   // Add data rows
   for (const item of data) {
     const values = columns.map((col) => {
-      let value: any;
+      let value: React.FormEvent;
       
       if (typeof col.key === 'string' && col.key.includes('.')) {
         // Handle nested properties (e.g., "user.name")
@@ -164,7 +164,7 @@ function escapeCSVValue(value: string): string {
 /**
  * Get nested property value
  */
-function getNestedValue(obj: any, path: string): any {
+function getNestedValue(obj: unknown, path: string): unknown {
   return path.split('.').reduce((current, prop) => current?.[prop], obj);
 }
 
@@ -172,19 +172,19 @@ function getNestedValue(obj: any, path: string): any {
  * Format common data types
  */
 export const formatters = {
-  date: (value: any): string => {
+  date: (value: React.FormEvent): string => {
     if (!value) return '';
     const date = new Date(value);
     return date.toLocaleDateString();
   },
 
-  datetime: (value: any): string => {
+  datetime: (value: React.FormEvent): string => {
     if (!value) return '';
     const date = new Date(value);
     return date.toLocaleString();
   },
 
-  currency: (value: any, currency: string = 'USD'): string => {
+  currency: (value: React.FormEvent, currency: string = 'USD'): string => {
     if (value == null) return '';
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
@@ -192,21 +192,21 @@ export const formatters = {
     }).format(Number(value));
   },
 
-  number: (value: any): string => {
+  number: (value: React.FormEvent): string => {
     if (value == null) return '';
     return new Intl.NumberFormat('en-US').format(Number(value));
   },
 
-  boolean: (value: any): string => {
+  boolean: (value: React.FormEvent): string => {
     return value ? 'Yes' : 'No';
   },
 
-  array: (value: any): string => {
+  array: (value: React.FormEvent): string => {
     if (!Array.isArray(value)) return '';
     return value.join(', ');
   },
 
-  truncate: (value: any, length: number = 50): string => {
+  truncate: (value: React.FormEvent, length: number = 50): string => {
     const str = String(value ?? '');
     return str.length > length ? str.substring(0, length) + '...' : str;
   },
@@ -238,4 +238,5 @@ export function useCSVExport<T>() {
 
 // React import for hook
 import * as React from 'react';
+import React from 'react';
 

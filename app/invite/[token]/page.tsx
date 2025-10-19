@@ -23,6 +23,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { logger } from '@/lib/logger';
 
 interface InviteDetails {
   email: string;
@@ -65,8 +66,8 @@ export default function InviteAcceptancePage() {
 
       const result = await response.json();
       setInviteDetails(result.data);
-    } catch (error: any) {
-      console.error('Error fetching invite details:', error);
+    } catch (error: unknown) {
+      logger.error('Error fetching invite details:', error as Error);
       setError(error.message);
     } finally {
       setLoading(false);
@@ -101,7 +102,7 @@ export default function InviteAcceptancePage() {
 
       // Store authentication data for automatic login
       if (result.accessToken && result.refreshToken && result.user) {
-        console.log('Invite acceptance - Storing auth data:', {
+        logger.info('Invite acceptance - Storing auth data:', {
           hasAccessToken: !!result.accessToken,
           hasRefreshToken: !!result.refreshToken,
           hasUser: !!result.user,
@@ -116,9 +117,9 @@ export default function InviteAcceptancePage() {
         localStorage.setItem('auth_timestamp', Date.now().toString());
         localStorage.setItem('auth_method', 'invite');
 
-        console.log('Invite acceptance - Auth data stored in localStorage');
+        logger.info('Invite acceptance - Auth data stored in localStorage');
       } else {
-        console.error('Invite acceptance - Missing auth data:', {
+        logger.error('Invite acceptance - Missing auth data:', {
           hasAccessToken: !!result.accessToken,
           hasRefreshToken: !!result.refreshToken,
           hasUser: !!result.user,
@@ -135,8 +136,8 @@ export default function InviteAcceptancePage() {
           router.push(`/organization/${result.organizationId}`);
         }
       }, 2000);
-    } catch (error: any) {
-      console.error('Error accepting invitation:', error);
+    } catch (error: unknown) {
+      logger.error('Error accepting invitation:', error as Error);
       setError(error.message);
     } finally {
       setAccepting(false);

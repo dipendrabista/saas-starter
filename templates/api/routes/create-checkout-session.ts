@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth'; // Update this import path
 import {
+import { logger } from '@/lib/logger';
   createStripeCustomer,
   createCheckoutSession,
   getPriceId,
@@ -83,7 +84,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ url: checkoutSession.url });
   } catch (error) {
-    console.error('Error creating checkout session:', error);
+    logger.error('Error creating checkout session:', error as Error);
     return NextResponse.json(
       { error: 'Failed to create checkout session' },
       { status: 500 }

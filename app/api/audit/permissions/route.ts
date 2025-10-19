@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import jwtService from '@/lib/auth/jwt.service';
 import { getAuditPermissions, getAuditPermissionsByRole } from '@/lib/audit/permissions';
+import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 
@@ -55,8 +56,8 @@ export async function GET(request: NextRequest) {
         },
       },
     });
-  } catch (error: any) {
-    console.error('Failed to fetch audit permissions:', error);
+  } catch (error: unknown) {
+    logger.error('Failed to fetch audit permissions:', error as Error);
     return NextResponse.json(
       {
         error: 'Failed to fetch audit permissions',

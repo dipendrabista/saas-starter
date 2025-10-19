@@ -5,6 +5,7 @@
  */
 
 import { prisma } from '@/lib/db';
+import { logger } from '@/lib/logger';
 
 // Cache for performance (1 minute TTL)
 const permissionCache = new Map<string, { permissions: string[]; timestamp: number }>();
@@ -131,7 +132,7 @@ export async function getUserPermissions(userId: string): Promise<UserPermission
       isSuper: false,
     };
   } catch (error) {
-    console.error('Error fetching user permissions:', error);
+    logger.error('Error fetching user permissions:', error as Error);
     // Fallback to empty permissions
     return {
       permissions: [],
@@ -244,7 +245,7 @@ export async function getRolePermissions(
     });
 
     if (!role) {
-      console.warn(`Role not found: ${roleSlug}`);
+      logger.warn(`Role not found: ${roleSlug}`);
       return [];
     }
 
@@ -275,7 +276,7 @@ export async function getRolePermissions(
 
     return permissions;
   } catch (error) {
-    console.error('Error fetching role permissions:', error);
+    logger.error('Error fetching role permissions:', error as Error);
     return [];
   }
 }

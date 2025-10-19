@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyWebhookSignature, handleWebhookEvent } from '@/lib/stripe';
 import { STRIPE_CONFIG } from '@/lib/stripe';
+import { logger } from '@/lib/logger';
 
 export async function POST(req: NextRequest) {
   const body = await req.text();
@@ -26,7 +27,7 @@ export async function POST(req: NextRequest) {
       STRIPE_CONFIG.WEBHOOK_SECRET
     );
   } catch (err) {
-    console.error('Webhook signature verification failed:', err);
+    logger.error('Webhook signature verification failed:', err);
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
   }
 
@@ -34,7 +35,7 @@ export async function POST(req: NextRequest) {
     await handleWebhookEvent(event);
     return NextResponse.json({ received: true });
   } catch (error) {
-    console.error('Webhook handler error:', error);
+    logger.error('Webhook handler error:', error as Error);
     return NextResponse.json(
       { error: 'Webhook handler failed' },
       { status: 500 }

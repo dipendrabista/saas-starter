@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -61,7 +62,7 @@ export async function GET(
       }
     });
   } catch (error) {
-    console.error('Error fetching tenant settings:', error);
+    logger.error('Error fetching tenant settings:', error as Error);
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
@@ -129,7 +130,7 @@ export async function PUT(
       }
     });
   } catch (error) {
-    console.error('Error updating tenant settings:', error);
+    logger.error('Error updating tenant settings:', error as Error);
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(

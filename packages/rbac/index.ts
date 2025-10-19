@@ -82,7 +82,6 @@ export class RBAC {
   }
 
   // Private constructor for singleton pattern
-  // @ts-ignore - Static method can access private constructor
   private constructor() {}
 
   /**
@@ -90,7 +89,6 @@ export class RBAC {
    */
   static getInstance(): RBAC {
     if (!RBAC.instance) {
-      // @ts-ignore - Static factory method can access private constructor
       RBAC.instance = new RBAC();
     }
     return RBAC.instance;
@@ -100,9 +98,9 @@ export class RBAC {
    * Initialize RBAC system
    */
   async initialize(options: {
-    permissions?: any[];
-    dependencies?: any[];
-    templates?: any[];
+    permissions?: unknown[];
+    dependencies?: unknown[];
+    templates?: unknown[];
   }) {
     if (options.permissions && options.dependencies) {
       this.dependencies.initialize(options.permissions, options.dependencies);

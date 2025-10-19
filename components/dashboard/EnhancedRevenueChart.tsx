@@ -47,6 +47,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { useTenant } from '@/hooks/useTenant';
+import { logger } from '@/lib/logger';
 
 interface RevenueData {
   period: string;
@@ -108,7 +109,7 @@ export function EnhancedRevenueChart() {
   const fetchRevenueData = async () => {
     // Don't fetch if tenant ID is not available
     if (!tenant?.id) {
-      console.log('EnhancedRevenueChart: Skipping fetch - no tenant ID');
+      logger.info('EnhancedRevenueChart: Skipping fetch - no tenant ID');
       setLoading(false);
       return;
     }
@@ -133,7 +134,7 @@ export function EnhancedRevenueChart() {
       }
     } catch (err) {
       setError('Failed to fetch revenue data');
-      console.error('Error fetching revenue data:', err);
+      logger.error('Error fetching revenue data:', err);
     } finally {
       setLoading(false);
     }
@@ -166,7 +167,7 @@ export function EnhancedRevenueChart() {
       return (
         <div className="rounded-lg border bg-background/95 backdrop-blur-sm p-4 shadow-lg">
           <p className="font-medium">{label}</p>
-          {payload.map((entry: any, index: number) => (
+          {payload.map((entry: unknown, index: number) => (
             <p key={index} className="text-sm" style={{ color: entry.color }}>
               {entry.name}: {formatCurrency(entry.value)}
             </p>

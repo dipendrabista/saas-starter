@@ -7,6 +7,7 @@
 'use client';
 
 import React, {
+import { logger } from '@/lib/logger';
   createContext,
   useContext,
   useEffect,
@@ -82,7 +83,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }
       }
     } catch (error) {
-      console.error('Auth check failed:', error);
+      logger.error('Auth check failed:', error as Error);
     } finally {
       setIsLoading(false);
     }
@@ -108,7 +109,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         return { success: false, error: result.error };
       }
     } catch (error) {
-      console.error('Login failed:', error);
+      logger.error('Login failed:', error as Error);
       return { success: false, error: 'Login failed' };
     }
   };
@@ -133,7 +134,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         return { success: false, error: result.error };
       }
     } catch (error) {
-      console.error('Registration failed:', error);
+      logger.error('Registration failed:', error as Error);
       return { success: false, error: 'Registration failed' };
     }
   };
@@ -145,7 +146,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         credentials: 'include',
       });
     } catch (error) {
-      console.error('Logout failed:', error);
+      logger.error('Logout failed:', error as Error);
     } finally {
       setUser(null);
     }
@@ -166,7 +167,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
       return false;
     } catch (error) {
-      console.error('Token refresh failed:', error);
+      logger.error('Token refresh failed:', error as Error);
       return false;
     }
   };

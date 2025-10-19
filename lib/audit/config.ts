@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger';
 /**
  * Audit Configuration
  *
@@ -161,7 +162,7 @@ export function validateAuditConfig() {
   }
 
   if (errors.length > 0) {
-    console.warn('Audit configuration issues:', errors);
+    logger.warn('Audit configuration issues:', errors);
     return false;
   }
 

@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { jwtService } from '@/lib/auth/jwt.service';
 import { PrismaClient } from '@prisma/client';
 import { audit, createAuditContextFromHeaders } from '@/lib/audit';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -113,8 +114,8 @@ export async function GET(
       success: true,
       data: transformedRole,
     });
-  } catch (error: any) {
-    console.error('Failed to fetch role:', error);
+  } catch (error: unknown) {
+    logger.error('Failed to fetch role:', error as Error);
     return NextResponse.json(
       {
         error: 'Failed to fetch role',
@@ -175,7 +176,7 @@ export async function PUT(
     }
 
     // Build update data
-    const updateData: any = {};
+    const updateData: unknown = {};
 
     // Allow name update for both system and custom roles
     if (name) {
@@ -217,8 +218,8 @@ export async function PUT(
       data: updatedRole,
       message: 'Role updated successfully',
     });
-  } catch (error: any) {
-    console.error('Failed to update role:', error);
+  } catch (error: unknown) {
+    logger.error('Failed to update role:', error as Error);
     return NextResponse.json(
       {
         error: 'Failed to update role',
@@ -350,8 +351,8 @@ export async function DELETE(
       success: true,
       message: 'Role deleted successfully',
     });
-  } catch (error: any) {
-    console.error('Failed to delete role:', error);
+  } catch (error: unknown) {
+    logger.error('Failed to delete role:', error as Error);
     return NextResponse.json(
       {
         error: 'Failed to delete role',

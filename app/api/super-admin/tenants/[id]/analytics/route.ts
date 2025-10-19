@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -194,7 +195,7 @@ export async function GET(
 
     return NextResponse.json({ analytics });
   } catch (error) {
-    console.error('Error fetching tenant analytics:', error);
+    logger.error('Error fetching tenant analytics:', error as Error);
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(

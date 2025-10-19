@@ -14,6 +14,7 @@ import {
   AUDIT_CATEGORIES,
 } from './types';
 import { createAuditContextFromRequest } from './utils';
+import { logger } from '@/lib/logger';
 
 class AuditService {
   private retraced: Retraced | null = null;
@@ -31,7 +32,7 @@ class AuditService {
         process.env.RETRACED_ENDPOINT || 'https://api.retraced.io';
 
       if (!retracedToken || !retracedProjectId) {
-        console.warn(
+        logger.warn(
           'Retraced not configured. Audit logging will be disabled.'
         );
         return;
@@ -44,9 +45,9 @@ class AuditService {
       });
 
       this.isInitialized = true;
-      console.log('✅ Audit service initialized with Retraced');
+      logger.info('✅ Audit service initialized with Retraced');
     } catch (error) {
-      console.error('❌ Failed to initialize audit service:', error);
+      logger.error('❌ Failed to initialize audit service:', error as Error);
     }
   }
 
@@ -60,7 +61,7 @@ class AuditService {
   ): Promise<void> {
     try {
       if (!this.isInitialized || !this.retraced) {
-        console.warn(
+        logger.warn(
           'Audit service not initialized. Event not logged:',
           eventData.action
         );
@@ -133,11 +134,11 @@ class AuditService {
           : undefined,
       });
 
-      console.log(
+      logger.info(
         `📝 Audit event logged: ${eventData.action} by ${context.userEmail}`
       );
     } catch (error) {
-      console.error('❌ Failed to log audit event:', error);
+      logger.error('❌ Failed to log audit event:', error as Error);
       // Don't throw error to prevent breaking the main application flow
     }
   }
@@ -315,7 +316,7 @@ class AuditService {
   ): Promise<any[]> {
     try {
       if (!this.isInitialized || !this.retraced) {
-        console.warn('Audit service not initialized');
+        logger.warn('Audit service not initialized');
         return [];
       }
 
@@ -329,7 +330,7 @@ class AuditService {
       const result = await this.retraced.query(query);
       return result.events || [];
     } catch (error) {
-      console.error('❌ Failed to get audit trail:', error);
+      logger.error('❌ Failed to get audit trail:', error as Error);
       return [];
     }
   }
@@ -349,14 +350,14 @@ class AuditService {
   }): Promise<any[]> {
     try {
       if (!this.isInitialized || !this.retraced) {
-        console.warn('Audit service not initialized');
+        logger.warn('Audit service not initialized');
         return [];
       }
 
       const result = await this.retraced.query(query);
       return result.events || [];
     } catch (error) {
-      console.error('❌ Failed to search audit events:', error);
+      logger.error('❌ Failed to search audit events:', error as Error);
       return [];
     }
   }

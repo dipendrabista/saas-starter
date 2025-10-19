@@ -34,6 +34,7 @@ import {
   Globe,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 interface ProfileFormData {
   name: string;
@@ -192,7 +193,7 @@ export default function ProfilePage() {
         });
       }
     } catch (error) {
-      console.error('Profile update error:', error);
+      logger.error('Profile update error:', error as Error);
       setError('Network error. Please try again.');
       toast.error('Network error', {
         description: 'Please check your connection and try again.',
@@ -244,7 +245,7 @@ export default function ProfilePage() {
         });
       }
     } catch (error) {
-      console.error('Password change error:', error);
+      logger.error('Password change error:', error as Error);
       setError('Network error. Please try again.');
       toast.error('Network error', {
         description: 'Please check your connection and try again.',

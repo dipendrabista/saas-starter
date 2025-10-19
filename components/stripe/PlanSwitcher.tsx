@@ -21,6 +21,7 @@ import { Check, ArrowRight, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { getPriceId, PLAN_CONFIG, calculateAnnualDiscount } from '@/lib/stripe';
+import { logger } from '@/lib/logger';
 
 interface PlanSwitcherProps {
   currentPlan: string;
@@ -60,7 +61,7 @@ export function PlanSwitcher({
         setPreview(data.preview);
       }
     } catch (error) {
-      console.error('Error getting preview:', error);
+      logger.error('Error getting preview:', error as Error);
       toast.error('Failed to get plan preview');
     } finally {
       setIsLoading(false);
@@ -88,7 +89,7 @@ export function PlanSwitcher({
         toast.error('Failed to switch plan');
       }
     } catch (error) {
-      console.error('Error switching plan:', error);
+      logger.error('Error switching plan:', error as Error);
       toast.error('Failed to switch plan');
     } finally {
       setIsLoading(false);

@@ -11,11 +11,13 @@ import {
   UpdateMemberRoleDto,
 } from './dto/team.dto';
 import { emailService } from '../email/service';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 export class TeamService {
   constructor(
     private prisma: PrismaClient,
-    private emailService: any
+    private emailService: React.FormEvent
   ) {}
 
   /**
@@ -115,7 +117,7 @@ export class TeamService {
         expiresIn: '48 hours',
       });
     } catch (error) {
-      console.error('Failed to send invitation email:', error);
+      logger.error('Failed to send invitation email:', error as Error);
       // Don't throw error here, just log it
     }
 
@@ -528,7 +530,7 @@ export class TeamService {
         expiresIn: '48 hours',
       });
     } catch (error) {
-      console.error('Failed to resend invitation email:', error);
+      logger.error('Failed to resend invitation email:', error as Error);
       // Don't throw error here, just log it
     }
 

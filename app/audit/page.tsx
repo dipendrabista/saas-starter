@@ -59,6 +59,8 @@ import {
 import * as XLSX from 'xlsx';
 import RightSidebar from '@/components/common/RightSidebar';
 import AuditAnalytics from '@/components/audit/AuditAnalytics';
+import { logger } from '@/lib/logger';
+import { Tenant } from '@prisma/client';
 
 interface AuditLog {
   id: string;
@@ -73,7 +75,7 @@ interface AuditLog {
   tenantName?: string;
   targetId?: string;
   targetName?: string;
-  metadata?: any;
+  metadata?: unknown;
   severity: string;
   category: string;
   ipAddress?: string;
@@ -224,7 +226,7 @@ function ReportsContent({ reportData, isLoading, isSuperAdmin }: any) {
                   label
                 >
                   {reportData.severityDistribution?.map(
-                    (entry: any, index: number) => (
+                    (entry: unknown, index: number) => (
                       <Cell
                         key={`cell-${index}`}
                         fill={COLORS[index % COLORS.length]}
@@ -309,7 +311,7 @@ function ReportsContent({ reportData, isLoading, isSuperAdmin }: any) {
                   label
                 >
                   {reportData.categoryDistribution?.map(
-                    (entry: any, index: number) => (
+                    (entry: unknown, index: number) => (
                       <Cell
                         key={`cell-${index}`}
                         fill={COLORS[index % COLORS.length]}
@@ -494,7 +496,7 @@ export default function UnifiedAuditPage() {
       setLogs(data.logs || []);
       setTotalPages(data.totalPages || 1);
     } catch (error) {
-      console.error('Error fetching audit logs:', error);
+      logger.error('Error fetching audit logs:', error as Error);
       toast.error('Failed to load audit logs');
     } finally {
       setIsLoading(false);
@@ -517,7 +519,7 @@ export default function UnifiedAuditPage() {
         setStats(data);
       }
     } catch (error) {
-      console.error('Error fetching stats:', error);
+      logger.error('Error fetching stats:', error as Error);
     }
   };
 
@@ -541,7 +543,7 @@ export default function UnifiedAuditPage() {
         setUsers(data.users || []);
       }
     } catch (error) {
-      console.error('Error fetching filter options:', error);
+      logger.error('Error fetching filter options:', error as Error);
     }
   };
 
@@ -607,7 +609,7 @@ export default function UnifiedAuditPage() {
       setIsLoadingReports(true);
       const token = localStorage.getItem('access_token');
       if (!token) {
-        console.error('No access token found');
+        logger.error('No access token found');
         return;
       }
 
@@ -616,7 +618,7 @@ export default function UnifiedAuditPage() {
           ? '/api/audit/reports'
           : `/api/audit/reports?tenantId=${reportTenantFilter}`;
 
-      console.log(
+      logger.info(
         'Fetching reports with token:',
         token.substring(0, 20) + '...'
       );
@@ -634,13 +636,13 @@ export default function UnifiedAuditPage() {
         const errorData = await response
           .json()
           .catch(() => ({ error: 'Unknown error' }));
-        console.error('Reports API error:', response.status, errorData);
+        logger.error('Reports API error:', response.status, errorData);
         toast.error(
           `Failed to load reports: ${errorData.error || response.statusText}`
         );
       }
     } catch (error) {
-      console.error('Error fetching reports:', error);
+      logger.error('Error fetching reports:', error as Error);
       toast.error('Failed to load reports');
     } finally {
       setIsLoadingReports(false);
@@ -664,7 +666,7 @@ export default function UnifiedAuditPage() {
         setTenantComparison(data);
       }
     } catch (error) {
-      console.error('Error fetching tenant comparison:', error);
+      logger.error('Error fetching tenant comparison:', error as Error);
       toast.error('Failed to load tenant comparison');
     } finally {
       setIsLoadingComparison(false);
@@ -726,7 +728,7 @@ export default function UnifiedAuditPage() {
         toast.success(`${logs.length} logs exported to Excel`);
       }
     } catch (error) {
-      console.error('Error exporting audit logs:', error);
+      logger.error('Error exporting audit logs:', error as Error);
       toast.error('Failed to export audit logs');
     } finally {
       setIsExporting(false);
@@ -1469,7 +1471,7 @@ export default function UnifiedAuditPage() {
                         </thead>
                         <tbody>
                           {tenantComparison.tenants.map(
-                            (tenant: any, idx: number) => (
+                            (tenant: Tenant, idx: number) => (
                               <tr
                                 key={tenant.tenantId}
                                 className={`border-b hover:bg-muted/30 transition-colors ${

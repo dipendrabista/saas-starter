@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/auth/middleware';
 import { authService } from '@/lib/auth/auth.service';
+import { logger } from '@/lib/logger';
 
 // POST /api/auth/logout - User logout
 export const POST = withAuth(
@@ -50,8 +51,8 @@ export const POST = withAuth(
       });
 
       return response;
-    } catch (error: any) {
-      console.error('Logout error:', error);
+    } catch (error: unknown) {
+      logger.error('Logout error:', error as Error);
       return NextResponse.json(
         { success: false, error: 'Logout failed' },
         { status: 500 }

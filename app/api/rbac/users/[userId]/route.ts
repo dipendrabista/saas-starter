@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { authService } from '@/lib/auth';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -150,7 +151,7 @@ export async function DELETE(
     });
 
   } catch (error) {
-    console.error('Error deleting user:', error);
+    logger.error('Error deleting user:', error as Error);
     return NextResponse.json(
       { 
         success: false, 

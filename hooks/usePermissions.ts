@@ -8,6 +8,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useAuth } from './useAuth';
 import { ROLE_PERMISSIONS } from '@/lib/constants/roles';
+import { logger } from '@/lib/logger';
 
 export interface PermissionCheck {
   hasPermission: (permission: string | string[]) => boolean;
@@ -57,7 +58,7 @@ export function usePermissions(): PermissionCheck {
         setDbPermissions(fetchedPerms);
         setError(null);
       } catch (err) {
-        console.error('Error fetching permissions:', err);
+        logger.error('Error fetching permissions:', err);
         setError(err instanceof Error ? err.message : 'Unknown error');
         // Fallback to hardcoded permissions if database fetch fails
         const normalizedRole = user.role?.toUpperCase();

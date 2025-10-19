@@ -8,6 +8,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 const prisma = new PrismaClient();
 
@@ -53,7 +55,7 @@ export async function GET(
     }
 
     // Build where clause for filtering
-    const whereClause: any = {
+    const whereClause: React.FormEvent = {
       tenantId: id,
     };
 
@@ -147,7 +149,7 @@ export async function GET(
 
     return NextResponse.json(response);
   } catch (error) {
-    console.error('Error fetching tenant audit logs:', error);
+    logger.error('Error fetching tenant audit logs:', error as Error);
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(

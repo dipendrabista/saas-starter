@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -34,7 +35,7 @@ export async function getUserIdFromRequest(request: NextRequest): Promise<string
       const payload = JSON.parse(atob(token.split('.')[1]));
       return payload.userId || payload.sub;
     } catch (error) {
-      console.error('Error decoding JWT token:', error);
+      logger.error('Error decoding JWT token:', error as Error);
       return null;
     }
   }
@@ -46,7 +47,7 @@ export async function getUserIdFromRequest(request: NextRequest): Promise<string
       const session = JSON.parse(sessionCookie.value);
       return session.userId;
     } catch (error) {
-      console.error('Error parsing session cookie:', error);
+      logger.error('Error parsing session cookie:', error as Error);
       return null;
     }
   }
@@ -93,7 +94,7 @@ export async function getOrganizationContext(
       organization: userOrg.organization,
     };
   } catch (error) {
-    console.error('Error getting organization context:', error);
+    logger.error('Error getting organization context:', error as Error);
     return null;
   }
 }
@@ -126,7 +127,7 @@ export function requireOrganizationAccess(
       // Call the handler with organization context
       return handler(request, orgContext);
     } catch (error) {
-      console.error('Organization middleware error:', error);
+      logger.error('Organization middleware error:', error as Error);
       return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
     }
   };
@@ -165,7 +166,7 @@ export function requireOrganizationOwner(
       // Call the handler with organization context
       return handler(request, orgContext);
     } catch (error) {
-      console.error('Organization owner middleware error:', error);
+      logger.error('Organization owner middleware error:', error as Error);
       return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
     }
   };
@@ -209,7 +210,7 @@ export async function getUserOrganizations(userId: string) {
       createdAt: userOrg.organization.createdAt,
     }));
   } catch (error) {
-    console.error('Error getting user organizations:', error);
+    logger.error('Error getting user organizations:', error as Error);
     return [];
   }
 }
@@ -233,7 +234,7 @@ export async function hasOrganizationAccess(
 
     return !!userOrg && userOrg.isActive;
   } catch (error) {
-    console.error('Error checking organization access:', error);
+    logger.error('Error checking organization access:', error as Error);
     return false;
   }
 }
@@ -257,7 +258,7 @@ export async function isOrganizationOwner(
 
     return !!userOrg && userOrg.isActive && userOrg.role === 'tenant_admin';
   } catch (error) {
-    console.error('Error checking organization ownership:', error);
+    logger.error('Error checking organization ownership:', error as Error);
     return false;
   }
 }
@@ -281,7 +282,7 @@ export async function getCurrentOrganization(userId: string): Promise<string | n
 
     return userOrg?.organizationId || null;
   } catch (error) {
-    console.error('Error getting current organization:', error);
+    logger.error('Error getting current organization:', error as Error);
     return null;
   }
 }
@@ -304,7 +305,7 @@ export async function setCurrentOrganization(
     // For now, we'll just return true as this would typically be handled by the frontend
     return true;
   } catch (error) {
-    console.error('Error setting current organization:', error);
+    logger.error('Error setting current organization:', error as Error);
     return false;
   }
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { stripe, STRIPE_CONFIG } from '@/lib/stripe';
 import { db } from '@/lib/db';
 import Stripe from 'stripe';
+import { logger } from '@/lib/logger';
 
 export async function POST(req: NextRequest) {
   const body = await req.text();
@@ -20,7 +21,7 @@ export async function POST(req: NextRequest) {
       STRIPE_CONFIG.WEBHOOK_SECRET
     );
   } catch (err) {
-    console.error('Webhook signature verification failed:', err);
+    logger.error('Webhook signature verification failed:', err);
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
   }
 
@@ -61,12 +62,12 @@ export async function POST(req: NextRequest) {
         break;
 
       default:
-        console.log(`Unhandled event type: ${event.type}`);
+        logger.info(`Unhandled event type: ${event.type}`);
     }
 
     return NextResponse.json({ received: true });
   } catch (error) {
-    console.error('Webhook handler error:', error);
+    logger.error('Webhook handler error:', error as Error);
     return NextResponse.json(
       { error: 'Webhook handler failed' },
       { status: 500 }
@@ -81,7 +82,7 @@ async function handleCheckoutSessionCompleted(
   const subscriptionId = session.subscription as string;
 
   if (!customerId || !subscriptionId) {
-    console.error('Missing customer or subscription ID in checkout session');
+    logger.error('Missing customer or subscription ID in checkout session');
     return;
   }
 
@@ -90,7 +91,7 @@ async function handleCheckoutSessionCompleted(
   const priceId = subscription.items.data[0]?.price.id;
 
   if (!priceId) {
-    console.error('No price ID found in subscription');
+    logger.error('No price ID found in subscription');
     return;
   }
 
@@ -104,7 +105,7 @@ async function handleCheckoutSessionCompleted(
   });
 
   if (!user) {
-    console.error('User not found for customer ID:', customerId);
+    logger.error('User not found for customer ID:', customerId);
     return;
   }
 
@@ -149,7 +150,7 @@ async function handleSubscriptionCreated(subscription: Stripe.Subscription) {
   const priceId = subscription.items.data[0]?.price.id;
 
   if (!priceId) {
-    console.error('No price ID found in subscription');
+    logger.error('No price ID found in subscription');
     return;
   }
 
@@ -162,7 +163,7 @@ async function handleSubscriptionCreated(subscription: Stripe.Subscription) {
   });
 
   if (!user) {
-    console.error('User not found for customer ID:', customerId);
+    logger.error('User not found for customer ID:', customerId);
     return;
   }
 
@@ -192,7 +193,7 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
   const priceId = subscription.items.data[0]?.price.id;
 
   if (!priceId) {
-    console.error('No price ID found in subscription');
+    logger.error('No price ID found in subscription');
     return;
   }
 
@@ -205,7 +206,7 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
   });
 
   if (!user) {
-    console.error('User not found for customer ID:', customerId);
+    logger.error('User not found for customer ID:', customerId);
     return;
   }
 
@@ -248,7 +249,7 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
   });
 
   if (!user) {
-    console.error('User not found for customer ID:', customerId);
+    logger.error('User not found for customer ID:', customerId);
     return;
   }
 
@@ -292,7 +293,7 @@ async function handleInvoicePaymentSucceeded(invoice: Stripe.Invoice) {
   });
 
   if (!user) {
-    console.error('User not found for customer ID:', customerId);
+    logger.error('User not found for customer ID:', customerId);
     return;
   }
 
@@ -319,7 +320,7 @@ async function handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
   });
 
   if (!user) {
-    console.error('User not found for customer ID:', customerId);
+    logger.error('User not found for customer ID:', customerId);
     return;
   }
 

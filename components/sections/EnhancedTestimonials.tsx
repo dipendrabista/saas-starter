@@ -14,6 +14,7 @@ import { Star, RefreshCw, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { cn } from '@/lib/utils';
 import { useTenant } from '@/hooks/useTenant';
+import { logger } from '@/lib/logger';
 
 interface Testimonial {
   id: string;
@@ -66,7 +67,7 @@ export function EnhancedTestimonials() {
       }
     } catch (err) {
       setError('Failed to fetch testimonials');
-      console.error('Error fetching testimonials:', err);
+      logger.error('Error fetching testimonials:', err);
     } finally {
       setLoading(false);
     }

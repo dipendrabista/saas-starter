@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth'; // Update this import path
 import { createBillingPortalSession } from '@/lib/stripe';
+import { logger } from '@/lib/logger';
 // import { db } from '@/lib/db'; // Uncomment and update this import
 
 export async function POST(req: NextRequest) {
@@ -46,7 +47,7 @@ export async function POST(req: NextRequest) {
 
     // return NextResponse.json({ url: portalSession.url });
   } catch (error) {
-    console.error('Error creating billing portal session:', error);
+    logger.error('Error creating billing portal session:', error as Error);
     return NextResponse.json(
       { error: 'Failed to create billing portal session' },
       { status: 500 }

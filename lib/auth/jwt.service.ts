@@ -6,6 +6,7 @@
 
 import jwt from 'jsonwebtoken';
 import { PrismaClient } from '@prisma/client';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -142,7 +143,7 @@ class JWTService {
     try {
       return hasRoleLevelSync(userRole, requiredRole);
     } catch (error) {
-      console.error('Error in hasRole:', error);
+      logger.error('Error in hasRole:', error as Error);
       // Fallback: if roles can't be checked, deny access
       return false;
     }

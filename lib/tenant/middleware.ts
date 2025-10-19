@@ -181,7 +181,7 @@ export async function validateTenantAccess(
  * Create tenant-aware API response
  */
 export function createTenantAwareResponse(
-  data: any,
+  data: unknown,
   context: TenantContext,
   status = 200
 ): NextResponse {

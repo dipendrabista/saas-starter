@@ -7,6 +7,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PermissionChecker, hasPermission, isSuperAdmin } from './permission-checker';
 import { audit, createAuditContextFromHeaders } from '@/lib/audit';
+import { logger } from '@/lib/logger';
+import { User } from '@prisma/client';
 
 // ===== TYPES =====
 
@@ -44,8 +46,8 @@ export interface RequirePermissionOptions {
 export function requirePermission(options: RequirePermissionOptions) {
   return async (
     request: NextRequest,
-    context: { user: any }
-  ): Promise<NextResponse | { user: any }> => {
+    context: { user: User }
+  ): Promise<NextResponse | { user: User }> => {
     try {
       const { user } = context;
 
@@ -116,7 +118,7 @@ export function requirePermission(options: RequirePermissionOptions) {
       // Permission granted, continue
       return { user };
     } catch (error) {
-      console.error('Error in requirePermission middleware:', error);
+      logger.error('Error in requirePermission middleware:', error as Error);
       return NextResponse.json(
         { error: 'Error checking permissions' },
         { status: 500 }
@@ -137,8 +139,8 @@ export function requireAnyPermission(
 ) {
   return async (
     request: NextRequest,
-    context: { user: any }
-  ): Promise<NextResponse | { user: any }> => {
+    context: { user: User }
+  ): Promise<NextResponse | { user: User }> => {
     try {
       const { user } = context;
 
@@ -207,7 +209,7 @@ export function requireAnyPermission(
         { status: 403 }
       );
     } catch (error) {
-      console.error('Error in requireAnyPermission middleware:', error);
+      logger.error('Error in requireAnyPermission middleware:', error as Error);
       return NextResponse.json(
         { error: 'Error checking permissions' },
         { status: 500 }
@@ -228,8 +230,8 @@ export function requireAllPermissions(
 ) {
   return async (
     request: NextRequest,
-    context: { user: any }
-  ): Promise<NextResponse | { user: any }> => {
+    context: { user: User }
+  ): Promise<NextResponse | { user: User }> => {
     try {
       const { user } = context;
 
@@ -303,7 +305,7 @@ export function requireAllPermissions(
 
       return { user };
     } catch (error) {
-      console.error('Error in requireAllPermissions middleware:', error);
+      logger.error('Error in requireAllPermissions middleware:', error as Error);
       return NextResponse.json(
         { error: 'Error checking permissions' },
         { status: 500 }
@@ -321,8 +323,8 @@ export function requireSuperAdmin(options?: {
 }) {
   return async (
     request: NextRequest,
-    context: { user: any }
-  ): Promise<NextResponse | { user: any }> => {
+    context: { user: User }
+  ): Promise<NextResponse | { user: User }> => {
     try {
       const { user } = context;
 
@@ -376,7 +378,7 @@ export function requireSuperAdmin(options?: {
 
       return { user };
     } catch (error) {
-      console.error('Error in requireSuperAdmin middleware:', error);
+      logger.error('Error in requireSuperAdmin middleware:', error as Error);
       return NextResponse.json(
         { error: 'Error checking super admin status' },
         { status: 500 }
@@ -402,8 +404,8 @@ export function requireRole(
 ) {
   return async (
     request: NextRequest,
-    context: { user: any }
-  ): Promise<NextResponse | { user: any }> => {
+    context: { user: User }
+  ): Promise<NextResponse | { user: User }> => {
     try {
       const { user } = context;
 
@@ -467,7 +469,7 @@ export function requireRole(
 
       return { user };
     } catch (error) {
-      console.error('Error in requireRole middleware:', error);
+      logger.error('Error in requireRole middleware:', error as Error);
       return NextResponse.json(
         { error: 'Error checking role' },
         { status: 500 }
@@ -488,8 +490,8 @@ export function requireResourceOwnership(
 ) {
   return async (
     request: NextRequest,
-    context: { user: any; params?: any }
-  ): Promise<NextResponse | { user: any; params?: any }> => {
+    context: { user: User; params?: unknown}
+  ): Promise<NextResponse | { user: User; params?: unknown}> => {
     try {
       const { user, params } = context;
 
@@ -565,7 +567,7 @@ export function requireResourceOwnership(
 
       return { user, params };
     } catch (error) {
-      console.error('Error in requireResourceOwnership middleware:', error);
+      logger.error('Error in requireResourceOwnership middleware:', error as Error);
       return NextResponse.json(
         { error: 'Error checking resource ownership' },
         { status: 500 }

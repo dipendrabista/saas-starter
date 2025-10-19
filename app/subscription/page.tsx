@@ -36,6 +36,7 @@ import {
 import { cn } from '@/lib/utils';
 import { showErrorToast, showInfoToast } from '@/lib/stripe/toasts';
 import type { Subscription, PlanDetails } from '@/lib/stripe';
+import { logger } from '@/lib/logger';
 
 interface SubscriptionData {
   subscription: Subscription;
@@ -105,7 +106,7 @@ export default function SubscriptionPage() {
         throw new Error(data.error || 'Failed to fetch subscription data');
       }
     } catch (error) {
-      console.error('Error fetching subscription data:', error);
+      logger.error('Error fetching subscription data:', error as Error);
       setError(error instanceof Error ? error.message : 'Unknown error');
       showErrorToast(
         'SUBSCRIPTION_CREATION_FAILED',
@@ -124,7 +125,7 @@ export default function SubscriptionPage() {
         `Successfully switched to ${newPlan} plan`
       );
     } catch (error) {
-      console.error('Error refreshing subscription data:', error);
+      logger.error('Error refreshing subscription data:', error as Error);
     }
   };
 

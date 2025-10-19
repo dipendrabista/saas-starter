@@ -6,6 +6,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 export interface TenantContext {
   tenantId: string;
@@ -75,7 +76,7 @@ export function createTenantQuery(
  * Create tenant-aware response with proper headers
  */
 export function createTenantResponse(
-  data: any,
+  data: unknown,
   context: TenantContext,
   status = 200
 ): NextResponse {
@@ -176,7 +177,7 @@ export function logTenantOperation(
   details?: any
 ) {
   // In production, this would write to audit logs
-  console.log('Tenant Operation:', {
+  logger.info('Tenant Operation:', {
     tenantId: context.tenantId,
     userId: context.userId,
     userRole: context.userRole,

@@ -9,6 +9,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { UserInvitation, InvitationStats } from '@/lib/invitation/types';
+import { logger } from '@/lib/logger';
 
 interface UseInvitationsReturn {
   invitations: UserInvitation[];
@@ -51,7 +52,7 @@ export function useInvitations(): UseInvitationsReturn {
       setStats(calculatedStats);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unknown error');
-      console.error('Error fetching invitations:', err);
+      logger.error('Error fetching invitations:', err);
     } finally {
       setIsLoading(false);
     }
@@ -78,7 +79,7 @@ export function useInvitations(): UseInvitationsReturn {
       return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unknown error');
-      console.error('Error creating invitation:', err);
+      logger.error('Error creating invitation:', err);
       return false;
     }
   }, [fetchInvitations]);
@@ -99,7 +100,7 @@ export function useInvitations(): UseInvitationsReturn {
       return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unknown error');
-      console.error('Error canceling invitation:', err);
+      logger.error('Error canceling invitation:', err);
       return false;
     }
   }, [fetchInvitations]);
@@ -119,7 +120,7 @@ export function useInvitations(): UseInvitationsReturn {
       return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unknown error');
-      console.error('Error resending invitation:', err);
+      logger.error('Error resending invitation:', err);
       return false;
     }
   }, []);

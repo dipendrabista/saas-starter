@@ -10,6 +10,7 @@ import { z } from 'zod';
 import bcrypt from 'bcryptjs';
 import { audit, createAuditContextFromHeaders } from '@/lib/audit/service';
 import { AUDIT_EVENTS } from '@/lib/audit/types';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -153,7 +154,7 @@ export async function POST(request: NextRequest) {
       message: 'Password has been reset successfully',
     });
   } catch (error) {
-    console.error('Reset password error:', error);
+    logger.error('Reset password error:', error as Error);
     return NextResponse.json(
       {
         success: false,

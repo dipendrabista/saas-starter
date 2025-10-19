@@ -7,6 +7,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -27,7 +28,7 @@ export async function GET(
       );
     }
 
-    let decodedPayload: any;
+    let decodedPayload: unknown;
     try {
       // For testing, decode base64 token
       decodedPayload = JSON.parse(Buffer.from(token, 'base64').toString());
@@ -89,7 +90,7 @@ export async function GET(
 
     return NextResponse.json({ user });
   } catch (error) {
-    console.error('Error fetching tenant user:', error);
+    logger.error('Error fetching tenant user:', error as Error);
     return NextResponse.json(
       { error: 'Failed to fetch user' },
       { status: 500 }
@@ -116,7 +117,7 @@ export async function PUT(
       );
     }
 
-    let decodedPayload: any;
+    let decodedPayload: unknown;
     try {
       // For testing, decode base64 token
       decodedPayload = JSON.parse(Buffer.from(token, 'base64').toString());
@@ -169,7 +170,7 @@ export async function PUT(
     }
 
     // Prepare update data
-    const updateData: any = {};
+    const updateData: unknown = {};
     if (name) updateData.name = name;
     if (email) updateData.email = email;
     if (role) updateData.role = role;
@@ -218,7 +219,7 @@ export async function PUT(
       message: 'User updated successfully',
     });
   } catch (error) {
-    console.error('Error updating tenant user:', error);
+    logger.error('Error updating tenant user:', error as Error);
     return NextResponse.json(
       {
         error: error instanceof Error ? error.message : 'Failed to update user',
@@ -247,7 +248,7 @@ export async function DELETE(
       );
     }
 
-    let decodedPayload: any;
+    let decodedPayload: unknown;
     try {
       // For testing, decode base64 token
       decodedPayload = JSON.parse(Buffer.from(token, 'base64').toString());
@@ -297,7 +298,7 @@ export async function DELETE(
       message: 'User deleted successfully',
     });
   } catch (error) {
-    console.error('Error deleting tenant user:', error);
+    logger.error('Error deleting tenant user:', error as Error);
     return NextResponse.json(
       {
         error: error instanceof Error ? error.message : 'Failed to delete user',

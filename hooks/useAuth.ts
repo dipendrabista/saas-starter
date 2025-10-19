@@ -10,6 +10,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
+import { logger } from '@/lib/logger';
   getSubdomainAuth,
   clearSubdomainAuth,
   setSubdomainAuth,
@@ -191,7 +192,7 @@ async function getCurrentUser(): Promise<SimpleUser | null> {
             return null;
           }
         } catch (apiError) {
-          console.error('Error fetching user from API:', apiError);
+          logger.error('Error fetching user from API:', apiError);
           // Fallback to localStorage data if API fails
           return authData.user;
         }
@@ -200,7 +201,7 @@ async function getCurrentUser(): Promise<SimpleUser | null> {
 
     return null;
   } catch (error) {
-    console.error('Error fetching user:', error);
+    logger.error('Error fetching user:', error as Error);
     return null;
   }
 }
@@ -252,7 +253,7 @@ export function useAuth(): UseAuthReturn {
           setUser(response.user);
 
           if (typeof window !== 'undefined' && response.accessToken) {
-            console.log('Login - Setting authentication data');
+            logger.info('Login - Setting authentication data');
             setSubdomainAuth({
               accessToken: response.accessToken,
               refreshToken: response.refreshToken || '',
@@ -272,7 +273,7 @@ export function useAuth(): UseAuthReturn {
         } else {
           // Handle email verification requirement
           if (response.requiresVerification && response.redirectTo) {
-            console.log(
+            logger.info(
               'Login - Email verification required, redirecting to:',
               response.redirectTo
             );
@@ -310,7 +311,7 @@ export function useAuth(): UseAuthReturn {
           setUser(response.user);
 
           if (typeof window !== 'undefined' && response.accessToken) {
-            console.log('Register - Setting authentication data');
+            logger.info('Register - Setting authentication data');
             setSubdomainAuth({
               accessToken: response.accessToken,
               refreshToken: response.refreshToken || '',
@@ -328,7 +329,7 @@ export function useAuth(): UseAuthReturn {
 
           // Handle redirect like Google OAuth
           if (response.redirectTo) {
-            console.log('Register - Redirecting to:', response.redirectTo);
+            logger.info('Register - Redirecting to:', response.redirectTo);
             if (response.redirectTo.startsWith('http')) {
               // Full URL with subdomain - use window.location
               window.location.href = response.redirectTo;
@@ -384,7 +385,7 @@ export function useAuth(): UseAuthReturn {
         setUser(null);
       }
     } catch (err) {
-      console.error('Error refreshing user:', err);
+      logger.error('Error refreshing user:', err);
       setUser(null);
     } finally {
       setIsLoading(false);

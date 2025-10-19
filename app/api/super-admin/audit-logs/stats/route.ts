@@ -7,6 +7,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
 
-    let decodedPayload: any;
+    let decodedPayload: unknown;
     try {
       // For testing, decode base64 token
       decodedPayload = JSON.parse(Buffer.from(token, 'base64').toString());
@@ -67,7 +68,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(stats);
   } catch (error) {
-    console.error('Error fetching audit log stats:', error);
+    logger.error('Error fetching audit log stats:', error as Error);
     return NextResponse.json(
       { error: 'Failed to fetch audit log stats' },
       { status: 500 }

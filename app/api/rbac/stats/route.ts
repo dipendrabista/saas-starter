@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { jwtService } from '@/lib/auth/jwt.service';
 import { userHasPermission } from '@/lib/rbac/permission-service';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -227,8 +228,8 @@ export async function GET(request: NextRequest) {
         recentActivity: formattedActivity,
       },
     });
-  } catch (error: any) {
-    console.error('Failed to fetch RBAC stats:', error);
+  } catch (error: unknown) {
+    logger.error('Failed to fetch RBAC stats:', error as Error);
     return NextResponse.json(
       {
         error: 'Failed to fetch statistics',

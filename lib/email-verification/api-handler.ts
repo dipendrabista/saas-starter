@@ -14,6 +14,7 @@ import {
 } from './types';
 import { EmailVerificationUtils } from './utils';
 import { sendVerificationEmail } from './email-service';
+import { logger } from '@/lib/logger';
 
 /**
  * Email Verification API handler factory
@@ -170,7 +171,7 @@ export function createEmailVerificationHandler(
           baseUrl: verificationConfig.baseUrl,
         });
       } catch (emailError) {
-        console.error('Failed to send verification email:', emailError);
+        logger.error('Failed to send verification email:', emailError);
         return NextResponse.json(
           { success: false, error: 'Failed to send verification email' },
           { status: 500 }
@@ -201,7 +202,7 @@ export function createEmailVerificationHandler(
         },
       });
     } catch (error) {
-      console.error('Email verification error:', error);
+      logger.error('Email verification error:', error as Error);
 
       const errorMessage =
         (error as any)?.message || 'Email verification failed';
@@ -305,7 +306,7 @@ export function createEmailVerificationVerifyHandler(
         },
       });
     } catch (error) {
-      console.error('Email verification error:', error);
+      logger.error('Email verification error:', error as Error);
 
       const errorMessage =
         (error as any)?.message || 'Email verification failed';
@@ -383,7 +384,7 @@ export function createEmailVerificationStatusHandler(
         },
       });
     } catch (error) {
-      console.error('Email verification status error:', error);
+      logger.error('Email verification status error:', error as Error);
 
       const errorMessage =
         (error as any)?.message || 'Failed to get verification status';

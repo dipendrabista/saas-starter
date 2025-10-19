@@ -11,6 +11,8 @@ import { tenantService } from '@/lib/tenant';
 import { audit, createAuditContextFromHeaders } from '@/lib/audit/service';
 import { AUDIT_EVENTS } from '@/lib/audit/types';
 import { jwtService } from '@/lib/auth/jwt.service';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 const prisma = new PrismaClient();
 
@@ -62,7 +64,7 @@ export async function GET(request: NextRequest) {
     const skip = (page - 1) * limit;
 
     // Build where clause
-    const where: any = {};
+    const where: React.FormEvent = {};
 
     if (search) {
       where.OR = [
@@ -119,7 +121,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Error fetching tenants:', error);
+    logger.error('Error fetching tenants:', error as Error);
     return NextResponse.json(
       { error: 'Failed to fetch tenants' },
       { status: 500 }
@@ -195,7 +197,7 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    console.error('Error creating tenant:', error);
+    logger.error('Error creating tenant:', error as Error);
     return NextResponse.json(
       {
         error:

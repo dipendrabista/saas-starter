@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTenant } from '@/hooks/useTenant';
+import { logger } from '@/lib/logger';
 
 interface Feature {
   id: string;
@@ -100,7 +101,7 @@ export function EnhancedFeatures() {
       }
     } catch (err) {
       setError('Failed to fetch features');
-      console.error('Error fetching features:', err);
+      logger.error('Error fetching features:', err);
     } finally {
       setLoading(false);
     }

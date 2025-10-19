@@ -16,6 +16,7 @@ import {
 } from './types';
 import { createAuditContextFromRequest } from './utils';
 import { freeAuditConfig, isFreeAuditEnabled } from './free-config';
+import { logger } from '@/lib/logger';
 
 // Extend Prisma schema to include audit logs
 interface AuditLog {
@@ -30,7 +31,7 @@ interface AuditLog {
   targetId?: string;
   targetName?: string;
   targetType?: string;
-  metadata: any;
+  metadata: unknown;
   severity: string;
   category: string;
   ipAddress?: string;
@@ -65,7 +66,7 @@ class CustomAuditService {
       }
 
       if (!isFreeAuditEnabled()) {
-        console.warn('Custom audit service is disabled');
+        logger.warn('Custom audit service is disabled');
         return;
       }
 
@@ -75,9 +76,9 @@ class CustomAuditService {
       this.isInitialized = true;
       this.startFlushTimer();
       
-      console.log('✅ Custom audit service initialized');
+      logger.info('✅ Custom audit service initialized');
     } catch (error) {
-      console.error('❌ Failed to initialize custom audit service:', error);
+      logger.error('❌ Failed to initialize custom audit service:', error as Error);
     }
   }
 
@@ -120,7 +121,7 @@ class CustomAuditService {
         )
       `;
     } catch (error) {
-      console.error('❌ Failed to create audit table:', error);
+      logger.error('❌ Failed to create audit table:', error as Error);
       throw error;
     }
   }
@@ -150,9 +151,9 @@ class CustomAuditService {
         ) VALUES ${this.buildInsertValues(eventsToFlush)}
       `;
 
-      console.log(`📝 Flushed ${eventsToFlush.length} audit events`);
+      logger.info(`📝 Flushed ${eventsToFlush.length} audit events`);
     } catch (error) {
-      console.error('❌ Failed to flush audit events:', error);
+      logger.error('❌ Failed to flush audit events:', error as Error);
       // Re-queue events for retry
       this.eventQueue.unshift(...eventsToFlush);
     }
@@ -182,7 +183,7 @@ class CustomAuditService {
   ): Promise<void> {
     try {
       if (!this.isInitialized) {
-        console.warn('Custom audit service not initialized. Event not logged:', eventData.action);
+        logger.warn('Custom audit service not initialized. Event not logged:', eventData.action);
         return;
       }
 
@@ -226,9 +227,9 @@ class CustomAuditService {
         await this.flushEvents();
       }
 
-      console.log(`📝 Audit event queued: ${eventData.action} by ${context.userEmail}`);
+      logger.info(`📝 Audit event queued: ${eventData.action} by ${context.userEmail}`);
     } catch (error) {
-      console.error('❌ Failed to log audit event:', error);
+      logger.error('❌ Failed to log audit event:', error as Error);
     }
   }
 
@@ -405,7 +406,7 @@ class CustomAuditService {
   ): Promise<AuditLog[]> {
     try {
       if (!this.isInitialized) {
-        console.warn('Custom audit service not initialized');
+        logger.warn('Custom audit service not initialized');
         return [];
       }
 
@@ -420,7 +421,7 @@ class CustomAuditService {
 
       return result;
     } catch (error) {
-      console.error('❌ Failed to get audit trail:', error);
+      logger.error('❌ Failed to get audit trail:', error as Error);
       return [];
     }
   }
@@ -440,7 +441,7 @@ class CustomAuditService {
   }): Promise<AuditLog[]> {
     try {
       if (!this.isInitialized) {
-        console.warn('Custom audit service not initialized');
+        logger.warn('Custom audit service not initialized');
         return [];
       }
 
@@ -466,7 +467,7 @@ class CustomAuditService {
 
       return result;
     } catch (error) {
-      console.error('❌ Failed to search audit events:', error);
+      logger.error('❌ Failed to search audit events:', error as Error);
       return [];
     }
   }
@@ -515,7 +516,7 @@ class CustomAuditService {
         topActors: actorResult.map(r => ({ actorId: r.actor_id, actorName: r.actor_name, count: r.count })),
       };
     } catch (error) {
-      console.error('❌ Failed to get audit stats:', error);
+      logger.error('❌ Failed to get audit stats:', error as Error);
       return {
         totalEvents: 0,
         eventsByAction: {},
@@ -539,10 +540,10 @@ class CustomAuditService {
         WHERE timestamp < '${cutoffDate.toISOString()}'
       `;
 
-      console.log(`🧹 Cleaned up old audit logs older than ${retentionDays} days`);
+      logger.info(`🧹 Cleaned up old audit logs older than ${retentionDays} days`);
       return result;
     } catch (error) {
-      console.error('❌ Failed to cleanup old audit logs:', error);
+      logger.error('❌ Failed to cleanup old audit logs:', error as Error);
       return 0;
     }
   }

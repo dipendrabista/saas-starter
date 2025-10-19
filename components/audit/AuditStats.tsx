@@ -8,6 +8,7 @@
 
 import { useState, useEffect } from 'react';
 import {
+import { logger } from '@/lib/logger';
   AlertCircle,
   Activity,
   Users,
@@ -67,7 +68,7 @@ export function AuditStats() {
         setStats(data.data);
       }
     } catch (error) {
-      console.error('Failed to fetch audit stats:', error);
+      logger.error('Failed to fetch audit stats:', error as Error);
     } finally {
       setIsLoading(false);
     }

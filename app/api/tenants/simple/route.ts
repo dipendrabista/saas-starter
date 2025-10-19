@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -142,7 +143,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Error fetching tenant:', error);
+    logger.error('Error fetching tenant:', error as Error);
     return NextResponse.json(
       { error: 'Failed to fetch tenant information' },
       { status: 500 }

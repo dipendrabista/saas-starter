@@ -4,6 +4,7 @@ import { PrismaClient } from '@prisma/client';
 import { audit, createAuditContextFromHeaders } from '@/lib/audit';
 import { AUDIT_EVENTS } from '@/lib/audit/types';
 import { withAuth } from '@/lib/auth/middleware';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -33,7 +34,7 @@ async function updateUserProfile(
 
     return { success: true, oldName: oldUser?.name || '' };
   } catch (error) {
-    console.error('Profile update error:', error);
+    logger.error('Profile update error:', error as Error);
     return { success: false };
   }
 }
@@ -112,7 +113,7 @@ export const PUT = withAuth(async (request: NextRequest, { user }: any) => {
       message: 'Profile updated successfully.',
     });
   } catch (error) {
-    console.error('Profile update error:', error);
+    logger.error('Profile update error:', error as Error);
 
     // Log error
     try {
@@ -124,7 +125,7 @@ export const PUT = withAuth(async (request: NextRequest, { user }: any) => {
         { userId: (error as any).userId }
       );
     } catch (auditError) {
-      console.error('Failed to log audit error:', auditError);
+      logger.error('Failed to log audit error:', auditError);
     }
 
     return NextResponse.json(

@@ -96,6 +96,7 @@ import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { audit, createAuditContextFromHeaders } from '@/lib/audit';
 import { AUDIT_EVENTS } from '@/lib/audit/types';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -204,8 +205,8 @@ export async function POST(request: NextRequest) {
       tenantSubdomain: userTenant?.subdomain,
       message: 'Registration successful',
     });
-  } catch (error: any) {
-    console.error('Register API error:', error);
+  } catch (error: unknown) {
+    logger.error('Register API error:', error as Error);
 
     // Log error
     try {
@@ -214,7 +215,7 @@ export async function POST(request: NextRequest) {
         email: (error as any).email,
       });
     } catch (auditError) {
-      console.error('Failed to log audit error:', auditError);
+      logger.error('Failed to log audit error:', auditError);
     }
 
     return NextResponse.json(

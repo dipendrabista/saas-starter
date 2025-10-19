@@ -7,6 +7,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { audit, createAuditContextFromHeaders } from '@/lib/audit/service';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 const prisma = new PrismaClient();
 
@@ -97,7 +99,7 @@ export async function POST(request: NextRequest) {
       message: 'Error reported successfully',
     });
   } catch (error) {
-    console.error('Error reporting failed:', error);
+    logger.error('Error reporting failed:', error as Error);
     return NextResponse.json(
       { success: false, error: 'Failed to report error' },
       { status: 500 }
@@ -128,7 +130,7 @@ export async function GET(request: NextRequest) {
     const resolved = searchParams.get('resolved');
 
     // Build where clause
-    const where: any = {};
+    const where: React.FormEvent = {};
     if (tenantId) {
       where.tenantId = tenantId;
     }
@@ -196,7 +198,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Error fetching error statistics:', error);
+    logger.error('Error fetching error statistics:', error as Error);
     return NextResponse.json(
       { success: false, error: 'Failed to fetch error statistics' },
       { status: 500 }

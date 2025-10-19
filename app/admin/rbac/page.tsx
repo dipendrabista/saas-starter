@@ -9,6 +9,7 @@
 import { useState, useEffect } from 'react';
 import { H1, H2 } from '@/components/common/Typography';
 import { useConfirmation, ConfirmationModal as ConfirmationModalComponent } from '@/components/common/ConfirmationModal';
+import { logger } from '@/lib/logger';
 import {
   Shield,
   Users,
@@ -31,6 +32,8 @@ import { toast } from '@/lib/toast-enhanced';
 import { clearRoleDisplayCache } from '@/hooks/useRoleDisplay';
 import { getPermissionDependencyManager } from '@/lib/rbac';
 import { TemplateFormModal } from './TemplateFormModal';
+import { User } from '@prisma/client';
+import React from 'react';
 
 export default function RBACDashboard() {
   const router = useRouter();
@@ -213,8 +216,8 @@ function OverviewTab() {
 
       const data = await response.json();
       setStats(data.data);
-    } catch (error: any) {
-      console.error('Failed to fetch stats:', error);
+    } catch (error: unknown) {
+      logger.error('Failed to fetch stats', error as Error);
       toast.error('Failed to load statistics');
     } finally {
       setLoading(false);
@@ -277,7 +280,7 @@ function OverviewTab() {
         <h2 className="text-xl font-semibold mb-4">Recent Activity</h2>
         {stats?.recentActivity && stats.recentActivity.length > 0 ? (
           <div className="space-y-3">
-            {stats.recentActivity.map((item: any, i: number) => (
+            {stats.recentActivity.map((item: unknown, i: number) => (
               <ActivityItem key={i} {...item} />
             ))}
           </div>
@@ -347,7 +350,7 @@ function RolesTab({
           setCurrentUserRole(data.role || '');
         }
       } catch (error) {
-        console.error('Failed to fetch current user:', error);
+        logger.error('Failed to fetch current user', error as Error);
       }
     };
 
@@ -419,8 +422,8 @@ function RolesTab({
       setRoles(data.data || []);
       setTotalPages(data.pagination.totalPages);
       setTotalCount(data.pagination.total);
-    } catch (error: any) {
-      console.error('Failed to fetch roles:', error);
+    } catch (error: unknown) {
+      logger.error('Failed to fetch roles', error as Error);
       if (error.message !== 'Failed to fetch roles') {
         toast.error('Failed to load roles. Please try again.');
       }
@@ -455,8 +458,8 @@ function RolesTab({
       toast.success('Role created successfully');
       await fetchRoles(); // Refresh list
       onDataChange?.(); // Refresh other tabs
-    } catch (err: any) {
-      console.error('Error creating role:', err);
+    } catch (err: unknown) {
+      logger.error('Error creating role:', err);
       toast.error(err.message || 'Failed to create role');
       throw err;
     }
@@ -488,8 +491,8 @@ function RolesTab({
       toast.success('Role updated successfully');
       await fetchRoles(); // Refresh list
       onDataChange?.(); // Refresh other tabs
-    } catch (err: any) {
-      console.error('Error updating role:', err);
+    } catch (err: unknown) {
+      logger.error('Error updating role:', err);
       toast.error(err.message || 'Failed to update role');
       throw err;
     }
@@ -520,8 +523,8 @@ function RolesTab({
       toast.success('Role deleted successfully');
       await fetchRoles(); // Refresh list
       onDataChange?.(); // Refresh other tabs
-    } catch (err: any) {
-      console.error('Error deleting role:', err);
+    } catch (err: unknown) {
+      logger.error('Error deleting role:', err);
       toast.error(err.message || 'Failed to delete role');
       throw err;
     }
@@ -537,12 +540,12 @@ function RolesTab({
       setNewRole({ name: '', slug: '', description: '' });
       toast.success('Role created successfully');
       onDataChange?.(); // Refresh other tabs
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Error already handled by hook
     }
   };
 
-  const handleEditRole = (role: any) => {
+  const handleEditRole = (role: React.FormEvent) => {
     setEditingRole(role);
     setShowEditModal(true);
   };
@@ -559,7 +562,7 @@ function RolesTab({
       setEditingRole(null);
       toast.success('Role updated successfully');
       onDataChange?.(); // Refresh other tabs
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Error already handled by hook
     }
   };
@@ -590,7 +593,7 @@ function RolesTab({
       await deleteRole(roleId);
       toast.success('Role deleted successfully');
       onDataChange?.(); // Refresh other tabs
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Error already handled in deleteRole, but show user-friendly message
       const errorMessage = error.message || 'Failed to delete role';
 
@@ -616,7 +619,7 @@ function RolesTab({
     }
   };
 
-  const handleManagePermissions = (role: any) => {
+  const handleManagePermissions = (role: React.FormEvent) => {
     setManagingPermissionsRole(role);
     setShowManagePermissionsModal(true);
   };
@@ -1091,7 +1094,7 @@ function PermissionsTab() {
         setAvailableResources(data.data);
       }
     } catch (error) {
-      console.error('Failed to fetch resources:', error);
+      logger.error('Failed to fetch resources:', error as Error);
     }
   };
 
@@ -1149,8 +1152,8 @@ function PermissionsTab() {
       setGrouped(data.data.grouped);
       setTotalPages(data.data.pagination.totalPages);
       setTotalCount(data.data.pagination.total);
-    } catch (error: any) {
-      console.error('Failed to fetch permissions:', error);
+    } catch (error: unknown) {
+      logger.error('Failed to fetch permissions:', error as Error);
       if (error.message !== 'Failed to fetch permissions') {
         toast.error('Failed to load permissions. Please try again.');
       }
@@ -1196,8 +1199,8 @@ function PermissionsTab() {
       setShowCreateModal(false);
       setNewPermission({ name: '', description: '', resource: '', action: '' });
       await fetchPermissions();
-    } catch (error: any) {
-      console.error('Failed to create permission:', error);
+    } catch (error: unknown) {
+      logger.error('Failed to create permission:', error as Error);
       toast.error(error.message || 'Failed to create permission');
     } finally {
       setCreating(false);
@@ -1507,7 +1510,7 @@ function PermissionsTab() {
 }
 
 // ===== USERS TAB =====
-function UsersTab({ onDataChange, confirm }: { onDataChange?: () => void; confirm: any }) {
+function UsersTab({ onDataChange, confirm }: { onDataChange?: () => void; confirm: unknown}) {
   const { hasPermission } = usePermissions();
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1598,8 +1601,8 @@ function UsersTab({ onDataChange, confirm }: { onDataChange?: () => void; confir
       setUsers(data.data.users);
       setTotalPages(data.data.pagination.totalPages);
       setTotalCount(data.data.pagination.total);
-    } catch (error: any) {
-      console.error('Failed to fetch users:', error);
+    } catch (error: unknown) {
+      logger.error('Failed to fetch users:', error as Error);
 
       // Don't show error if already redirecting
       if (error.message !== 'Failed to fetch users') {
@@ -1610,7 +1613,7 @@ function UsersTab({ onDataChange, confirm }: { onDataChange?: () => void; confir
     }
   };
 
-  const handleAssignRole = (user: any) => {
+  const handleAssignRole = (user: User) => {
     setSelectedUser(user);
     setShowAssignModal(true);
   };
@@ -1643,7 +1646,7 @@ function UsersTab({ onDataChange, confirm }: { onDataChange?: () => void; confir
 
       if (!response.ok) {
         const errorData = await response.json();
-        console.error('Delete user API error:', {
+        logger.error('Delete user API error:', {
           status: response.status,
           statusText: response.statusText,
           errorData
@@ -1657,8 +1660,8 @@ function UsersTab({ onDataChange, confirm }: { onDataChange?: () => void; confir
       // Refresh the users list
       fetchUsers();
       onDataChange?.(); // Refresh other tabs
-    } catch (error: any) {
-      console.error('Error deleting user:', error);
+    } catch (error: unknown) {
+      logger.error('Error deleting user:', error as Error);
       toast.error(error.message || 'Failed to delete user');
     } finally {
       setDeletingUserId(null);
@@ -1714,8 +1717,8 @@ function UsersTab({ onDataChange, confirm }: { onDataChange?: () => void; confir
 
       // Trigger overview refresh
       onDataChange?.();
-    } catch (error: any) {
-      console.error('Failed to toggle user status:', error);
+    } catch (error: unknown) {
+      logger.error('Failed to toggle user status:', error as Error);
       toast.error(error.message || 'Failed to update user status');
     }
   };
@@ -2055,8 +2058,8 @@ function ManagePermissionsModal({ role, onClose, onSuccess }: any) {
       }
 
       depManager.initialize(allPermissions, dependencies);
-    } catch (error: any) {
-      console.error('Failed to fetch permissions:', error);
+    } catch (error: unknown) {
+      logger.error('Failed to fetch permissions:', error as Error);
       toast.error(error.message || 'Failed to load permissions');
       // Close modal on critical error
       if (error.message.includes('Session expired')) {
@@ -2113,8 +2116,8 @@ function ManagePermissionsModal({ role, onClose, onSuccess }: any) {
 
       onSuccess();
       onClose();
-    } catch (error: any) {
-      console.error('Failed to update permissions:', error);
+    } catch (error: unknown) {
+      logger.error('Failed to update permissions:', error as Error);
       // Rollback on error
       setSelectedPermissions(previousPermissions);
       toast.error(
@@ -2171,7 +2174,7 @@ function ManagePermissionsModal({ role, onClose, onSuccess }: any) {
     setExpandedCategories(newExpanded);
   };
 
-  const selectAllInCategory = (category: string, permissions: any[]) => {
+  const selectAllInCategory = (category: string, permissions: unknown[]) => {
     const newSelected = new Set(selectedPermissions);
     permissions.forEach((perm) => {
       newSelected.add(perm.id);
@@ -2179,7 +2182,7 @@ function ManagePermissionsModal({ role, onClose, onSuccess }: any) {
     setSelectedPermissions(newSelected);
   };
 
-  const deselectAllInCategory = (category: string, permissions: any[]) => {
+  const deselectAllInCategory = (category: string, permissions: unknown[]) => {
     const newSelected = new Set(selectedPermissions);
     permissions.forEach((perm) => {
       newSelected.delete(perm.id);
@@ -2219,7 +2222,7 @@ function ManagePermissionsModal({ role, onClose, onSuccess }: any) {
 
   const filteredGroupedPermissions = permissionsData
     ? Object.entries(permissionsData.permissions.grouped).reduce(
-        (acc: any, [category, permissions]: [string, any]) => {
+        (acc: unknown, [category, permissions]: [string, any]) => {
           const filtered = permissions.filter(
             (perm: any) =>
               searchQuery === '' ||
@@ -2666,7 +2669,7 @@ function UserAccessCard({
           </div>
           <p className="text-sm text-muted-foreground">{email}</p>
           <div className="flex gap-2 mt-2">
-            {assignedRoles.map((role: any) => (
+            {assignedRoles.map((role: React.FormEvent) => (
               <span
                 key={role.id}
                 className="text-xs bg-primary/10 text-primary px-2 py-1 rounded"
@@ -2789,8 +2792,8 @@ function AssignRoleModal({ user, onClose, onSuccess }: any) {
       toast.success('Role assigned successfully');
       setSelectedRoleId('');
       onSuccess();
-    } catch (error: any) {
-      console.error('Failed to assign role:', error);
+    } catch (error: unknown) {
+      logger.error('Failed to assign role:', error as Error);
       toast.error(error.message || 'Failed to assign role');
     } finally {
       setAssigning(false);
@@ -2835,8 +2838,8 @@ function AssignRoleModal({ user, onClose, onSuccess }: any) {
 
       toast.success('Role revoked successfully');
       onSuccess();
-    } catch (error: any) {
-      console.error('Failed to revoke role:', error);
+    } catch (error: unknown) {
+      logger.error('Failed to revoke role:', error as Error);
       toast.error(error.message || 'Failed to revoke role');
     } finally {
       setRevoking(null);
@@ -2869,7 +2872,7 @@ function AssignRoleModal({ user, onClose, onSuccess }: any) {
             <div>
               <h4 className="text-sm font-medium mb-4">Current Roles</h4>
               <div className="space-y-2">
-                {user.assignedRoles.map((role: any) => (
+                {user.assignedRoles.map((role: React.FormEvent) => (
                   <div
                     key={role.id}
                     className="flex items-center justify-between p-4 rounded-md border border-border bg-muted/30"
@@ -2977,7 +2980,7 @@ function TemplatesTab({
   permissions 
 }: { 
   confirm: (title: string, message: string, options?: any) => Promise<boolean>;
-  permissions: any;
+  permissions: unknown;
 }) {
   const [templates, setTemplates] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -3018,15 +3021,15 @@ function TemplatesTab({
 
       const data = await response.json();
       setTemplates(data.data || []);
-    } catch (error: any) {
-      console.error('Error fetching templates:', error);
+    } catch (error: unknown) {
+      logger.error('Error fetching templates:', error as Error);
       toast.error(error.message || 'Failed to load templates');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleCreateRoleFromTemplate = async (template: any) => {
+  const handleCreateRoleFromTemplate = async (template: React.FormEvent) => {
     const roleName = prompt(
       `Enter a name for the new role (based on "${template.name}"):`,
       template.name
@@ -3098,8 +3101,8 @@ function TemplatesTab({
 
       toast.success(`Role "${roleName}" created successfully from template!`);
       fetchTemplates();
-    } catch (error: any) {
-      console.error('Error creating role from template:', error);
+    } catch (error: unknown) {
+      logger.error('Error creating role from template:', error as Error);
       toast.error(error.message || 'Failed to create role from template');
     }
   };
@@ -3130,13 +3133,13 @@ function TemplatesTab({
       toast.success('Template created successfully');
       setShowCreateModal(false);
       fetchTemplates();
-    } catch (error: any) {
-      console.error('Error creating template:', error);
+    } catch (error: unknown) {
+      logger.error('Error creating template:', error as Error);
       toast.error(error.message || 'Failed to create template');
     }
   };
 
-  const handleEditTemplate = (template: any) => {
+  const handleEditTemplate = (template: React.FormEvent) => {
     setSelectedTemplate(template);
     setShowEditModal(true);
   };
@@ -3173,8 +3176,8 @@ function TemplatesTab({
       setShowEditModal(false);
       setSelectedTemplate(null);
       fetchTemplates();
-    } catch (error: any) {
-      console.error('Error updating template:', error);
+    } catch (error: unknown) {
+      logger.error('Error updating template:', error as Error);
       toast.error(error.message || 'Failed to update template');
     }
   };
@@ -3213,8 +3216,8 @@ function TemplatesTab({
 
       toast.success('Template deleted successfully');
       fetchTemplates();
-    } catch (error: any) {
-      console.error('Error deleting template:', error);
+    } catch (error: unknown) {
+      logger.error('Error deleting template:', error as Error);
       toast.error(error.message || 'Failed to delete template');
     }
   };
@@ -3229,7 +3232,7 @@ function TemplatesTab({
   ];
 
   // Group templates by category
-  const groupedTemplates = templates.reduce((acc: any, template) => {
+  const groupedTemplates = templates.reduce((acc: unknown, template) => {
     const category = template.category || 'custom';
     if (!acc[category]) {
       acc[category] = [];
@@ -3292,7 +3295,7 @@ function TemplatesTab({
                     {category.replace('_', ' ')}
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {categoryTemplates.map((template: any) => (
+                    {categoryTemplates.map((template: React.FormEvent) => (
                       <TemplateCard
                         key={template.id}
                         template={template}

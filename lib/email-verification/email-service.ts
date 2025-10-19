@@ -6,6 +6,7 @@
 
 import nodemailer from 'nodemailer';
 import { EmailVerificationEmailData, EmailTemplate } from './types';
+import { logger } from '@/lib/logger';
 
 /**
  * Email transporter configuration
@@ -193,9 +194,9 @@ export async function sendVerificationEmail(
     };
 
     const result = await transporter.sendMail(mailOptions);
-    console.log('Verification email sent successfully:', result.messageId);
+    logger.info('Verification email sent successfully:', result.messageId);
   } catch (error) {
-    console.error('Failed to send verification email:', error);
+    logger.error('Failed to send verification email:', error as Error);
     throw new Error('Failed to send verification email');
   }
 }
@@ -355,12 +356,12 @@ export async function sendResendVerificationEmail(
     };
 
     const result = await transporter.sendMail(mailOptions);
-    console.log(
+    logger.info(
       'Resend verification email sent successfully:',
       result.messageId
     );
   } catch (error) {
-    console.error('Failed to send resend verification email:', error);
+    logger.error('Failed to send resend verification email:', error as Error);
     throw new Error('Failed to send resend verification email');
   }
 }
@@ -514,12 +515,12 @@ export async function sendVerificationSuccessEmail(data: {
     };
 
     const result = await transporter.sendMail(mailOptions);
-    console.log(
+    logger.info(
       'Verification success email sent successfully:',
       result.messageId
     );
   } catch (error) {
-    console.error('Failed to send verification success email:', error);
+    logger.error('Failed to send verification success email:', error as Error);
     // Don't throw error for success email as it's not critical
   }
 }
@@ -536,7 +537,7 @@ export async function testEmailConfiguration(): Promise<{
     await transporter.verify();
     return { success: true };
   } catch (error) {
-    console.error('Email configuration test failed:', error);
+    logger.error('Email configuration test failed:', error as Error);
     return {
       success: false,
       error: (error as any)?.message || 'Email configuration test failed',

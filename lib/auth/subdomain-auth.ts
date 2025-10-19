@@ -1,3 +1,5 @@
+import { logger } from '@/lib/logger';
+import { User } from '@prisma/client';
 /**
  * Subdomain Authentication Helper
  *
@@ -8,7 +10,7 @@
 export interface AuthData {
   accessToken: string;
   refreshToken: string;
-  user: any;
+  user: User;
   timestamp: number;
 }
 
@@ -41,7 +43,7 @@ export function getSubdomainAuth(): AuthData | null {
     const accessToken = localStorage.getItem('access_token');
     const authTimestamp = localStorage.getItem('auth_timestamp');
 
-    console.log('getSubdomainAuth - Checking localStorage:', {
+    logger.info('getSubdomainAuth - Checking localStorage:', {
       hasUserData: !!userData,
       hasAccessToken: !!accessToken,
       hasAuthTimestamp: !!authTimestamp,
@@ -51,7 +53,7 @@ export function getSubdomainAuth(): AuthData | null {
       const timestamp = parseInt(authTimestamp);
       const tokenAge = Date.now() - timestamp;
 
-      console.log('getSubdomainAuth - Token age check:', {
+      logger.info('getSubdomainAuth - Token age check:', {
         timestamp,
         tokenAge,
         tokenAgeMinutes: tokenAge / (60 * 1000),
@@ -60,7 +62,7 @@ export function getSubdomainAuth(): AuthData | null {
 
       // Check if token is not too old (24 hours to match JWT expiry)
       if (tokenAge < 24 * 60 * 60 * 1000) {
-        console.log('getSubdomainAuth - Returning localStorage auth data');
+        logger.info('getSubdomainAuth - Returning localStorage auth data');
         return {
           accessToken,
           refreshToken: localStorage.getItem('refresh_token') || '',
@@ -108,7 +110,7 @@ export function getSubdomainAuth(): AuthData | null {
         } else {
         }
       } catch (error) {
-        console.error(
+        logger.error(
           'getSubdomainAuth - Error parsing auth parameter:',
           error
         );
@@ -117,7 +119,7 @@ export function getSubdomainAuth(): AuthData | null {
 
     return null;
   } catch (error) {
-    console.error('Error getting subdomain auth:', error);
+    logger.error('Error getting subdomain auth:', error as Error);
     return null;
   }
 }

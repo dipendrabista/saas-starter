@@ -29,6 +29,7 @@ import {
   CreditCard,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 interface Tenant {
   id: string;
@@ -120,7 +121,7 @@ export default function TenantSettingsPage() {
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unknown error');
-      console.error('Error fetching tenant:', err);
+      logger.error('Error fetching tenant:', err);
       toast.error('Failed to load tenant settings');
     } finally {
       setIsLoading(false);

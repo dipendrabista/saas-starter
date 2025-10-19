@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useGoogleAuth } from '@/hooks/useGoogleAuth';
 import { useOrganizationContext } from '@/hooks/useOrganizationContext';
+import { logger } from '@/lib/logger';
 
 export default function SubdomainLoginPage() {
   const router = useRouter();
@@ -71,7 +72,7 @@ export default function SubdomainLoginPage() {
       try {
         const mainDomain =
           process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-        console.log('Checking authentication on main domain:', mainDomain);
+        logger.info('Checking authentication on main domain:', mainDomain);
 
         const response = await fetch(`${mainDomain}/api/auth/me`, {
           credentials: 'include',
@@ -80,31 +81,31 @@ export default function SubdomainLoginPage() {
           },
         });
 
-        console.log('Auth check response status:', response.status);
+        logger.info('Auth check response status:', response.status);
 
         if (response.ok) {
           const result = await response.json();
-          console.log('Auth check result:', result);
+          logger.info('Auth check result:', result);
 
           if (result.success && result.user) {
             // User is authenticated on main domain, automatically sign them in
-            console.log('User is authenticated, redirecting to dashboard...');
+            logger.info('User is authenticated, redirecting to dashboard...');
             setIsAuthenticated(true);
 
             // Redirect to dashboard after a short delay
             setTimeout(() => {
               const dashboardUrl = getSubdomainUrl('/dashboard');
-              console.log('Redirecting to:', dashboardUrl);
+              logger.info('Redirecting to:', dashboardUrl);
               window.location.href = dashboardUrl;
             }, 1500);
           } else {
-            console.log('User not authenticated on main domain');
+            logger.info('User not authenticated on main domain');
           }
         } else {
-          console.log('Auth check failed with status:', response.status);
+          logger.info('Auth check failed with status:', response.status);
         }
       } catch (error) {
-        console.error('Error checking main domain auth:', error);
+        logger.error('Error checking main domain auth:', error as Error);
         // CORS error is expected if user is not logged in on main domain
         // This is normal behavior, don't treat it as an error
       } finally {
@@ -129,8 +130,8 @@ export default function SubdomainLoginPage() {
       } else {
         setLocalError(result.error || 'Google login failed');
       }
-    } catch (error: any) {
-      console.error('Google login error:', error);
+    } catch (error: unknown) {
+      logger.error('Google login error:', error as Error);
       setLocalError(error.message || 'Google login failed');
     }
   };

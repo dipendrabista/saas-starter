@@ -67,7 +67,7 @@ export interface SubscriptionUpdateParams {
 export interface WebhookEvent {
   type: string;
   data: {
-    object: any;
+    object: unknown;
   };
 }
 

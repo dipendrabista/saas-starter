@@ -8,6 +8,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { jwtService } from '@/lib/auth/jwt.service';
 import { userHasPermission } from '@/lib/rbac/permission-service';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 const prisma = new PrismaClient();
 
@@ -54,7 +56,7 @@ export async function GET(request: NextRequest) {
     const tenantId = isSuperAdmin ? undefined : user.tenantId;
 
     // Build where clause
-    const where: any = {
+    const where: React.FormEvent = {
       ...(tenantId ? { tenantId } : {}),
     };
 
@@ -168,8 +170,8 @@ export async function GET(request: NextRequest) {
         },
       },
     });
-  } catch (error: any) {
-    console.error('Failed to fetch users:', error);
+  } catch (error: unknown) {
+    logger.error('Failed to fetch users:', error as Error);
     return NextResponse.json(
       {
         error: 'Failed to fetch users',

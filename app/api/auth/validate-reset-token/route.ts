@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { audit, createAuditContextFromHeaders } from '@/lib/audit/service';
 import { AUDIT_EVENTS } from '@/lib/audit/types';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -128,7 +129,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Token validation error:', error);
+    logger.error('Token validation error:', error as Error);
     return NextResponse.json(
       {
         success: false,

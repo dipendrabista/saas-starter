@@ -27,6 +27,7 @@ import {
   ERROR_MESSAGES,
 } from '@/lib/stripe/validation';
 import {
+import { logger } from '@/lib/logger';
   showSuccessToast,
   showErrorToast,
   showInfoToast,
@@ -134,7 +135,7 @@ export function EnhancedPlanSwitcher({
         throw new Error(data.error || 'Failed to get preview');
       }
     } catch (error) {
-      console.error('Error getting preview:', error);
+      logger.error('Error getting preview:', error as Error);
       setValidationErrors(['Failed to load plan preview']);
 
       if (error instanceof Error) {
@@ -199,7 +200,7 @@ export function EnhancedPlanSwitcher({
         dismissToast(loadingToastId);
       }
 
-      console.error('Error switching plan:', error);
+      logger.error('Error switching plan:', error as Error);
       setValidationErrors(['Failed to switch plan']);
 
       if (error instanceof Error) {

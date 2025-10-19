@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import jwtService from '@/lib/auth/jwt.service';
 import { userHasPermission } from '@/lib/rbac/permission-service';
+import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,7 +43,7 @@ export async function GET(request: NextRequest) {
     const dateRange = searchParams.get('dateRange') || '7d';
 
     // Build filters
-    const filters: any = {};
+    const filters: unknown = {};
 
     // ✅ Database-driven: CRITICAL: Tenant filtering for non-super-admins
     const isSuperAdmin = await userHasPermission(user.id, 'admin:super_access');
@@ -242,7 +243,7 @@ export async function GET(request: NextRequest) {
       errorRate: parseFloat(errorRate.toFixed(2)),
     });
   } catch (error) {
-    console.error('Error fetching audit stats:', error);
+    logger.error('Error fetching audit stats:', error as Error);
     return NextResponse.json(
       { error: 'Failed to fetch statistics' },
       { status: 500 }

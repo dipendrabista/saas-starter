@@ -57,7 +57,7 @@ export async function POST(
     const emailSent = await invitationService.resendInvitation(
       params.id,
       tenantContext.tenant.id,
-      'Admin', // TODO: Get actual inviter name
+      currentUser.name || currentUser.email || 'System',
       tenantContext.tenant.name,
       baseUrl
     );

@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 interface PricingPlan {
   id: string;
@@ -110,7 +111,7 @@ export function EnhancedPricingTable() {
         toast.error('Failed to load pricing plans');
       }
     } catch (error) {
-      console.error('Error fetching pricing data:', error);
+      logger.error('Error fetching pricing data:', error as Error);
       toast.error('Failed to load pricing plans');
     } finally {
       setLoading(false);
@@ -157,7 +158,7 @@ export function EnhancedPricingTable() {
         toast.error('Failed to create checkout session');
       }
     } catch (error) {
-      console.error('Error selecting plan:', error);
+      logger.error('Error selecting plan:', error as Error);
       toast.error('Failed to select plan');
     } finally {
       setIsLoading(null);

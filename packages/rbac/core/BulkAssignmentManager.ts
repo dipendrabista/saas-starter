@@ -5,6 +5,7 @@
  */
 
 import { BulkRoleAssignment } from '../types';
+import React from 'react';
 
 export class BulkAssignmentManager {
   /**
@@ -12,7 +13,7 @@ export class BulkAssignmentManager {
    */
   async bulkAssignRole(
     options: BulkRoleAssignment & {
-      prisma: any; // PrismaClient
+      prisma: unknown; // PrismaClient
     }
   ): Promise<{
     success: number;
@@ -83,7 +84,7 @@ export class BulkAssignmentManager {
         });
 
         results.success++;
-      } catch (error: any) {
+      } catch (error: unknown) {
         results.failed++;
         results.errors.push({
           userId,
@@ -100,7 +101,7 @@ export class BulkAssignmentManager {
    */
   async bulkRevokeRole(
     options: {
-      prisma: any;
+      prisma: unknown;
       userIds: string[];
       roleId: string;
     }
@@ -139,7 +140,7 @@ export class BulkAssignmentManager {
             error: 'Role assignment not found or already inactive',
           });
         }
-      } catch (error: any) {
+      } catch (error: unknown) {
         results.failed++;
         results.errors.push({
           userId,
@@ -156,7 +157,7 @@ export class BulkAssignmentManager {
    */
   async bulkReplaceRole(
     options: {
-      prisma: any;
+      prisma: unknown;
       userIds: string[];
       oldRoleId: string;
       newRoleId: string;
@@ -203,7 +204,7 @@ export class BulkAssignmentManager {
         });
 
         results.success++;
-      } catch (error: any) {
+      } catch (error: unknown) {
         results.failed++;
         results.errors.push({
           userId,
@@ -220,7 +221,7 @@ export class BulkAssignmentManager {
    */
   async assignMultipleRoles(
     options: {
-      prisma: any;
+      prisma: unknown;
       userId: string;
       roleIds: string[];
       grantedBy: string;
@@ -292,7 +293,7 @@ export class BulkAssignmentManager {
         });
 
         results.success++;
-      } catch (error: any) {
+      } catch (error: unknown) {
         results.failed++;
         results.errors.push({
           roleId,
@@ -308,7 +309,7 @@ export class BulkAssignmentManager {
    * Get users by role
    */
   async getUsersByRole(
-    prisma: any,
+    prisma: unknown,
     roleId: string
   ): Promise<Array<{ id: string; name: string; email: string }>> {
     const assignments = await prisma.userRole.findMany({
@@ -334,7 +335,7 @@ export class BulkAssignmentManager {
    * Get bulk assignment statistics
    */
   async getBulkAssignmentStats(
-    prisma: any,
+    prisma: unknown,
     options: {
       startDate?: Date;
       endDate?: Date;
@@ -348,7 +349,7 @@ export class BulkAssignmentManager {
   }> {
     const { startDate, endDate, tenantId } = options;
 
-    const where: any = {
+    const where: React.FormEvent = {
       isActive: true,
     };
 

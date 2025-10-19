@@ -9,6 +9,7 @@ import { PrismaClient } from '@prisma/client';
 import { withAuth } from '@/lib/auth/middleware';
 import { getAllowedCategories } from '@/lib/audit/permission-filter';
 import { userHasPermission } from '@/lib/rbac/permission-service';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -107,7 +108,7 @@ export const GET = withAuth(async (request: NextRequest, { user }: any) => {
     });
 
     // Get unique tenants (only for Super Admin)
-    let tenants: any[] = [];
+    let tenants: unknown[] = [];
     if (user.role === 'super_admin') {
       const tenantGroups = await prisma.auditLog.groupBy({
         by: ['tenantId'],
@@ -207,7 +208,7 @@ export const GET = withAuth(async (request: NextRequest, { user }: any) => {
       },
     });
   } catch (error) {
-    console.error('Error fetching audit filters:', error);
+    logger.error('Error fetching audit filters:', error as Error);
     return NextResponse.json(
       { error: 'Failed to fetch filter options' },
       { status: 500 }

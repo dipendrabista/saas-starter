@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger';
 /**
  * Free Audit System Configuration
  * 
@@ -126,7 +127,7 @@ export function validateFreeAuditConfig() {
   }
 
   if (errors.length > 0) {
-    console.warn('Free audit configuration issues:', errors);
+    logger.warn('Free audit configuration issues:', errors);
     return false;
   }
 

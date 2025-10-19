@@ -57,6 +57,7 @@ import {
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import dynamic from 'next/dynamic';
+import { logger } from '@/lib/logger';
 
 // Lazy load chart components
 const RevenueChart = dynamic(
@@ -210,7 +211,7 @@ export function EnhancedDashboard() {
       setError(null);
 
       const accessToken = localStorage.getItem('access_token');
-      console.log(
+      logger.info(
         'EnhancedDashboard - Fetching stats with token:',
         accessToken ? `${accessToken.substring(0, 20)}...` : 'NO TOKEN FOUND'
       );
@@ -231,7 +232,7 @@ export function EnhancedDashboard() {
       }
     } catch (err) {
       setError('Failed to fetch dashboard data');
-      console.error('Error fetching dashboard data:', err);
+      logger.error('Error fetching dashboard data:', err);
     } finally {
       setLoading(false);
     }

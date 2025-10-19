@@ -9,6 +9,7 @@ import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { generateVerificationToken, createVerificationLink } from '@/lib/email-verification/utils';
 import { EmailService } from '@/lib/email-verification/email-service';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -73,7 +74,7 @@ export async function POST(request: NextRequest) {
       message: 'Verification email sent successfully',
     });
   } catch (error) {
-    console.error('Send verification email error:', error);
+    logger.error('Send verification email error:', error as Error);
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(

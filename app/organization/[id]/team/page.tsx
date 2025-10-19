@@ -31,6 +31,8 @@ import { cn } from '@/lib/utils';
 import { makeAuthenticatedRequest } from '@/hooks/useAuth';
 import { getRoleDisplayName } from '@/lib/constants/roles';
 import { usePermissions, useOrganizationPermissions } from '@/hooks/usePermissions';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 interface TeamMember {
   id: string;
@@ -103,12 +105,12 @@ export default function TeamManagementPage() {
         }
       } else {
         // If API fails, show error and don't set fallback roles
-        console.error('Failed to fetch roles from API');
+        logger.error('Failed to fetch roles from API');
         setAvailableRoles([]);
         setError('Failed to load available roles. Please try again.');
       }
-    } catch (error: any) {
-      console.error('Error fetching team data:', error);
+    } catch (error: unknown) {
+      logger.error('Error fetching team data:', error as Error);
       setError(error.message);
     } finally {
       setLoading(false);
@@ -138,8 +140,8 @@ export default function TeamManagementPage() {
       setInviteForm({ email: '', role: 'member' });
       setShowInviteForm(false);
       await fetchTeamData();
-    } catch (error: any) {
-      console.error('Error inviting member:', error);
+    } catch (error: unknown) {
+      logger.error('Error inviting member:', error as Error);
       setError(error.message);
     } finally {
       setInviteLoading(false);
@@ -165,8 +167,8 @@ export default function TeamManagementPage() {
       }
 
       await fetchTeamData();
-    } catch (error: any) {
-      console.error('Error removing member:', error);
+    } catch (error: unknown) {
+      logger.error('Error removing member:', error as Error);
       setError(error.message);
     }
   };
@@ -190,8 +192,8 @@ export default function TeamManagementPage() {
       }
 
       await fetchTeamData();
-    } catch (error: any) {
-      console.error('Error cancelling invitation:', error);
+    } catch (error: unknown) {
+      logger.error('Error cancelling invitation:', error as Error);
       setError(error.message);
     }
   };
@@ -213,8 +215,8 @@ export default function TeamManagementPage() {
 
       // Show success message or refresh data
       await fetchTeamData();
-    } catch (error: any) {
-      console.error('Error resending invitation:', error);
+    } catch (error: unknown) {
+      logger.error('Error resending invitation:', error as Error);
       setError(error.message);
     }
   };
@@ -274,7 +276,7 @@ export default function TeamManagementPage() {
     {
       key: 'name',
       label: 'Member',
-      render: (value: any, row: TeamMember) => (
+      render: (value: React.FormEvent, row: TeamMember) => (
         <div className="flex items-center space-x-3">
           <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center">
             {row.image ? (
@@ -322,7 +324,7 @@ export default function TeamManagementPage() {
     {
       key: 'actions',
       label: 'Actions',
-      render: (value: any, row: TeamMember) => (
+      render: (value: React.FormEvent, row: TeamMember) => (
         <div className="flex items-center space-x-2">
           {row.role !== 'tenant_admin' && orgPerms.canRemoveMembers && (
             <Button
@@ -380,7 +382,7 @@ export default function TeamManagementPage() {
     {
       key: 'actions',
       label: 'Actions',
-      render: (value: any, row: PendingInvite) => (
+      render: (value: React.FormEvent, row: PendingInvite) => (
         <div className="flex items-center space-x-2">
           {orgPerms.canInviteMembers && (
             <Button

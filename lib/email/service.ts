@@ -23,6 +23,7 @@ import { getWelcomeEmailHtml } from './templates/welcome';
 import { getPasswordResetEmailHtml } from './templates/password-reset';
 import { getUserInvitationEmailHtml } from './templates/user-invitation';
 import { getTeamInviteEmailHtml } from './templates/team-invite';
+import { logger } from '@/lib/logger';
 
 class EmailService {
   private provider: EmailProvider;
@@ -124,7 +125,7 @@ class EmailService {
    * Send a team invitation email
    */
   async sendTeamInviteEmail(data: TeamInviteEmailData): Promise<EmailResult> {
-    console.log('Email Service - Team invite data:', {
+    logger.info('Email Service - Team invite data:', {
       email: data.email,
       organizationName: data.organizationName,
       inviterName: data.inviterName,

@@ -8,6 +8,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { jwtService } from '@/lib/auth/jwt.service';
 import { audit, createAuditContextFromHeaders } from '@/lib/audit';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +32,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const permissionId = searchParams.get('permissionId');
 
-    const where: any = {};
+    const where: React.FormEvent = {};
     if (permissionId) {
       where.permissionId = permissionId;
     }
@@ -43,7 +45,7 @@ export async function GET(request: NextRequest) {
     });
 
     // Group by permissionId for easier access
-    const grouped = dependencies.reduce((acc: any, dep) => {
+    const grouped = dependencies.reduce((acc: unknown, dep) => {
       if (!acc[dep.permissionId]) {
         acc[dep.permissionId] = [];
       }
@@ -62,8 +64,8 @@ export async function GET(request: NextRequest) {
         grouped,
       },
     });
-  } catch (error: any) {
-    console.error('Error fetching permission dependencies:', error);
+  } catch (error: unknown) {
+    logger.error('Error fetching permission dependencies:', error as Error);
     return NextResponse.json(
       {
         success: false,
@@ -139,8 +141,8 @@ export async function POST(request: NextRequest) {
       success: true,
       data: dependency,
     });
-  } catch (error: any) {
-    console.error('Error creating permission dependency:', error);
+  } catch (error: unknown) {
+    logger.error('Error creating permission dependency:', error as Error);
     return NextResponse.json(
       {
         success: false,

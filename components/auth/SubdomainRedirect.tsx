@@ -22,6 +22,7 @@ import {
   Settings,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { logger } from '@/lib/logger';
 
 interface SubdomainRedirectProps {
   tenantSubdomain: string;
@@ -49,7 +50,7 @@ export function SubdomainRedirect({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (error) {
-      console.error('Failed to copy URL:', error);
+      logger.error('Failed to copy URL:', error as Error);
     }
   };
 

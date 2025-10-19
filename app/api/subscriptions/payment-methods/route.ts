@@ -7,6 +7,7 @@ import {
   detachPaymentMethod 
 } from '@/lib/stripe';
 import { prisma } from '@/lib/db';
+import { logger } from '@/lib/logger';
 
 export async function GET(req: NextRequest) {
   try {
@@ -48,7 +49,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ paymentMethods: formattedPaymentMethods });
   } catch (error) {
-    console.error('Error fetching payment methods:', error);
+    logger.error('Error fetching payment methods:', error as Error);
     return NextResponse.json(
       { error: 'Failed to fetch payment methods' },
       { status: 500 }
@@ -145,7 +146,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Error managing payment method:', error);
+    logger.error('Error managing payment method:', error as Error);
     return NextResponse.json(
       { error: 'Failed to manage payment method' },
       { status: 500 }

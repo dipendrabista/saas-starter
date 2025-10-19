@@ -337,7 +337,7 @@ export function PermissionButton({
   requireAll?: boolean;
   disabled?: boolean;
   tooltip?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }) {
   const { hasPermission, hasAllPermissions, hasAnyPermission } =
     usePermissions();

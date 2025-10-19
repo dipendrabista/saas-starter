@@ -162,7 +162,7 @@ export class TenantService {
       }
     }
 
-    const updateData: any = { ...data };
+    const updateData: unknown = { ...data };
     if (data.settings) {
       updateData.settings = JSON.stringify(data.settings);
     }

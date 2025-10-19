@@ -34,6 +34,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { useTenant } from '@/hooks/useTenant';
 import { calculatePerformanceScore } from '@/components/common/PerformanceMonitor';
+import { logger } from '@/lib/logger';
 
 interface PerformanceMetrics {
   pageLoadTime: number;
@@ -102,7 +103,7 @@ export function PerformanceDashboard() {
       }
     } catch (err) {
       setError('Failed to fetch performance data');
-      console.error('Error fetching performance data:', err);
+      logger.error('Error fetching performance data:', err);
     } finally {
       setLoading(false);
     }

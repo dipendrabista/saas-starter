@@ -33,6 +33,8 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { useGoogleAuth } from '@/hooks/useGoogleAuth';
 import { setSubdomainAuth } from '@/lib/auth/subdomain-auth';
+import { logger } from '@/lib/logger';
+import { Response } from 'next/server';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -69,7 +71,7 @@ export default function LoginPage() {
 
       if (!googleClientId) {
         // Fallback to demo mode if Google OAuth not configured
-        console.warn('Google OAuth not configured. Using demo mode.');
+        logger.warn('Google OAuth not configured. Using demo mode.');
 
         const response = await fetch('/api/auth/google', {
           method: 'POST',
@@ -113,7 +115,7 @@ export default function LoginPage() {
         scope: 'email profile',
         ux_mode: 'popup',
         redirect_uri: window.location.origin,
-        callback: async (response: any) => {
+        callback: async (response: Response) => {
           try {
             // Send the authorization code to our backend
             const backendResponse = await fetch('/api/auth/google', {
@@ -130,7 +132,7 @@ export default function LoginPage() {
 
             if (data.success) {
               // Handle redirect based on response
-              console.log('Login - Redirect data:', {
+              logger.info('Login - Redirect data:', {
                 redirectTo: data.redirectTo,
                 hasRedirect: !!data.redirectTo,
                 isFullUrl: data.redirectTo?.startsWith('http'),
@@ -145,7 +147,7 @@ export default function LoginPage() {
                 ) {
                   // Full URL redirect (to tenant subdomain with tokens in URL)
                   // Don't store tokens yet - let the callback page handle it
-                  console.log(
+                  logger.info(
                     'Google OAuth - Redirecting to tenant subdomain:',
                     data.redirectTo
                   );
@@ -161,7 +163,7 @@ export default function LoginPage() {
                       timestamp: Date.now(),
                     });
                   }
-                  console.log(
+                  logger.info(
                     'Google OAuth - Redirecting to relative URL:',
                     data.redirectTo
                   );
@@ -178,7 +180,7 @@ export default function LoginPage() {
                     timestamp: Date.now(),
                   });
                 }
-                console.log('Google OAuth - No redirect URL, using fallback');
+                logger.info('Google OAuth - No redirect URL, using fallback');
                 window.location.href = '/dashboard';
               }
             } else {
@@ -258,7 +260,7 @@ export default function LoginPage() {
     try {
       const response = await login({ ...formData, rememberMe });
       if (response.success) {
-        console.log('Email Login - Response data:', {
+        logger.info('Email Login - Response data:', {
           redirectTo: response.redirectTo,
           hasRedirect: !!response.redirectTo,
           isFullUrl: response.redirectTo?.startsWith('http'),
@@ -272,14 +274,14 @@ export default function LoginPage() {
             response.redirectTo.startsWith('https://')
           ) {
             // Full URL redirect (to tenant subdomain)
-            console.log(
+            logger.info(
               'Email Login - Redirecting to full URL:',
               response.redirectTo
             );
             window.location.href = response.redirectTo;
           } else {
             // Relative URL redirect
-            console.log(
+            logger.info(
               'Email Login - Redirecting to relative URL:',
               response.redirectTo
             );
@@ -287,12 +289,12 @@ export default function LoginPage() {
           }
         } else {
           // Fallback redirect
-          console.log('Email Login - No redirect URL, using fallback');
+          logger.info('Email Login - No redirect URL, using fallback');
           window.location.href = '/dashboard';
         }
       }
     } catch (error) {
-      console.error('Login error:', error);
+      logger.error('Login error:', error as Error);
     }
   };
 

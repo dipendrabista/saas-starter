@@ -8,6 +8,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { audit, createAuditContextFromHeaders } from '@/lib/audit/service';
 import { AUDIT_EVENTS } from '@/lib/audit/types';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 const prisma = new PrismaClient();
 
@@ -25,7 +27,7 @@ export async function GET(request: NextRequest) {
     const popular = searchParams.get('popular');
 
     // Build where clause
-    const where: any = {};
+    const where: React.FormEvent = {};
 
     if (tenantId) {
       where.tenantId = tenantId;
@@ -109,7 +111,7 @@ export async function GET(request: NextRequest) {
       generatedAt: new Date().toISOString(),
     });
   } catch (error) {
-    console.error('Error fetching features:', error);
+    logger.error('Error fetching features:', error as Error);
     return NextResponse.json(
       { success: false, error: 'Failed to fetch features' },
       { status: 500 }
@@ -182,7 +184,7 @@ export async function POST(request: NextRequest) {
       message: 'Feature created successfully',
     });
   } catch (error) {
-    console.error('Error creating feature:', error);
+    logger.error('Error creating feature:', error as Error);
     return NextResponse.json(
       { success: false, error: 'Failed to create feature' },
       { status: 500 }

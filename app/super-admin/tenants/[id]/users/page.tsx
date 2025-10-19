@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { H1 } from '@/components/common/Typography';
+import { logger } from '@/lib/logger';
 
 interface TenantUser {
   id: string;
@@ -150,7 +151,7 @@ export default function TenantUsersPage() {
       const data = await response.json();
       setTenantInfo(data.tenant);
     } catch (err) {
-      console.error('Error fetching tenant info:', err);
+      logger.error('Error fetching tenant info:', err);
     }
   };
 
@@ -182,7 +183,7 @@ export default function TenantUsersPage() {
       setTenantUsers(data.users || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unknown error');
-      console.error('Error fetching tenant users:', err);
+      logger.error('Error fetching tenant users:', err);
     } finally {
       setIsLoading(false);
     }
@@ -192,7 +193,7 @@ export default function TenantUsersPage() {
     try {
       const token = localStorage.getItem('access_token');
       if (!token) {
-        console.error('Authentication token not found');
+        logger.error('Authentication token not found');
         return;
       }
 
@@ -213,7 +214,7 @@ export default function TenantUsersPage() {
       const data = await response.json();
       setUserStats(data);
     } catch (err) {
-      console.error('Error fetching user stats:', err);
+      logger.error('Error fetching user stats:', err);
     }
   };
 

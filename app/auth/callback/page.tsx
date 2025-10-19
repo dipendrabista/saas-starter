@@ -11,6 +11,7 @@ import {
 } from '@/components/common/Card';
 import { H1, P } from '@/components/common/Typography';
 import { CheckCircle, Loader2, AlertCircle } from 'lucide-react';
+import { logger } from '@/lib/logger';
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -23,7 +24,7 @@ export default function AuthCallbackPage() {
   useEffect(() => {
     const processAuthCallback = async () => {
       try {
-        console.log('Auth Callback - Processing URL parameters...');
+        logger.info('Auth Callback - Processing URL parameters...');
 
         // Get auth parameters from URL
         const accessToken = searchParams.get('access_token');
@@ -32,7 +33,7 @@ export default function AuthCallbackPage() {
         const authTimestamp = searchParams.get('auth_timestamp');
         const authMethod = searchParams.get('auth_method');
 
-        console.log('Auth Callback - Received tokens:', {
+        logger.info('Auth Callback - Received tokens:', {
           hasAccessToken: !!accessToken,
           hasRefreshToken: !!refreshToken,
           hasUserData: !!userDataStr,
@@ -47,7 +48,7 @@ export default function AuthCallbackPage() {
 
         // Parse user data
         const userData = JSON.parse(userDataStr);
-        console.log('Auth Callback - User data:', {
+        logger.info('Auth Callback - User data:', {
           email: userData.email,
           role: userData.role,
         });
@@ -62,7 +63,7 @@ export default function AuthCallbackPage() {
         );
         localStorage.setItem('auth_method', authMethod || 'google');
 
-        console.log(
+        logger.info(
           'Auth Callback - Tokens stored in localStorage successfully'
         );
 
@@ -74,8 +75,8 @@ export default function AuthCallbackPage() {
         setTimeout(() => {
           window.location.href = '/dashboard';
         }, 1000);
-      } catch (error: any) {
-        console.error('Auth callback error:', error);
+      } catch (error: unknown) {
+        logger.error('Auth callback error:', error as Error);
         setStatus('error');
         setMessage(error.message || 'Authentication failed');
 

@@ -30,6 +30,7 @@ import {
 import { cn } from '@/lib/utils';
 import { makeAuthenticatedRequest } from '@/hooks/useAuth';
 import { getRoleDisplayName } from '@/lib/constants/roles';
+import { logger } from '@/lib/logger';
 
 interface Organization {
   id: string;
@@ -91,8 +92,8 @@ export default function OrganizationDashboardPage() {
 
       const result = await response.json();
       setOrganization(result.data);
-    } catch (error: any) {
-      console.error('Error fetching organization:', error);
+    } catch (error: unknown) {
+      logger.error('Error fetching organization:', error as Error);
       setError(error.message);
     } finally {
       setLoading(false);
@@ -129,8 +130,8 @@ export default function OrganizationDashboardPage() {
       } else {
         throw new Error(result.error || 'Failed to delete organization');
       }
-    } catch (error: any) {
-      console.error('Error deleting organization:', error);
+    } catch (error: unknown) {
+      logger.error('Error deleting organization:', error as Error);
       setError(error.message);
     } finally {
       setLoading(false);

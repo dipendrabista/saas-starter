@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils';
 import { useConfirmation } from '@/components/common/ConfirmationModal';
 import { toast } from 'sonner';
 import type { PaymentMethod } from '@/lib/stripe';
+import { logger } from '@/lib/logger';
 
 interface PaymentMethodManagerProps {
   className?: string;
@@ -46,7 +47,7 @@ export function PaymentMethodManager({ className }: PaymentMethodManagerProps) {
         setPaymentMethods(data.paymentMethods);
       }
     } catch (error) {
-      console.error('Error fetching payment methods:', error);
+      logger.error('Error fetching payment methods:', error as Error);
       toast.error('Failed to fetch payment methods');
     } finally {
       setIsLoading(false);
@@ -72,7 +73,7 @@ export function PaymentMethodManager({ className }: PaymentMethodManagerProps) {
         toast.error('Failed to update default payment method');
       }
     } catch (error) {
-      console.error('Error setting default payment method:', error);
+      logger.error('Error setting default payment method:', error as Error);
       toast.error('Failed to update default payment method');
     } finally {
       setActionLoading(null);
@@ -108,7 +109,7 @@ export function PaymentMethodManager({ className }: PaymentMethodManagerProps) {
         toast.error('Failed to remove payment method');
       }
     } catch (error) {
-      console.error('Error detaching payment method:', error);
+      logger.error('Error detaching payment method:', error as Error);
       toast.error('Failed to remove payment method');
     } finally {
       setActionLoading(null);

@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { jwtService } from '@/lib/auth/jwt.service';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -71,7 +72,7 @@ export async function GET(
 
     return NextResponse.json({ tenant });
   } catch (error) {
-    console.error('Error fetching tenant:', error);
+    logger.error('Error fetching tenant:', error as Error);
     return NextResponse.json(
       { error: 'Failed to fetch tenant' },
       { status: 500 }
@@ -176,7 +177,7 @@ export async function PUT(
       message: 'Tenant updated successfully',
     });
   } catch (error) {
-    console.error('Error updating tenant:', error);
+    logger.error('Error updating tenant:', error as Error);
     return NextResponse.json(
       {
         error:
@@ -265,7 +266,7 @@ export async function DELETE(
       message: 'Tenant deleted successfully',
     });
   } catch (error) {
-    console.error('Error deleting tenant:', error);
+    logger.error('Error deleting tenant:', error as Error);
     return NextResponse.json(
       {
         error:
@@ -323,7 +324,7 @@ export async function PATCH(
 
     // Only allow specific fields for PATCH
     const allowedFields = ['isActive', 'subscription'];
-    const updateData: any = {};
+    const updateData: unknown = {};
 
     for (const field of allowedFields) {
       if (body[field] !== undefined) {
@@ -348,7 +349,7 @@ export async function PATCH(
       message: 'Tenant updated successfully',
     });
   } catch (error) {
-    console.error('Error updating tenant:', error);
+    logger.error('Error updating tenant:', error as Error);
     return NextResponse.json(
       {
         error:

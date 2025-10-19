@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { logger } from '@/lib/logger';
 
 interface OrganizationContext {
   id: string;
@@ -58,8 +59,8 @@ export function useOrganizationContext(): UseOrganizationContextReturn {
       } else {
         setError(result.error || 'Failed to load organization context');
       }
-    } catch (err: any) {
-      console.error('Error fetching organization context:', err);
+    } catch (err: unknown) {
+      logger.error('Error fetching organization context:', err);
       setError(err.message);
     } finally {
       setLoading(false);

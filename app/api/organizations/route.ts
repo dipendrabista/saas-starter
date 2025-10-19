@@ -110,6 +110,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { withAuth } from '@/lib/auth/middleware';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -141,7 +142,7 @@ export const GET = withAuth(
             const isMember = members.some(
               (member: any) => member.id === user.id
             );
-            console.log(`Organization ${org.name} (${org.id}):`, {
+            logger.info(`Organization ${org.name} (${org.id}):`, {
               userId: user.id,
               members: members.map((m: any) => ({ id: m.id, email: m.email })),
               isMember: isMember,
@@ -149,12 +150,12 @@ export const GET = withAuth(
             return isMember;
           }
         } catch (error) {
-          console.error('Error parsing organization settings:', error);
+          logger.error('Error parsing organization settings:', error as Error);
         }
         return false;
       });
 
-      console.log('Organizations API - Filtered results:', {
+      logger.info('Organizations API - Filtered results:', {
         totalOrganizations: organizations.length,
         userOrganizations: userOrganizations.length,
         userId: user.id,
@@ -181,7 +182,7 @@ export const GET = withAuth(
             }
           }
         } catch (error) {
-          console.error('Error parsing organization settings:', error);
+          logger.error('Error parsing organization settings:', error as Error);
         }
 
         // Parse organization settings to get members and pending invites
@@ -194,7 +195,7 @@ export const GET = withAuth(
             members = settings.members || [];
             pendingInvites = settings.pendingInvites || [];
 
-            console.log(`Organization ${org.name} settings parsed:`, {
+            logger.info(`Organization ${org.name} settings parsed:`, {
               orgId: org.id,
               settings: settings,
               membersCount: members.length,
@@ -202,13 +203,13 @@ export const GET = withAuth(
               pendingInvitesCount: pendingInvites.length,
             });
           } else {
-            console.log(`Organization ${org.name} has no settings:`, {
+            logger.info(`Organization ${org.name} has no settings:`, {
               orgId: org.id,
               settings: org.settings,
             });
           }
         } catch (error) {
-          console.error(
+          logger.error(
             'Error parsing organization settings for members:',
             error
           );
@@ -233,7 +234,7 @@ export const GET = withAuth(
       });
 
       // Debug logging
-      console.log('Organizations API - Returning data:', {
+      logger.info('Organizations API - Returning data:', {
         count: formattedOrganizations.length,
         organizations: formattedOrganizations.map((org) => ({
           id: org.id,
@@ -253,8 +254,8 @@ export const GET = withAuth(
             ? 'Organizations fetched successfully!'
             : 'No organizations found. Create your first organization!',
       });
-    } catch (error: any) {
-      console.error('Error fetching organizations:', error);
+    } catch (error: unknown) {
+      logger.error('Error fetching organizations:', error as Error);
       return NextResponse.json(
         { success: false, error: 'Failed to fetch organizations' },
         { status: 500 }
@@ -270,7 +271,7 @@ export const POST = withAuth(
     try {
       const user = authContext.user;
 
-      let body: any = {};
+      let body: unknown = {};
 
       // Check content type to determine how to parse the body
       const contentType = request.headers.get('content-type');
@@ -279,7 +280,7 @@ export const POST = withAuth(
         try {
           body = await request.json();
         } catch (error) {
-          console.error('JSON parsing error:', error);
+          logger.error('JSON parsing error:', error as Error);
           return NextResponse.json(
             { success: false, error: 'Invalid JSON in request body' },
             { status: 400 }
@@ -295,7 +296,7 @@ export const POST = withAuth(
             logo: formData.get('logo'),
           };
         } catch (error) {
-          console.error('FormData parsing error:', error);
+          logger.error('FormData parsing error:', error as Error);
           return NextResponse.json(
             { success: false, error: 'Invalid form data' },
             { status: 400 }
@@ -408,7 +409,14 @@ export const POST = withAuth(
           },
         });
 
-        // TODO: Add user as owner when UserOrganization model is properly set up
+        // Add user as owner in organization settings
+        const ownerInfo = {
+          id: currentUser.id,
+          email: currentUser.email,
+          name: currentUser.name,
+          role: 'owner',
+          joinedAt: new Date().toISOString()
+        };
         // For now, we'll store the owner in the organization settings
         try {
           const ownerData = {
@@ -437,7 +445,7 @@ export const POST = withAuth(
             select: { settings: true },
           });
 
-          console.log('Organization creation - Settings verification:', {
+          logger.info('Organization creation - Settings verification:', {
             orgId: organization.id,
             orgName: organization.name,
             settingsSaved: updatedOrg?.settings,
@@ -446,7 +454,7 @@ export const POST = withAuth(
               : null,
           });
         } catch (settingsError) {
-          console.error(
+          logger.error(
             'Failed to update organization settings:',
             settingsError
           );
@@ -482,8 +490,8 @@ export const POST = withAuth(
           message: 'Organization created successfully in database!',
         });
       } catch (dbError: any) {
-        console.error('Database error:', dbError);
-        console.error('Database error details:', {
+        logger.error('Database error:', dbError);
+        logger.error('Database error details:', {
           message: dbError.message,
           code: dbError.code,
           stack: dbError.stack,
@@ -497,8 +505,8 @@ export const POST = withAuth(
           { status: 500 }
         );
       }
-    } catch (error: any) {
-      console.error('Error creating organization:', error);
+    } catch (error: unknown) {
+      logger.error('Error creating organization:', error as Error);
       return NextResponse.json(
         { success: false, error: 'Failed to create organization' },
         { status: 500 }

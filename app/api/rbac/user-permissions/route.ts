@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import jwtService from '@/lib/auth/jwt.service';
 import { getUserPermissions } from '@/lib/rbac/permission-service';
+import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,7 +45,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Error fetching user permissions:', error);
+    logger.error('Error fetching user permissions:', error as Error);
     return NextResponse.json(
       { error: 'Failed to fetch permissions' },
       { status: 500 }

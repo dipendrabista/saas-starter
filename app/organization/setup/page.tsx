@@ -10,6 +10,7 @@ import { FileUpload } from '@/components/common/FileUpload';
 import { H1, H2, P, Lead } from '@/components/common/Typography';
 import { Building2, Upload, ArrowRight, CheckCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { logger } from '@/lib/logger';
 
 export default function OrganizationSetupPage() {
   const router = useRouter();
@@ -106,8 +107,8 @@ export default function OrganizationSetupPage() {
       
       // Redirect to organization dashboard
       router.push(`/organization/${result.data.id}`);
-    } catch (error: any) {
-      console.error('Error creating organization:', error);
+    } catch (error: unknown) {
+      logger.error('Error creating organization:', error as Error);
       setErrors({ submit: error.message || 'Failed to create organization' });
     } finally {
       setLoading(false);

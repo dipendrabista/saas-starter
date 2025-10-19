@@ -357,7 +357,7 @@ export async function getUserUsage(userId: string) {
 // Webhook operations
 export async function processWebhookEvent(
   eventType: string,
-  eventData: any,
+  eventData: unknown,
   userId?: string
 ) {
   const operations = [];

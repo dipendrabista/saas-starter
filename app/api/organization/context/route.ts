@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -72,7 +73,7 @@ export async function GET(request: NextRequest) {
       message: 'Organization context loaded successfully',
     });
   } catch (error) {
-    console.error('Error fetching organization context:', error);
+    logger.error('Error fetching organization context:', error as Error);
     return NextResponse.json(
       { success: false, error: 'Failed to fetch organization context' },
       { status: 500 }

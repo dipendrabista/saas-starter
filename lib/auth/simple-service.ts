@@ -7,6 +7,7 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import type { LoginCredentials, RegisterData } from './types';
+import { logger } from '@/lib/logger';
 
 // Simple user type for testing
 interface SimpleUser {
@@ -121,7 +122,7 @@ export class SimpleAuthService {
         message: 'Login successful',
       };
     } catch (error) {
-      console.error('Login error:', error);
+      logger.error('Login error:', error as Error);
       return {
         success: false,
         error: 'Login failed',
@@ -189,7 +190,7 @@ export class SimpleAuthService {
         message: 'Registration successful',
       };
     } catch (error) {
-      console.error('Registration error:', error);
+      logger.error('Registration error:', error as Error);
       return {
         success: false,
         error: 'Registration failed',

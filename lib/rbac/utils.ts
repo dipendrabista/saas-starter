@@ -138,8 +138,8 @@ export function groupPermissionsByResource(
     name: string;
     displayName?: string;
   }>
-): Record<string, Array<any>> {
-  const grouped: Record<string, Array<any>> = {};
+): Record<string, Array<unknown>> {
+  const grouped: Record<string, Array<unknown>> = {};
 
   for (const permission of permissions) {
     if (!grouped[permission.resource]) {
@@ -162,8 +162,8 @@ export function groupPermissionsByCategory(
     name: string;
     displayName?: string;
   }>
-): Record<string, Array<any>> {
-  const grouped: Record<string, Array<any>> = {};
+): Record<string, Array<unknown>> {
+  const grouped: Record<string, Array<unknown>> = {};
 
   for (const permission of permissions) {
     if (!grouped[permission.category]) {

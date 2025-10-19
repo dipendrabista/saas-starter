@@ -5,6 +5,8 @@
  */
 
 import { RoleCloneOptions, Role } from '../types';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 export class RoleCloningManager {
   /**
@@ -12,7 +14,7 @@ export class RoleCloningManager {
    */
   async cloneRole(
     options: RoleCloneOptions & {
-      prisma: any; // PrismaClient
+      prisma: unknown; // PrismaClient
       userId: string;
     }
   ): Promise<Role> {
@@ -84,7 +86,7 @@ export class RoleCloningManager {
    */
   async cloneMultipleRoles(
     options: {
-      prisma: any;
+      prisma: unknown;
       userId: string;
       clones: Array<{
         sourceRoleId: string;
@@ -111,7 +113,7 @@ export class RoleCloningManager {
         });
         results.push(role);
       } catch (error) {
-        console.error(`Failed to clone role: ${clone.newRoleName}`, error);
+        logger.error(`Failed to clone role: ${clone.newRoleName}`, error as Error);
         // Continue with other clones
       }
     }
@@ -123,7 +125,7 @@ export class RoleCloningManager {
    * Get permissions diff between two roles
    */
   async getRolePermissionsDiff(
-    prisma: any,
+    prisma: unknown,
     roleId1: string,
     roleId2: string
   ): Promise<{
@@ -157,7 +159,7 @@ export class RoleCloningManager {
    */
   async mergeRoles(
     options: {
-      prisma: any;
+      prisma: unknown;
       userId: string;
       sourceRoleIds: string[];
       newRoleName: string;
@@ -186,7 +188,7 @@ export class RoleCloningManager {
 
     // Collect all unique permissions
     const allPermissions = new Set<string>();
-    sourceRoles.forEach((role: any) => {
+    sourceRoles.forEach((role: React.FormEvent) => {
       role.rolePermissions.forEach((rp: any) => {
         allPermissions.add(rp.permissionId);
       });

@@ -100,7 +100,7 @@ export function validateSubscriptionId(subscriptionId: string): boolean {
 }
 
 // Comprehensive validation for checkout session
-export function validateCheckoutSession(data: any) {
+export function validateCheckoutSession(data: unknown) {
   const result = createCheckoutSessionSchema.safeParse(data);
   if (!result.success) {
     return {
@@ -115,7 +115,7 @@ export function validateCheckoutSession(data: any) {
 }
 
 // Comprehensive validation for plan switch
-export function validatePlanSwitch(data: any) {
+export function validatePlanSwitch(data: unknown) {
   const result = switchPlanSchema.safeParse(data);
   if (!result.success) {
     return {
@@ -130,7 +130,7 @@ export function validatePlanSwitch(data: any) {
 }
 
 // Comprehensive validation for payment method action
-export function validatePaymentMethodAction(data: any) {
+export function validatePaymentMethodAction(data: unknown) {
   const result = paymentMethodActionSchema.safeParse(data);
   if (!result.success) {
     return {
@@ -145,7 +145,7 @@ export function validatePaymentMethodAction(data: any) {
 }
 
 // Comprehensive validation for retry payment
-export function validateRetryPayment(data: any) {
+export function validateRetryPayment(data: unknown) {
   const result = retryPaymentSchema.safeParse(data);
   if (!result.success) {
     return {
@@ -180,7 +180,7 @@ export function validatePlanUpgrade(currentPlan: string, newPlan: string): {
 }
 
 export function validatePaymentMethodRemoval(
-  paymentMethods: any[],
+  paymentMethods: unknown[],
   paymentMethodId: string
 ): { isValid: boolean; error?: string } {
   if (paymentMethods.length <= 1) {

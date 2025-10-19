@@ -17,6 +17,7 @@ import {
 } from './types';
 import { emailService } from '@/lib/email';
 import { InvitationEmailData } from './types';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -113,7 +114,7 @@ export class InvitationService {
       const result = await emailService.sendUserInvitationEmail(emailData);
       return result.success;
     } catch (error) {
-      console.error('Failed to send invitation email:', error);
+      logger.error('Failed to send invitation email:', error as Error);
       return false;
     }
   }
@@ -310,7 +311,7 @@ export class InvitationService {
 
       return true;
     } catch (error) {
-      console.error('Failed to cancel invitation:', error);
+      logger.error('Failed to cancel invitation:', error as Error);
       return false;
     }
   }
@@ -341,7 +342,7 @@ export class InvitationService {
 
       return await this.sendInvitationEmail(invitation, inviterName, tenantName, baseUrl);
     } catch (error) {
-      console.error('Failed to resend invitation:', error);
+      logger.error('Failed to resend invitation:', error as Error);
       return false;
     }
   }
@@ -360,7 +361,7 @@ export class InvitationService {
 
       return result.count;
     } catch (error) {
-      console.error('Failed to cleanup expired invitations:', error);
+      logger.error('Failed to cleanup expired invitations:', error as Error);
       return 0;
     }
   }

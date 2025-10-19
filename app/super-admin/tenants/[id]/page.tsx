@@ -30,6 +30,7 @@ import {
   Activity,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 interface Tenant {
   id: string;
@@ -101,7 +102,7 @@ export default function TenantDetailsPage() {
       setTenant(data.tenant);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unknown error');
-      console.error('Error fetching tenant:', err);
+      logger.error('Error fetching tenant:', err);
       toast.error('Failed to load tenant details');
     } finally {
       setIsLoading(false);

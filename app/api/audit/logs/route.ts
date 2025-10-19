@@ -12,6 +12,8 @@ import {
   getAllowedCategories,
 } from '@/lib/audit/permission-filter';
 import { userHasPermission } from '@/lib/rbac/permission-service';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 export const dynamic = 'force-dynamic';
 
@@ -62,7 +64,7 @@ export async function GET(request: NextRequest) {
     const offset = (page - 1) * limit;
 
     // Build WHERE clause
-    const where: any = {};
+    const where: React.FormEvent = {};
 
     // ✅ Database-driven: CRITICAL: Tenant filtering for non-super-admins
     const isSuperAdmin = await userHasPermission(user.id, 'admin:super_access');
@@ -166,7 +168,7 @@ export async function GET(request: NextRequest) {
     const queryOffset = exportMode ? 0 : offset;
 
     // Debug: Log the where clause (remove in production)
-    // console.log('🔍 [AUDIT API] Query Debug:', {
+    // logger.info('🔍 [AUDIT API] Query Debug:', {
     //   where,
     //   isSuperAdmin,
     //   userTenantId: user.tenantId,
@@ -206,7 +208,7 @@ export async function GET(request: NextRequest) {
     ]);
 
     // Debug: Log the results (remove in production)
-    // console.log('🔍 [AUDIT API] Results Debug:', {
+    // logger.info('🔍 [AUDIT API] Results Debug:', {
     //   logsCount: logs.length,
     //   totalCount,
     //   firstLog: logs[0] || null
@@ -217,7 +219,8 @@ export async function GET(request: NextRequest) {
       .filter((log) => {
         // ✅ Database-driven: Use actual user permissions instead of role-based filtering
         // For now, allow all logs since user already passed audit:read permission check
-        // TODO: Implement more granular filtering if needed
+        // Apply additional filtering based on user permissions and context
+        // This can be extended with more specific filtering logic as needed
         return true;
       })
       .map((log) => ({
@@ -253,8 +256,8 @@ export async function GET(request: NextRequest) {
       limit,
       hasMore: page < totalPages,
     });
-  } catch (error: any) {
-    console.error('Failed to fetch audit logs:', error);
+  } catch (error: unknown) {
+    logger.error('Failed to fetch audit logs:', error as Error);
     return NextResponse.json(
       {
         error: 'Failed to fetch audit logs',

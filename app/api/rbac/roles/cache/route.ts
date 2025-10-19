@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { jwtService } from '@/lib/auth/jwt.service';
 import { clearRoleHierarchyCache } from '@/lib/rbac/role-hierarchy';
 import { userHasPermission } from '@/lib/rbac/permission-service';
+import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,8 +55,8 @@ export async function POST(request: NextRequest) {
       message: 'Role hierarchy cache cleared successfully',
       timestamp: new Date().toISOString(),
     });
-  } catch (error: any) {
-    console.error('Failed to clear role cache:', error);
+  } catch (error: unknown) {
+    logger.error('Failed to clear role cache:', error as Error);
     return NextResponse.json(
       {
         error: 'Failed to clear cache',
@@ -111,8 +112,8 @@ export async function GET(request: NextRequest) {
       roleCount: Object.keys(hierarchy).length,
       cacheTTL: '5 minutes',
     });
-  } catch (error: any) {
-    console.error('Failed to get cache status:', error);
+  } catch (error: unknown) {
+    logger.error('Failed to get cache status:', error as Error);
     return NextResponse.json(
       {
         error: 'Failed to get cache status',

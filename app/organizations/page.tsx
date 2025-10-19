@@ -26,6 +26,7 @@ import { useAuth, makeAuthenticatedRequest } from '@/hooks/useAuth';
 import { getRoleDisplayName } from '@/lib/constants/roles';
 import { usePermissions, useOrganizationPermissions } from '@/hooks/usePermissions';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 interface Organization {
   id: string;
@@ -96,8 +97,8 @@ export default function OrganizationsPage() {
 
       const result = await response.json();
       setOrganizations(result.data || []);
-    } catch (error: any) {
-      console.error('Error fetching organizations:', error);
+    } catch (error: unknown) {
+      logger.error('Error fetching organizations:', error as Error);
       setError(error.message);
     } finally {
       setLoading(false);
@@ -176,8 +177,8 @@ export default function OrganizationsPage() {
 
       // Refresh organizations list
       await fetchOrganizations();
-    } catch (error: any) {
-      console.error('Error setting default organization:', error);
+    } catch (error: unknown) {
+      logger.error('Error setting default organization:', error as Error);
       setError(error.message);
     } finally {
       setSettingDefault(null);

@@ -9,10 +9,12 @@
 import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from './useAuth';
+import { logger } from '@/lib/logger';
+import { Response } from 'next/server';
 
 interface GoogleAuthResponse {
   success: boolean;
-  user?: any;
+  user?: unknown;
   accessToken?: string;
   error?: string;
   message?: string;
@@ -40,7 +42,7 @@ export function useGoogleAuth() {
         scope: 'email profile',
         ux_mode: 'popup',
         redirect_uri: 'http://localhost:3000/api/auth/google/callback', // Explicitly set redirect URI
-        callback: async (response: any) => {
+        callback: async (response: Response) => {
           try {
             // Send the authorization code to our backend
             // Always use main domain redirect URI for Google OAuth
@@ -51,7 +53,7 @@ export function useGoogleAuth() {
             const urlParams = new URLSearchParams(window.location.search);
             const redirectParam = urlParams.get('redirect');
 
-            console.log('Google OAuth - Frontend request:', {
+            logger.info('Google OAuth - Frontend request:', {
               currentOrigin: window.location.origin,
               redirectUri: mainDomainRedirectUri,
               redirectParam,
@@ -164,5 +166,5 @@ interface GoogleOAuthConfig {
   client_id: string;
   scope: string;
   ux_mode: string;
-  callback: (response: any) => void;
+  callback: (response: Response) => void;
 }

@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -48,8 +49,8 @@ export async function GET(
       roles: availableRoles
     });
 
-  } catch (error: any) {
-    console.error('Error fetching organization invite roles:', error);
+  } catch (error: unknown) {
+    logger.error('Error fetching organization invite roles:', error as Error);
     return NextResponse.json(
       { 
         success: false, 

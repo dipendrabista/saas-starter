@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { withAuth } from '@/lib/auth/middleware';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -41,7 +42,7 @@ export const GET = withAuth(
       });
 
       // Format tenant settings
-      const formattedSettings: { [key: string]: any } = {};
+      const formattedSettings: { [key: string]: unknown} = {};
       tenantSettings.forEach((setting) => {
         let value = setting.value;
         if (setting.type === 'JSON') {
@@ -75,8 +76,8 @@ export const GET = withAuth(
           settings: formattedSettings,
         },
       });
-    } catch (error: any) {
-      console.error('Error fetching tenant:', error);
+    } catch (error: unknown) {
+      logger.error('Error fetching tenant:', error as Error);
       return NextResponse.json(
         { success: false, error: 'Failed to fetch tenant information' },
         { status: 500 }
@@ -182,7 +183,7 @@ export const PUT = withAuth(
       }
 
       // Format updated settings
-      const formattedSettings: { [key: string]: any } = {};
+      const formattedSettings: { [key: string]: unknown} = {};
       updatedTenant.settings.forEach((setting) => {
         let value = setting.value;
         if (setting.type === 'JSON') {
@@ -217,8 +218,8 @@ export const PUT = withAuth(
         },
         message: 'Tenant information updated successfully',
       });
-    } catch (error: any) {
-      console.error('Error updating tenant:', error);
+    } catch (error: unknown) {
+      logger.error('Error updating tenant:', error as Error);
       return NextResponse.json(
         { success: false, error: 'Failed to update tenant information' },
         { status: 500 }

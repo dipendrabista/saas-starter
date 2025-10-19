@@ -5,6 +5,7 @@
  */
 
 import { PrismaClient } from '@prisma/client';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -143,7 +144,7 @@ export class PermissionChecker {
         source: 'system',
       };
     } catch (error) {
-      console.error('Error checking permission:', error);
+      logger.error('Error checking permission:', error as Error);
       return {
         allowed: false,
         reason: 'Error checking permission',
@@ -461,7 +462,7 @@ export class PermissionChecker {
     }>;
   }> {
     const now = new Date();
-    const permissions: Array<any> = [];
+    const permissions: Array<unknown> = [];
 
     // Build context filter
     const contextFilters = [];

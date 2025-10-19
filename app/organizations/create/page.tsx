@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth, makeAuthenticatedRequest } from '@/hooks/useAuth';
+import { logger } from '@/lib/logger';
 
 interface TenantData {
   id: string;
@@ -44,7 +45,7 @@ interface TenantData {
   trialEndsAt: string | null;
   createdAt: string;
   updatedAt: string;
-  settings: { [key: string]: any };
+  settings: { [key: string]: unknown};
 }
 
 interface BillingPlan {
@@ -163,8 +164,8 @@ export default function CreateOrganizationPage() {
 
       const result = await response.json();
       setTenantData(result.data);
-    } catch (error: any) {
-      console.error('Error fetching tenant data:', error);
+    } catch (error: unknown) {
+      logger.error('Error fetching tenant data:', error as Error);
       setError(error.message);
     } finally {
       setLoading(false);
@@ -212,8 +213,8 @@ export default function CreateOrganizationPage() {
       setTimeout(() => {
         router.push('/organizations');
       }, 2000);
-    } catch (error: any) {
-      console.error('Error creating organization:', error);
+    } catch (error: unknown) {
+      logger.error('Error creating organization:', error as Error);
       setError(error.message);
     } finally {
       setSaving(false);

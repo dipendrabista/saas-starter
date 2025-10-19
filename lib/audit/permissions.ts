@@ -5,6 +5,7 @@
  */
 
 import { prisma } from '../db';
+import { logger } from '@/lib/logger';
 
 export interface AuditPermissions {
   canViewAuditLogs: boolean;
@@ -87,7 +88,7 @@ export async function hasAuditPermission(
 
     return false;
   } catch (error) {
-    console.error('Error checking audit permission:', error);
+    logger.error('Error checking audit permission:', error as Error);
     return false;
   }
 }
@@ -160,7 +161,7 @@ export async function getAuditPermissions(
       canViewChanges,
     };
   } catch (error) {
-    console.error('Error getting audit permissions:', error);
+    logger.error('Error getting audit permissions:', error as Error);
 
     // Return minimal permissions on error
     return {

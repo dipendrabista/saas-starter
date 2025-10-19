@@ -6,11 +6,12 @@
 
 import { AuditContext, AuditEventData } from './types';
 import { auditConfig, isSensitiveField } from './config';
+import { logger } from '@/lib/logger';
 
 /**
  * Sanitize data by redacting sensitive fields
  */
-export function sanitizeData(data: any): any {
+export function sanitizeData(data: unknown): unknown {
   if (!data || typeof data !== 'object') {
     return data;
   }
@@ -302,7 +303,7 @@ export class AuditEventBatch {
   private events: Array<{
     context: AuditContext;
     eventData: AuditEventData;
-    metadata?: any;
+    metadata?: unknown;
   }> = [];
   private maxSize: number;
   private flushCallback: (events: typeof this.events) => Promise<void>;
@@ -334,7 +335,7 @@ export class AuditEventBatch {
     try {
       await this.flushCallback(eventsToFlush);
     } catch (error) {
-      console.error('Failed to flush audit events:', error);
+      logger.error('Failed to flush audit events:', error as Error);
       // Re-add events to retry later
       this.events.unshift(...eventsToFlush);
     }

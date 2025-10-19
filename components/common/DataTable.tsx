@@ -15,12 +15,13 @@ import {
   ArrowUpDown
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import React from 'react';
 
 export interface Column<T> {
   key: keyof T | string;
   label: string;
   sortable?: boolean;
-  render?: (value: any, row: T) => React.ReactNode;
+  render?: (value: React.FormEvent, row: T) => React.ReactNode;
   className?: string;
 }
 

@@ -9,6 +9,7 @@ import { PrismaClient } from '@prisma/client';
 import { jwtService } from '@/lib/auth/jwt.service';
 import { audit, createAuditContextFromHeaders } from '@/lib/audit';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -156,8 +157,8 @@ export async function POST(
       data: userRole,
       message: `Role "${role.name}" assigned to ${targetUser.name}`,
     });
-  } catch (error: any) {
-    console.error('Failed to assign role:', error);
+  } catch (error: unknown) {
+    logger.error('Failed to assign role:', error as Error);
     return NextResponse.json(
       {
         error: 'Failed to assign role',
@@ -316,8 +317,8 @@ export async function DELETE(
       success: true,
       message: `Role "${userRole.role.name}" revoked from ${targetUser.name}`,
     });
-  } catch (error: any) {
-    console.error('Failed to revoke role:', error);
+  } catch (error: unknown) {
+    logger.error('Failed to revoke role:', error as Error);
     return NextResponse.json(
       {
         error: 'Failed to revoke role',

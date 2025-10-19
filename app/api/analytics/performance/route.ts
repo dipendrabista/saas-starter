@@ -7,6 +7,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { audit, createAuditContextFromHeaders } from '@/lib/audit/service';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 const prisma = new PrismaClient();
 
@@ -100,7 +102,7 @@ export async function POST(request: NextRequest) {
       message: 'Performance data recorded successfully',
     });
   } catch (error) {
-    console.error('Error recording performance data:', error);
+    logger.error('Error recording performance data:', error as Error);
     return NextResponse.json(
       { success: false, error: 'Failed to record performance data' },
       { status: 500 }
@@ -150,7 +152,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Build where clause
-    const where: any = {
+    const where: React.FormEvent = {
       createdAt: {
         gte: startDate,
         lte: endDate,
@@ -272,7 +274,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Error fetching performance analytics:', error);
+    logger.error('Error fetching performance analytics:', error as Error);
     return NextResponse.json(
       { success: false, error: 'Failed to fetch performance analytics' },
       { status: 500 }
@@ -283,7 +285,7 @@ export async function GET(request: NextRequest) {
 }
 
 // Helper functions
-function calculateAverage(data: any[], field: string): number {
+function calculateAverage(data: unknown[], field: string): number {
   const values = data
     .map((item) => item[field])
     .filter((val) => val !== null && val !== undefined);
@@ -292,7 +294,7 @@ function calculateAverage(data: any[], field: string): number {
 }
 
 function calculatePercentile(
-  data: any[],
+  data: unknown[],
   field: string,
   percentile: number
 ): number {

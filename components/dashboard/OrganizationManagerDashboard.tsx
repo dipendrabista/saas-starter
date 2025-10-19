@@ -34,6 +34,7 @@ import {
   Activity,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 interface OrganizationStats {
   id: string;
@@ -100,7 +101,7 @@ export function OrganizationManagerDashboard() {
         pendingInvites,
       });
     } catch (error) {
-      console.error('Error fetching organizations:', error);
+      logger.error('Error fetching organizations:', error as Error);
       toast.error('Failed to load organizations');
     } finally {
       setLoading(false);

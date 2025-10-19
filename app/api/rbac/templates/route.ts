@@ -8,6 +8,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { jwtService } from '@/lib/auth/jwt.service';
 import { audit, createAuditContextFromHeaders } from '@/lib/audit';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +33,7 @@ export async function GET(request: NextRequest) {
     const tenantId = searchParams.get('tenantId') || payload.tenantId;
 
     // Build query
-    const where: any = {
+    const where: React.FormEvent = {
       isActive: true,
       OR: [
         { isPublic: true }, // Public templates available to all
@@ -58,8 +60,8 @@ export async function GET(request: NextRequest) {
       success: true,
       data: templatesWithParsedPermissions,
     });
-  } catch (error: any) {
-    console.error('Error fetching role templates:', error);
+  } catch (error: unknown) {
+    logger.error('Error fetching role templates:', error as Error);
     return NextResponse.json(
       {
         success: false,
@@ -136,8 +138,8 @@ export async function POST(request: NextRequest) {
         permissions: JSON.parse(template.permissions),
       },
     });
-  } catch (error: any) {
-    console.error('Error creating role template:', error);
+  } catch (error: unknown) {
+    logger.error('Error creating role template:', error as Error);
     return NextResponse.json(
       {
         success: false,

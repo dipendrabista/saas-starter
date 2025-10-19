@@ -8,6 +8,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { jwtService } from '@/lib/auth/jwt.service';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 const prisma = new PrismaClient();
 
@@ -64,7 +66,7 @@ export async function GET(
     const skip = (page - 1) * limit;
 
     // Build where clause
-    const where: any = { tenantId };
+    const where: React.FormEvent = { tenantId };
 
     if (search) {
       where.OR = [
@@ -147,7 +149,7 @@ export async function GET(
       },
     });
   } catch (error) {
-    console.error('Error fetching tenant users:', error);
+    logger.error('Error fetching tenant users:', error as Error);
     return NextResponse.json(
       { error: 'Failed to fetch tenant users' },
       { status: 500 }
@@ -174,7 +176,7 @@ export async function POST(
       );
     }
 
-    let decodedPayload: any;
+    let decodedPayload: unknown;
     try {
       // For testing, decode base64 token
       decodedPayload = JSON.parse(Buffer.from(token, 'base64').toString());
@@ -239,7 +241,7 @@ export async function POST(
       { status: 201 }
     );
   } catch (error) {
-    console.error('Error creating tenant user:', error);
+    logger.error('Error creating tenant user:', error as Error);
     return NextResponse.json(
       {
         error: error instanceof Error ? error.message : 'Failed to create user',

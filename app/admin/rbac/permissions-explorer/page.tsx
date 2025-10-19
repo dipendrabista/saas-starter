@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
+import { logger } from '@/lib/logger';
   COMPLETE_PERMISSION_MAPPINGS,
   MAPPING_STATS,
 } from '@/lib/rbac/permission-ui-mappings';
@@ -339,8 +340,8 @@ export default function PermissionsExplorer() {
       if (!response.ok) throw new Error('Failed to fetch permissions');
 
       const data = await response.json();
-      console.log('[Permissions Explorer] Fetched data:', data);
-      console.log('[Permissions Explorer] data.data structure:', {
+      logger.info('[Permissions Explorer] Fetched data:', data);
+      logger.info('[Permissions Explorer] data.data structure:', {
         isArray: Array.isArray(data.data),
         type: typeof data.data,
         keys: data.data ? Object.keys(data.data) : 'null',
@@ -360,7 +361,7 @@ export default function PermissionsExplorer() {
         permsArray = data.permissions;
       }
 
-      console.log(
+      logger.info(
         '[Permissions Explorer] Setting permissions:',
         permsArray.length
       );
@@ -368,7 +369,7 @@ export default function PermissionsExplorer() {
       setPermissions(permsArray);
       setFilteredPermissions(permsArray);
     } catch (error) {
-      console.error('[Permissions Explorer] Error:', error);
+      logger.error('[Permissions Explorer] Error:', error as Error);
       toast.error('Failed to load permissions');
     } finally {
       setLoading(false);

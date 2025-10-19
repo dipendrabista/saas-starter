@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { invitationService } from '@/lib/invitation';
 import { tenantService } from '@/lib/tenant';
 import { extractTenantFromRequest, createTenantAwareResponse, createTenantErrorResponse } from '@/lib/tenant/middleware';
+import { logger } from '@/lib/logger';
 
 // GET /api/invitations - List invitations for tenant
 export async function GET(request: NextRequest) {
@@ -89,13 +90,13 @@ export async function POST(request: NextRequest) {
     const baseUrl = request.nextUrl.origin;
     const emailSent = await invitationService.sendInvitationEmail(
       result.invitation!,
-      'Admin', // TODO: Get actual inviter name
+      currentUser.name || currentUser.email || 'System',
       tenantContext.tenant.name,
       baseUrl
     );
 
     if (!emailSent) {
-      console.warn('Failed to send invitation email for:', email);
+      logger.warn('Failed to send invitation email for:', email);
     }
 
     return createTenantAwareResponse(

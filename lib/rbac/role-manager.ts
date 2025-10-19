@@ -6,6 +6,8 @@
 
 import { PrismaClient } from '@prisma/client';
 import { audit, createAuditContextFromHeaders } from '@/lib/audit';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 const prisma = new PrismaClient();
 
@@ -104,7 +106,7 @@ export class RoleManager {
 
       return role;
     } catch (error) {
-      console.error('Error creating role:', error);
+      logger.error('Error creating role:', error as Error);
       throw error;
     }
   }
@@ -157,7 +159,7 @@ export class RoleManager {
 
       return updated;
     } catch (error) {
-      console.error('Error updating role:', error);
+      logger.error('Error updating role:', error as Error);
       throw error;
     }
   }
@@ -201,7 +203,7 @@ export class RoleManager {
         },
       });
     } catch (error) {
-      console.error('Error deleting role:', error);
+      logger.error('Error deleting role:', error as Error);
       throw error;
     }
   }
@@ -272,7 +274,7 @@ export class RoleManager {
 
       return assignment;
     } catch (error) {
-      console.error('Error assigning role:', error);
+      logger.error('Error assigning role:', error as Error);
       throw error;
     }
   }
@@ -301,7 +303,7 @@ export class RoleManager {
         },
       });
     } catch (error) {
-      console.error('Error revoking role:', error);
+      logger.error('Error revoking role:', error as Error);
       throw error;
     }
   }
@@ -340,7 +342,7 @@ export class RoleManager {
         skipDuplicates: true,
       });
     } catch (error) {
-      console.error('Error assigning permissions to role:', error);
+      logger.error('Error assigning permissions to role:', error as Error);
       throw error;
     }
   }
@@ -363,7 +365,7 @@ export class RoleManager {
         },
       });
     } catch (error) {
-      console.error('Error removing permission from role:', error);
+      logger.error('Error removing permission from role:', error as Error);
       throw error;
     }
   }
@@ -388,7 +390,7 @@ export class RoleManager {
         await this.assignPermissionsToRole(roleId, permissionIds, updatedBy);
       }
     } catch (error) {
-      console.error('Error replacing role permissions:', error);
+      logger.error('Error replacing role permissions:', error as Error);
       throw error;
     }
   }
@@ -442,7 +444,7 @@ export class RoleManager {
         userCount: role.userRoles.length,
       };
     } catch (error) {
-      console.error('Error getting role with permissions:', error);
+      logger.error('Error getting role with permissions:', error as Error);
       throw error;
     }
   }
@@ -458,7 +460,7 @@ export class RoleManager {
     includeSystem?: boolean;
   }): Promise<any[]> {
     try {
-      const where: any = {};
+      const where: React.FormEvent = {};
 
       if (options?.tenantId) where.tenantId = options.tenantId;
       if (options?.organizationId) where.organizationId = options.organizationId;
@@ -497,7 +499,7 @@ export class RoleManager {
         permissions: role.rolePermissions.map((rp) => rp.permission),
       }));
     } catch (error) {
-      console.error('Error getting roles:', error);
+      logger.error('Error getting roles:', error as Error);
       throw error;
     }
   }
@@ -514,7 +516,7 @@ export class RoleManager {
     }
   ): Promise<any[]> {
     try {
-      const where: any = {
+      const where: React.FormEvent = {
         roleId,
       };
 
@@ -548,7 +550,7 @@ export class RoleManager {
         reason: ur.reason,
       }));
     } catch (error) {
-      console.error('Error getting users with role:', error);
+      logger.error('Error getting users with role:', error as Error);
       throw error;
     }
   }
@@ -631,7 +633,7 @@ export class RoleManager {
 
       return grant;
     } catch (error) {
-      console.error('Error granting direct permission:', error);
+      logger.error('Error granting direct permission:', error as Error);
       throw error;
     }
   }
@@ -689,7 +691,7 @@ export class RoleManager {
 
       return deny;
     } catch (error) {
-      console.error('Error denying direct permission:', error);
+      logger.error('Error denying direct permission:', error as Error);
       throw error;
     }
   }
@@ -716,7 +718,7 @@ export class RoleManager {
         },
       });
     } catch (error) {
-      console.error('Error revoking direct permission:', error);
+      logger.error('Error revoking direct permission:', error as Error);
       throw error;
     }
   }

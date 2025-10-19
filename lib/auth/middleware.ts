@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { jwtService, AuthUser } from './jwt.service';
 import { setCorsHeaders } from '../cors';
+import { logger } from '@/lib/logger';
 
 export interface AuthenticatedRequest extends NextRequest {
   user?: AuthUser;
@@ -132,8 +133,8 @@ export function withAuth(
 
       // Call the original handler with authenticated request
       return await handler(authenticatedRequest, authContext);
-    } catch (error: any) {
-      console.error('Authentication middleware error:', error);
+    } catch (error: unknown) {
+      logger.error('Authentication middleware error:', error as Error);
       const response = NextResponse.json(
         { success: false, error: 'Authentication failed' },
         { status: 401 }
@@ -187,8 +188,8 @@ export function withOptionalAuth(
       };
 
       return await handler(authenticatedRequest, authContext);
-    } catch (error: any) {
-      console.error('Optional authentication middleware error:', error);
+    } catch (error: unknown) {
+      logger.error('Optional authentication middleware error:', error as Error);
       const authenticatedRequest = request as AuthenticatedRequest;
       return await handler(authenticatedRequest, null);
     }
@@ -200,13 +201,13 @@ export function withOptionalAuth(
  */
 export function requireRole(role: string) {
   return function (
-    target: any,
+    target: unknown,
     propertyKey: string,
     descriptor: PropertyDescriptor
   ) {
     const originalMethod = descriptor.value;
 
-    descriptor.value = async function (...args: any[]) {
+    descriptor.value = async function (...args: unknown[]) {
       const request = args[0] as AuthenticatedRequest;
       const authContext = args[1] as AuthContext;
 
@@ -229,13 +230,13 @@ export function requireRole(role: string) {
  */
 export function requireOrganizationAccess() {
   return function (
-    target: any,
+    target: unknown,
     propertyKey: string,
     descriptor: PropertyDescriptor
   ) {
     const originalMethod = descriptor.value;
 
-    descriptor.value = async function (...args: any[]) {
+    descriptor.value = async function (...args: unknown[]) {
       const request = args[0] as AuthenticatedRequest;
       const authContext = args[1] as AuthContext;
 

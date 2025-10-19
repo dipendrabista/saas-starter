@@ -24,6 +24,7 @@ import { TableSkeleton } from '@/components/common/Skeleton';
 import { EmptyStates } from '@/components/common/EmptyState';
 import toast from '@/lib/toast-enhanced';
 import { exportToCSV, formatters } from '@/lib/utils/csv-export';
+import { logger } from '@/lib/logger';
 
 interface AuditLog {
   id: string;
@@ -36,7 +37,7 @@ interface AuditLog {
   actorRole?: string;
   targetId?: string;
   targetName?: string;
-  metadata?: any;
+  metadata?: unknown;
   severity: string;
   category: string;
   ipAddress?: string;
@@ -111,7 +112,7 @@ export function AuditLogsTable({
         setSeverities(data.data.severities || []);
       }
     } catch (error) {
-      console.error('Failed to fetch filter options:', error);
+      logger.error('Failed to fetch filter options:', error as Error);
       // Set default options if fetch fails
       setCategories([
         { value: 'AUTHENTICATION', label: 'Authentication', count: 0 },
@@ -167,7 +168,7 @@ export function AuditLogsTable({
       setLogs(data.logs);
       setTotalPages(data.totalPages || 1);
     } catch (error) {
-      console.error('Failed to fetch audit logs:', error);
+      logger.error('Failed to fetch audit logs:', error as Error);
       toast.error('Failed to load audit logs');
     } finally {
       setIsLoading(false);

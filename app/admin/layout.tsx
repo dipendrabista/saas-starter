@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Header } from '@/components/layout/Header';
+import { logger } from '@/lib/logger';
 
 export default function AdminLayout({
   children,
@@ -55,7 +56,7 @@ export default function AdminLayout({
           return;
         }
       } catch (error) {
-        console.error('Auth check failed:', error);
+        logger.error('Auth check failed:', error as Error);
         router.push('/auth/login?redirect=/admin');
         return;
       } finally {

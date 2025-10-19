@@ -34,6 +34,7 @@ import {
   BarChart3,
 } from 'lucide-react';
 import { useAudit } from '@/lib/audit/hooks';
+import { logger } from '@/lib/logger';
 
 interface AuditEvent {
   id: string;
@@ -143,7 +144,7 @@ export function AuditDashboard() {
         },
       });
     } catch (error) {
-      console.error('Error fetching audit events:', error);
+      logger.error('Error fetching audit events:', error as Error);
     } finally {
       setLoading(false);
     }
@@ -180,7 +181,7 @@ export function AuditDashboard() {
         setStats(data.data);
       }
     } catch (error) {
-      console.error('Error fetching audit stats:', error);
+      logger.error('Error fetching audit stats:', error as Error);
     }
   };
 
@@ -254,7 +255,7 @@ export function AuditDashboard() {
         },
       });
     } catch (error) {
-      console.error('Error exporting audit logs:', error);
+      logger.error('Error exporting audit logs:', error as Error);
     }
   };
 

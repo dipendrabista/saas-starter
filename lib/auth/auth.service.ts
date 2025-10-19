@@ -7,6 +7,7 @@
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { jwtService, AuthUser } from './jwt.service';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -146,9 +147,9 @@ class AuthService {
           baseUrl,
         });
 
-        console.log('Email verification sent to:', data.email);
+        logger.info('Email verification sent to:', data.email);
       } catch (emailError) {
-        console.error('Failed to send verification email:', emailError);
+        logger.error('Failed to send verification email:', emailError);
         // Don't fail registration if email sending fails
       }
 
@@ -174,8 +175,8 @@ class AuthService {
         refreshToken,
         message: 'User registered successfully',
       };
-    } catch (error: any) {
-      console.error('Registration error:', error);
+    } catch (error: unknown) {
+      logger.error('Registration error:', error as Error);
       return {
         success: false,
         error: 'Registration failed',
@@ -287,8 +288,8 @@ class AuthService {
         refreshToken,
         message: 'Login successful',
       };
-    } catch (error: any) {
-      console.error('Login error:', error);
+    } catch (error: unknown) {
+      logger.error('Login error:', error as Error);
       return {
         success: false,
         error: 'Login failed',
@@ -334,8 +335,8 @@ class AuthService {
         success: true,
         accessToken,
       };
-    } catch (error: any) {
-      console.error('Token refresh error:', error);
+    } catch (error: unknown) {
+      logger.error('Token refresh error:', error as Error);
       return {
         success: false,
         error: 'Invalid refresh token',
@@ -357,8 +358,8 @@ class AuthService {
         success: true,
         message: 'Logout successful',
       };
-    } catch (error: any) {
-      console.error('Logout error:', error);
+    } catch (error: unknown) {
+      logger.error('Logout error:', error as Error);
       return {
         success: false,
         error: 'Logout failed',
@@ -412,8 +413,8 @@ class AuthService {
         success: true,
         message: 'Password changed successfully',
       };
-    } catch (error: any) {
-      console.error('Password change error:', error);
+    } catch (error: unknown) {
+      logger.error('Password change error:', error as Error);
       return {
         success: false,
         error: 'Password change failed',
@@ -443,8 +444,8 @@ class AuthService {
       });
 
       return user;
-    } catch (error: any) {
-      console.error('Get user profile error:', error);
+    } catch (error: unknown) {
+      logger.error('Get user profile error:', error as Error);
       return null;
     }
   }
@@ -475,8 +476,8 @@ class AuthService {
         success: true,
         user,
       };
-    } catch (error: any) {
-      console.error('Update user profile error:', error);
+    } catch (error: unknown) {
+      logger.error('Update user profile error:', error as Error);
       return {
         success: false,
         error: 'Profile update failed',

@@ -19,6 +19,7 @@ import {
 import { H2, P } from './Typography';
 import { AlertTriangle, RefreshCw, Home, Bug, Copy, Check } from 'lucide-react';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 interface Props {
   children: ReactNode;
@@ -64,7 +65,7 @@ export class EnhancedErrorBoundary extends Component<Props, State> {
 
     // Log error to console in development
     if (process.env.NODE_ENV === 'development') {
-      console.error('Error Boundary caught an error:', error, errorInfo);
+      logger.error('Error Boundary caught an error:', error, errorInfo);
     }
 
     // Call custom error handler
@@ -100,7 +101,7 @@ export class EnhancedErrorBoundary extends Component<Props, State> {
         body: JSON.stringify(errorReport),
       });
     } catch (reportingError) {
-      console.error('Failed to report error:', reportingError);
+      logger.error('Failed to report error:', reportingError);
     }
   };
 

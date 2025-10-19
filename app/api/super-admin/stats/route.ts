@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { jwtService } from '@/lib/auth/jwt.service';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -194,7 +195,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(stats);
   } catch (error) {
-    console.error('Error fetching super admin stats:', error);
+    logger.error('Error fetching super admin stats:', error as Error);
     return NextResponse.json(
       { error: 'Failed to fetch stats' },
       { status: 500 }

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Header } from '@/components/layout/Header';
+import { logger } from '@/lib/logger';
 
 export default function DashboardLayout({
   children,
@@ -15,13 +16,13 @@ export default function DashboardLayout({
   const { user, isLoading } = useAuth();
   const router = useRouter();
 
-  console.log('Dashboard Layout - User:', user ? user.email : 'No user');
-  console.log('Dashboard Layout - Loading:', isLoading);
-  console.log(
+  logger.info('Dashboard Layout - User:', user ? user.email : 'No user');
+  logger.info('Dashboard Layout - Loading:', isLoading);
+  logger.info(
     'Dashboard Layout - Hostname:',
     typeof window !== 'undefined' ? window.location.hostname : 'Server'
   );
-  console.log(
+  logger.info(
     'Dashboard Layout - Window available:',
     typeof window !== 'undefined'
   );
@@ -42,7 +43,7 @@ export default function DashboardLayout({
         const authTimestamp = localStorage.getItem('auth_timestamp');
         const authMethod = localStorage.getItem('auth_method');
 
-        console.log('Dashboard Layout - localStorage check on subdomain:', {
+        logger.info('Dashboard Layout - localStorage check on subdomain:', {
           hasUserData: !!userData,
           hasAccessToken: !!accessToken,
           hasAuthTimestamp: !!authTimestamp,
@@ -54,7 +55,7 @@ export default function DashboardLayout({
         if (userData && authTimestamp) {
           // Check if token is not too old (15 minutes)
           const tokenAge = Date.now() - parseInt(authTimestamp);
-          console.log(
+          logger.info(
             'Dashboard Layout - Token age:',
             tokenAge,
             'ms (15 min =',
@@ -63,7 +64,7 @@ export default function DashboardLayout({
           );
 
           if (tokenAge < 15 * 60 * 1000) {
-            console.log(
+            logger.info(
               'Dashboard Layout - Found valid localStorage auth data on subdomain'
             );
             // Don't redirect, let the auth hook handle it
@@ -76,7 +77,7 @@ export default function DashboardLayout({
             localStorage.removeItem('auth_method');
           }
         } else {
-          console.log(
+          logger.info(
             'Dashboard Layout - No valid localStorage data found on subdomain'
           );
         }

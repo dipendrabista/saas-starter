@@ -15,6 +15,7 @@ import { Badge } from '@/components/common/Badge';
 import { H3, P, Small } from '@/components/common/Typography';
 import { Check, X, CreditCard, Calendar, Users, HardDrive } from 'lucide-react';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 interface Subscription {
   id: string;
@@ -80,7 +81,7 @@ export function SubscriptionManager({
         toast.error('Failed to create checkout session');
       }
     } catch (error) {
-      console.error('Error upgrading subscription:', error);
+      logger.error('Error upgrading subscription:', error as Error);
       toast.error('Failed to upgrade subscription');
     } finally {
       setIsLoading(false);
@@ -113,7 +114,7 @@ export function SubscriptionManager({
         toast.error('Failed to open billing portal');
       }
     } catch (error) {
-      console.error('Error opening billing portal:', error);
+      logger.error('Error opening billing portal:', error as Error);
       toast.error('Failed to open billing portal');
     } finally {
       setIsLoading(false);
@@ -147,7 +148,7 @@ export function SubscriptionManager({
         toast.error('Failed to cancel subscription');
       }
     } catch (error) {
-      console.error('Error canceling subscription:', error);
+      logger.error('Error canceling subscription:', error as Error);
       toast.error('Failed to cancel subscription');
     } finally {
       setIsLoading(false);
@@ -179,7 +180,7 @@ export function SubscriptionManager({
         toast.error('Failed to reactivate subscription');
       }
     } catch (error) {
-      console.error('Error reactivating subscription:', error);
+      logger.error('Error reactivating subscription:', error as Error);
       toast.error('Failed to reactivate subscription');
     } finally {
       setIsLoading(false);

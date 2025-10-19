@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { emailService } from '@/lib/email';
 import { EmailTemplate } from '@/lib/email/types';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 // Validation schema for email send request
 const sendEmailSchema = z.object({
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest) {
       { status: 200 }
     );
   } catch (error) {
-    console.error('Error sending email:', error);
+    logger.error('Error sending email:', error as Error);
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(

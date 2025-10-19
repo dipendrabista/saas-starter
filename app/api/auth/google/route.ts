@@ -10,6 +10,7 @@ import { audit, createAuditContextFromHeaders } from '@/lib/audit';
 import { AUDIT_EVENTS } from '@/lib/audit/types';
 import { jwtService } from '@/lib/auth/jwt.service';
 import { getUserPermissions } from '@/lib/rbac/permission-service';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -127,7 +128,7 @@ export async function POST(request: NextRequest) {
         googleUserInfo = await verifyGoogleCode(code, clientRedirectUri);
       }
     } catch (error) {
-      console.error('Google OAuth verification failed:', error);
+      logger.error('Google OAuth verification failed:', error as Error);
       return NextResponse.json(
         { success: false, error: 'Invalid Google OAuth code' },
         { status: 400 }
@@ -302,7 +303,7 @@ export async function POST(request: NextRequest) {
         ? host.split('.localhost:3000')[0]
         : null;
 
-      console.log('Google OAuth - Domain detection:', {
+      logger.info('Google OAuth - Domain detection:', {
         host,
         isMainDomain,
         subdomain,
@@ -326,7 +327,7 @@ export async function POST(request: NextRequest) {
       ) {
         // Any user with a tenant logging in on main domain - redirect to tenant subdomain with auth tokens
         const tenantSubdomain = userTenant?.subdomain;
-        console.log('Google OAuth - User on main domain:', {
+        logger.info('Google OAuth - User on main domain:', {
           tenantSubdomain,
           hasTenant: !!tenantSubdomain,
         });
@@ -347,14 +348,14 @@ export async function POST(request: NextRequest) {
             auth_method: 'google',
           });
           redirectUrl = `http://${tenantSubdomain}.localhost:3000/auth/callback?${authParams.toString()}`;
-          console.log(
+          logger.info(
             'Google OAuth - Redirecting to tenant subdomain:',
             redirectUrl
           );
         } else {
           // No tenant found, go to setup
           redirectUrl = '/setup/organization';
-          console.log('Google OAuth - No tenant found, redirecting to setup');
+          logger.info('Google OAuth - No tenant found, redirecting to setup');
         }
       } else if (
         subdomain &&
@@ -362,7 +363,7 @@ export async function POST(request: NextRequest) {
       ) {
         // Any user with a tenant logging in on subdomain - check if they belong to this tenant
         const tenantSubdomain = userTenant?.subdomain;
-        console.log('Google OAuth - User on subdomain:', {
+        logger.info('Google OAuth - User on subdomain:', {
           currentSubdomain: subdomain,
           userTenantSubdomain: tenantSubdomain,
           isCorrectTenant: subdomain === tenantSubdomain,
@@ -371,7 +372,7 @@ export async function POST(request: NextRequest) {
         if (subdomain === tenantSubdomain) {
           // User belongs to this tenant, go to dashboard
           redirectUrl = '/dashboard';
-          console.log(
+          logger.info(
             'Google OAuth - User belongs to this tenant, redirecting to dashboard'
           );
         } else {
@@ -391,26 +392,26 @@ export async function POST(request: NextRequest) {
               auth_method: 'google',
             });
             redirectUrl = `http://${tenantSubdomain}.localhost:3000/auth/callback?${authParams.toString()}`;
-            console.log(
+            logger.info(
               'Google OAuth - User belongs to different tenant, redirecting to their tenant:',
               redirectUrl
             );
           } else {
             // No tenant found, go to setup
             redirectUrl = '/setup/organization';
-            console.log('Google OAuth - No tenant found, redirecting to setup');
+            logger.info('Google OAuth - No tenant found, redirecting to setup');
           }
         }
       } else if (!updatedUser.tenantId) {
         // User doesn't have a tenant - go to setup
         redirectUrl = '/setup/organization';
-        console.log('Google OAuth - User has no tenant, redirecting to setup');
+        logger.info('Google OAuth - User has no tenant, redirecting to setup');
       } else {
         // Default case - go to dashboard
         redirectUrl = '/dashboard';
       }
 
-      console.log('Google OAuth - Final response:', {
+      logger.info('Google OAuth - Final response:', {
         redirectUrl,
         setupCompleted,
         userRole: updatedUser.role,
@@ -542,7 +543,7 @@ export async function POST(request: NextRequest) {
         ? host.split('.localhost:3000')[0]
         : null;
 
-      console.log('Google OAuth - New user domain detection:', {
+      logger.info('Google OAuth - New user domain detection:', {
         host,
         isMainDomain,
         subdomain,
@@ -572,14 +573,14 @@ export async function POST(request: NextRequest) {
           auth_method: 'google',
         });
         redirectUrl = `http://${tenant.subdomain}.localhost:3000/auth/callback?${authParams.toString()}`;
-        console.log(
+        logger.info(
           'Google OAuth - New user on main domain, redirecting to tenant subdomain:',
           redirectUrl
         );
       } else if (subdomain && subdomain === tenant.subdomain) {
         // New user logging in on their own subdomain - go to setup
         redirectUrl = '/setup/organization';
-        console.log(
+        logger.info(
           'Google OAuth - New user on their own subdomain, redirecting to setup'
         );
       } else {
@@ -598,7 +599,7 @@ export async function POST(request: NextRequest) {
           auth_method: 'google',
         });
         redirectUrl = `http://${tenant.subdomain}.localhost:3000/auth/callback?${authParams.toString()}`;
-        console.log(
+        logger.info(
           'Google OAuth - New user on wrong subdomain, redirecting to their subdomain:',
           redirectUrl
         );
@@ -630,7 +631,7 @@ export async function POST(request: NextRequest) {
       return response;
     }
   } catch (error) {
-    console.error('Google OAuth error:', error);
+    logger.error('Google OAuth error:', error as Error);
     return NextResponse.json(
       { success: false, error: 'Google authentication failed' },
       { status: 500 }

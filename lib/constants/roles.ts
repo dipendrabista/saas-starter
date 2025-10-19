@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger';
 /**
  * Role Constants - FALLBACK ONLY
  *
@@ -54,7 +55,7 @@ export function normalizeRole(role: string): RoleSlug {
   }
 
   // Fallback to member
-  console.warn(`Unknown role: ${role}, defaulting to member`);
+  logger.warn(`Unknown role: ${role}, defaulting to member`);
   return ROLES.MEMBER;
 }
 
@@ -163,7 +164,7 @@ export function hasPermission(userRole: RoleSlug, permission: string): boolean {
   const rolePermissions = ROLE_PERMISSIONS[userRole];
 
   if (!rolePermissions) {
-    console.warn(`Unknown role: ${userRole} - using database permissions`);
+    logger.warn(`Unknown role: ${userRole} - using database permissions`);
     return false;
   }
 

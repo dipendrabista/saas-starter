@@ -9,6 +9,8 @@ import { PrismaClient } from '@prisma/client';
 import { jwtService } from '@/lib/auth/jwt.service';
 import { userHasPermission } from '@/lib/rbac/permission-service';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 const prisma = new PrismaClient();
 
@@ -64,7 +66,7 @@ export async function GET(request: NextRequest) {
     const tenantId = isSuperAdmin ? undefined : user.tenantId;
 
     // Build where clause
-    const where: any = {
+    const where: React.FormEvent = {
       ...(tenantId ? { OR: [{ tenantId }, { tenantId: null }] } : {}),
     };
 
@@ -198,8 +200,8 @@ export async function GET(request: NextRequest) {
         },
       },
     });
-  } catch (error: any) {
-    console.error('Failed to fetch permissions:', error);
+  } catch (error: unknown) {
+    logger.error('Failed to fetch permissions:', error as Error);
     return NextResponse.json(
       {
         error: 'Failed to fetch permissions',
@@ -291,8 +293,8 @@ export async function POST(request: NextRequest) {
       success: true,
       data: permission,
     });
-  } catch (error: any) {
-    console.error('Failed to create permission:', error);
+  } catch (error: unknown) {
+    logger.error('Failed to create permission:', error as Error);
     return NextResponse.json(
       {
         error: 'Failed to create permission',

@@ -65,31 +65,31 @@ export const eventHandlerHandler = createEmailVerificationAPIHandler({
 
   // Event handlers
   onUserNotFound: (email) => {
-    console.log(`[EmailVerification] User not found: ${email}`);
+    logger.info(`[EmailVerification] User not found: ${email}`);
     // Log to analytics
     // analytics.track('verification_user_not_found', { email });
   },
 
   onTokenGenerated: (token, user) => {
-    console.log(`[EmailVerification] Token generated for user: ${user.email}`);
+    logger.info(`[EmailVerification] Token generated for user: ${user.email}`);
     // Log to audit trail
     // auditLog.log('verification_token_generated', { userId: user.id, email: user.email });
   },
 
   onEmailSent: (email, user) => {
-    console.log(`[EmailVerification] Verification email sent to: ${email}`);
+    logger.info(`[EmailVerification] Verification email sent to: ${email}`);
     // Update user's last verification sent time
     // prisma.user.update({ where: { id: user.id }, data: { lastVerificationSent: new Date() } });
   },
 
   onVerificationSuccess: (user) => {
-    console.log(`[EmailVerification] User verified: ${user.email}`);
+    logger.info(`[EmailVerification] User verified: ${user.email}`);
     // Send welcome email
     // sendWelcomeEmail(user.email);
   },
 
   onVerificationError: (error, user) => {
-    console.error(
+    logger.error(
       `[EmailVerification] Verification error for ${user.email}:`,
       error
     );
@@ -108,7 +108,7 @@ export const rateLimitedHandler = createEmailVerificationAPIHandler({
   emailSubject: 'Verify Your Email Address',
 
   onRateLimitExceeded: (email, attempts) => {
-    console.log(
+    logger.info(
       `[EmailVerification] Rate limit exceeded for ${email}: ${attempts} attempts`
     );
     // Log to security monitoring
@@ -178,7 +178,7 @@ export const auditLoggingHandler = createEmailVerificationAPIHandler({
 
   // Audit logging
   onAuditLog: (action, data) => {
-    console.log(`[Audit] ${action}:`, data);
+    logger.info(`[Audit] ${action}:`, data);
     // Log to audit system
     // auditSystem.log(action, data);
   },
@@ -220,7 +220,7 @@ export const environmentHandler = createEmailVerificationAPIHandler({
   debug: process.env.NODE_ENV === 'development',
   onDebug: (message, data) => {
     if (process.env.NODE_ENV === 'development') {
-      console.log(`[EmailVerification] ${message}`, data);
+      logger.info(`[EmailVerification] ${message}`, data);
     }
   },
 });
@@ -264,30 +264,30 @@ export const productionHandler = createEmailVerificationAPIHandler({
 
   // Event handlers
   onUserNotFound: (email) => {
-    console.log(`[EmailVerification] User not found: ${email}`);
+    logger.info(`[EmailVerification] User not found: ${email}`);
   },
 
   onTokenGenerated: (token, user) => {
-    console.log(`[EmailVerification] Token generated for user: ${user.email}`);
+    logger.info(`[EmailVerification] Token generated for user: ${user.email}`);
   },
 
   onEmailSent: (email, user) => {
-    console.log(`[EmailVerification] Verification email sent to: ${email}`);
+    logger.info(`[EmailVerification] Verification email sent to: ${email}`);
   },
 
   onVerificationSuccess: (user) => {
-    console.log(`[EmailVerification] User verified: ${user.email}`);
+    logger.info(`[EmailVerification] User verified: ${user.email}`);
   },
 
   onVerificationError: (error, user) => {
-    console.error(
+    logger.error(
       `[EmailVerification] Verification error for ${user.email}:`,
       error
     );
   },
 
   onRateLimitExceeded: (email, attempts) => {
-    console.log(
+    logger.info(
       `[EmailVerification] Rate limit exceeded for ${email}: ${attempts} attempts`
     );
   },
@@ -307,7 +307,7 @@ export const productionHandler = createEmailVerificationAPIHandler({
   debug: process.env.NODE_ENV === 'development',
   onDebug: (message, data) => {
     if (process.env.NODE_ENV === 'development') {
-      console.log(`[EmailVerification] ${message}`, data);
+      logger.info(`[EmailVerification] ${message}`, data);
     }
   },
 });
@@ -320,6 +320,7 @@ export { productionHandler as GET, productionHandler as POST };
 // app.js
 import express from 'express';
 import { productionHandler } from './api-route';
+import { logger } from '@/lib/logger';
 
 const app = express();
 
@@ -339,18 +340,18 @@ export const customErrorHandler = createEmailVerificationAPIHandler({
   emailSubject: 'Verify Your Email Address',
 
   onError: (error, context) => {
-    console.error(`[EmailVerification] Error in ${context}:`, error);
+    logger.error(`[EmailVerification] Error in ${context}:`, error as Error);
 
     // Custom error handling
     if (error.message.includes('SMTP')) {
       // Handle SMTP errors
-      console.error('SMTP configuration issue');
+      logger.error('SMTP configuration issue');
     } else if (error.message.includes('database')) {
       // Handle database errors
-      console.error('Database connection issue');
+      logger.error('Database connection issue');
     } else {
       // Handle other errors
-      console.error('Unexpected error:', error);
+      logger.error('Unexpected error:', error as Error);
     }
   },
 });
@@ -365,7 +366,7 @@ export const metricsHandler = createEmailVerificationAPIHandler({
   emailSubject: 'Verify Your Email Address',
 
   onMetrics: (metric, value, tags) => {
-    console.log(`[Metrics] ${metric}: ${value}`, tags);
+    logger.info(`[Metrics] ${metric}: ${value}`, tags);
     // Send to metrics system
     // metrics.increment(metric, value, tags);
   },

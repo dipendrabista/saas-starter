@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { withAuth } from '@/lib/auth/middleware';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -79,8 +80,8 @@ export const GET = withAuth(
         hasOrganizations: hasOrganizations > 0,
         message: 'Tenant detected successfully',
       });
-    } catch (error: any) {
-      console.error('Error detecting tenant:', error);
+    } catch (error: unknown) {
+      logger.error('Error detecting tenant:', error as Error);
       return NextResponse.json(
         { success: false, error: 'Failed to detect tenant' },
         { status: 500 }

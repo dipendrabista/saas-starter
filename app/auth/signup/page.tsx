@@ -33,6 +33,8 @@ import {
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { useGoogleAuth } from '@/hooks/useGoogleAuth';
+import { logger } from '@/lib/logger';
+import { Response } from 'next/server';
 
 export default function SignupPage() {
   const router = useRouter();
@@ -56,7 +58,7 @@ export default function SignupPage() {
 
       if (!googleClientId) {
         // Fallback to demo mode if Google OAuth not configured
-        console.warn('Google OAuth not configured. Using demo mode.');
+        logger.warn('Google OAuth not configured. Using demo mode.');
 
         const response = await fetch('/api/auth/google', {
           method: 'POST',
@@ -96,7 +98,7 @@ export default function SignupPage() {
         scope: 'email profile',
         ux_mode: 'popup',
         redirect_uri: window.location.origin,
-        callback: async (response: any) => {
+        callback: async (response: Response) => {
           try {
             // Send the authorization code to our backend
             const backendResponse = await fetch('/api/auth/google', {
@@ -226,7 +228,7 @@ export default function SignupPage() {
         router.push('/dashboard');
       }
     } catch (error) {
-      console.error('Signup error:', error);
+      logger.error('Signup error:', error as Error);
     }
   };
 

@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { withAuth } from '@/lib/auth/middleware';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -45,7 +46,7 @@ export const PUT = withAuth(
           isMember = members.some((member: any) => member.id === user.id);
         }
       } catch (error) {
-        console.error('Error parsing organization settings:', error);
+        logger.error('Error parsing organization settings:', error as Error);
       }
 
       if (!isMember) {
@@ -86,8 +87,8 @@ export const PUT = withAuth(
         },
         message: 'Organization set as default successfully',
       });
-    } catch (error: any) {
-      console.error('Error setting default organization:', error);
+    } catch (error: unknown) {
+      logger.error('Error setting default organization:', error as Error);
       return NextResponse.json(
         { success: false, error: 'Failed to set default organization' },
         { status: 500 }

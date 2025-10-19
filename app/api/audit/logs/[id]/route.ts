@@ -10,6 +10,8 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { jwtService } from '@/lib/auth/jwt.service';
 import { userHasPermission } from '@/lib/rbac/permission-service';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 export const dynamic = 'force-dynamic';
 
@@ -58,7 +60,7 @@ export async function GET(
     const { id } = params;
 
     // Fetch audit log with tenant isolation
-    const where: any = { id };
+    const where: React.FormEvent = { id };
 
     // ✅ Database-driven: Non-Super Admins can only see their tenant's logs
     const isSuperAdmin = await userHasPermission(user.id, 'admin:super_access');
@@ -112,8 +114,8 @@ export async function GET(
       actorRole: auditLog.actor?.role || auditLog.actorRole,
       tenantName: auditLog.tenant?.name,
     });
-  } catch (error: any) {
-    console.error('Error fetching audit log:', error);
+  } catch (error: unknown) {
+    logger.error('Error fetching audit log:', error as Error);
     return NextResponse.json(
       { error: 'Failed to fetch audit log', details: error.message },
       { status: 500 }

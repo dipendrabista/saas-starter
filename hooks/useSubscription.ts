@@ -9,6 +9,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import type { Subscription } from '@/lib/stripe';
+import { logger } from '@/lib/logger';
 
 export function useSubscription() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -28,7 +29,7 @@ export function useSubscription() {
         setSubscription(data.subscription);
       }
     } catch (error) {
-      console.error('Error fetching subscription:', error);
+      logger.error('Error fetching subscription:', error as Error);
     } finally {
       setIsLoading(false);
     }
@@ -63,7 +64,7 @@ export function useSubscription() {
         toast.error(`Failed to ${action} subscription`);
       }
     } catch (error) {
-      console.error(`Error ${action}ing subscription:`, error);
+      logger.error(`Error ${action}ing subscription:`, error as Error);
       toast.error(`Failed to ${action} subscription`);
     } finally {
       setIsLoading(false);

@@ -16,6 +16,7 @@ import {
   ERROR_MESSAGES,
 } from '@/lib/stripe/validation';
 import {
+import { logger } from '@/lib/logger';
   showSuccessToast,
   showErrorToast,
   showLoadingToast,
@@ -26,7 +27,7 @@ import {
 } from '@/lib/stripe/toasts';
 
 interface UseEnhancedStripeOptions {
-  onSuccess?: (data: any) => void;
+  onSuccess?: (data: unknown) => void;
   onError?: (error: Error) => void;
   validateBeforeSubmit?: boolean;
   showLoadingState?: boolean;
@@ -125,7 +126,7 @@ export function useEnhancedStripe(options: UseEnhancedStripeOptions = {}) {
           dismissToast(loadingToastId);
         }
 
-        console.error('Error during upgrade:', error);
+        logger.error('Error during upgrade:', error as Error);
         const errorMessage =
           error instanceof Error ? error.message : 'Unknown error';
         setError(errorMessage);
@@ -204,7 +205,7 @@ export function useEnhancedStripe(options: UseEnhancedStripeOptions = {}) {
         dismissToast(loadingToastId);
       }
 
-      console.error('Error opening billing portal:', error);
+      logger.error('Error opening billing portal:', error as Error);
       const errorMessage =
         error instanceof Error ? error.message : 'Unknown error';
       setError(errorMessage);
@@ -268,7 +269,7 @@ export function useEnhancedStripe(options: UseEnhancedStripeOptions = {}) {
           dismissToast(loadingToastId);
         }
 
-        console.error('Error retrying payment:', error);
+        logger.error('Error retrying payment:', error as Error);
         const errorMessage =
           error instanceof Error ? error.message : 'Unknown error';
         setError(errorMessage);
@@ -353,7 +354,7 @@ export function useEnhancedStripe(options: UseEnhancedStripeOptions = {}) {
           dismissToast(loadingToastId);
         }
 
-        console.error('Error switching plan:', error);
+        logger.error('Error switching plan:', error as Error);
         const errorMessage =
           error instanceof Error ? error.message : 'Unknown error';
         setError(errorMessage);

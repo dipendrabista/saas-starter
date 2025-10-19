@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger';
 /**
  * Performance Analytics
  * 
@@ -98,8 +99,9 @@ class PerformanceAnalytics {
     const latestMetrics = this.metrics[this.metrics.length - 1];
     if (!latestMetrics) return;
 
-    // @ts-ignore - layout shift has value property
-    latestMetrics.cumulativeLayoutShift += entry.value || 0;
+    // Type assertion for LayoutShift entry which has a value property
+    const layoutShiftEntry = entry as PerformanceEntry & { value?: number };
+    latestMetrics.cumulativeLayoutShift += layoutShiftEntry.value || 0;
   }
 
   public trackEvent(type: PerformanceEvent['type'], name: string, duration: number, metadata?: Record<string, any>) {
@@ -191,7 +193,7 @@ class PerformanceAnalytics {
   private emitEvent(type: string, name: string, duration: number, metadata?: Record<string, any>) {
     // Emit to analytics service, console, or custom handler
     if (process.env.NODE_ENV === 'development') {
-      console.log(`[Performance] ${type}: ${name} (${duration}ms)`, metadata);
+      logger.info(`[Performance] ${type}: ${name} (${duration}ms)`, metadata);
     }
 
     // Send to analytics service in production

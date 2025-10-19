@@ -9,9 +9,10 @@ import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { getPriceId } from '@/lib/stripe';
+import { logger } from '@/lib/logger';
 
 interface UseStripeOptions {
-  onSuccess?: (data: any) => void;
+  onSuccess?: (data: unknown) => void;
   onError?: (error: Error) => void;
 }
 
@@ -52,7 +53,7 @@ export function useStripe(options: UseStripeOptions = {}) {
         options.onError?.(error);
       }
     } catch (error) {
-      console.error('Error upgrading subscription:', error);
+      logger.error('Error upgrading subscription:', error as Error);
       const err = error as Error;
       toast.error('Failed to upgrade subscription');
       options.onError?.(err);
@@ -90,7 +91,7 @@ export function useStripe(options: UseStripeOptions = {}) {
         options.onError?.(error);
       }
     } catch (error) {
-      console.error('Error opening billing portal:', error);
+      logger.error('Error opening billing portal:', error as Error);
       const err = error as Error;
       toast.error('Failed to open billing portal');
       options.onError?.(err);

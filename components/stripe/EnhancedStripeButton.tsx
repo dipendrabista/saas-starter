@@ -17,6 +17,7 @@ import {
   ERROR_MESSAGES,
 } from '@/lib/stripe/validation';
 import {
+import { logger } from '@/lib/logger';
   showSuccessToast,
   showErrorToast,
   showLoadingToast,
@@ -33,7 +34,7 @@ interface EnhancedStripeButtonProps {
   size?: 'default' | 'sm' | 'lg' | 'xl';
   className?: string;
   disabled?: boolean;
-  onSuccess?: (data: any) => void;
+  onSuccess?: (data: unknown) => void;
   onError?: (error: Error) => void;
   validateBeforeSubmit?: boolean;
   showLoadingState?: boolean;
@@ -102,7 +103,7 @@ export function EnhancedStripeButton({
         dismissToast(loadingToastId);
       }
 
-      console.error('Payment error:', error);
+      logger.error('Payment error:', error as Error);
 
       if (error instanceof Error) {
         if (

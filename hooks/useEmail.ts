@@ -9,6 +9,7 @@
 
 import { useState, useCallback } from 'react';
 import { EmailTemplate } from '@/lib/email/types';
+import { logger } from '@/lib/logger';
 
 interface UseEmailReturn {
   isLoading: boolean;
@@ -48,7 +49,7 @@ export function useEmail(): UseEmailReturn {
       return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unknown error');
-      console.error('Error sending email:', err);
+      logger.error('Error sending email:', err);
       return false;
     } finally {
       setIsLoading(false);

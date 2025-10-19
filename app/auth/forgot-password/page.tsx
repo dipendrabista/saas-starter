@@ -10,6 +10,7 @@ import { Label } from '@/components/common/Label';
 import { H1, P } from '@/components/common/Typography';
 import { ArrowLeft, Mail, CheckCircle, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 interface ForgotPasswordFormData {
   email: string;
@@ -89,7 +90,7 @@ export default function ForgotPasswordPage() {
         });
       }
     } catch (error) {
-      console.error('Forgot password error:', error);
+      logger.error('Forgot password error:', error as Error);
       setError('Network error. Please try again.');
       toast.error('Network error', {
         description: 'Please check your connection and try again.',
@@ -125,7 +126,7 @@ export default function ForgotPasswordPage() {
         });
       }
     } catch (error) {
-      console.error('Resend email error:', error);
+      logger.error('Resend email error:', error as Error);
       setError('Network error. Please try again.');
       toast.error('Network error', {
         description: 'Please check your connection and try again.',

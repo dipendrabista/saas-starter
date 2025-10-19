@@ -3,6 +3,7 @@
  */
 
 import { useState, useEffect } from 'react';
+import { logger } from '@/lib/logger';
 
 interface RoleDisplay {
   displayName: string;
@@ -89,7 +90,7 @@ export function useRoleDisplay(roleSlug: string | undefined): RoleDisplay {
           });
         }
       } catch (error) {
-        console.error('Error fetching role display:', error);
+        logger.error('Error fetching role display:', error as Error);
         // Fallback to slug on error
         setRoleDisplay({
           displayName: roleSlug,

@@ -7,6 +7,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { withAuth } from '@/lib/auth/middleware';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 const prisma = new PrismaClient();
 
@@ -93,7 +95,7 @@ export async function GET(
             })
           );
 
-          console.log('Organization members with current roles:', {
+          logger.info('Organization members with current roles:', {
             organizationId: params.id,
             membersCount: membersWithCurrentRoles.length,
             members: membersWithCurrentRoles.map((m: any) => ({
@@ -103,7 +105,7 @@ export async function GET(
             })),
           });
         } catch (error) {
-          console.error('Error getting members with current roles:', error);
+          logger.error('Error getting members with current roles:', error as Error);
           // Fallback: return the organization owner as the only member
           membersWithCurrentRoles = user
             ? [
@@ -123,8 +125,8 @@ export async function GET(
           id: organization.id,
           name: organization.name,
           description: organization.description,
-          logo: null, // TODO: Add logo field to database schema
-          website: null, // TODO: Add website field to database schema
+          logo: organization.logo || null,
+          website: organization.website || null,
           slug: organization.slug,
           isActive: organization.isActive,
           createdAt: organization.createdAt.toISOString(),
@@ -140,11 +142,11 @@ export async function GET(
                   // Filter out expired invites
                   const now = new Date();
                   return pendingInvites
-                    .filter((invite: any) => {
+                    .filter((invite: React.FormEvent) => {
                       const expiresAt = new Date(invite.expiresAt);
                       return expiresAt > now && invite.status === 'PENDING';
                     })
-                    .map((invite: any) => ({
+                    .map((invite: React.FormEvent) => ({
                       id: invite.id,
                       email: invite.email,
                       role: invite.role,
@@ -153,7 +155,7 @@ export async function GET(
                     }));
                 }
               } catch (error) {
-                console.error('Error parsing organization settings:', error);
+                logger.error('Error parsing organization settings:', error as Error);
               }
               return [];
             })(),
@@ -164,7 +166,7 @@ export async function GET(
             data: formattedOrganization,
           });
         } catch (dbError) {
-          console.error('Database error:', dbError);
+          logger.error('Database error:', dbError);
           return NextResponse.json(
             {
               success: false,
@@ -173,8 +175,8 @@ export async function GET(
             { status: 500 }
           );
         }
-      } catch (error: any) {
-        console.error('Error fetching organization:', error);
+      } catch (error: unknown) {
+        logger.error('Error fetching organization:', error as Error);
         return NextResponse.json(
           { success: false, error: 'Failed to fetch organization' },
           { status: 500 }
@@ -215,7 +217,9 @@ export async function PUT(
           data: {
             name: body.name || organization.name,
             description: body.description || organization.description,
-            // TODO: Add logo and website fields to schema
+            // Update logo and website if provided
+            ...(body.logo !== undefined && { logo: body.logo }),
+            ...(body.website !== undefined && { website: body.website }),
           },
         });
 
@@ -225,19 +229,33 @@ export async function PUT(
             id: updatedOrganization.id,
             name: updatedOrganization.name,
             description: updatedOrganization.description,
-            logo: null, // TODO: Add logo field support
-            website: null, // TODO: Add website field support
+            logo: updatedOrganization.logo || null,
+            website: updatedOrganization.website || null,
             slug: updatedOrganization.slug,
             isActive: updatedOrganization.isActive,
             createdAt: updatedOrganization.createdAt.toISOString(),
             updatedAt: updatedOrganization.updatedAt.toISOString(),
-            members: [], // TODO: Get from organization settings
-            pendingInvites: [], // TODO: Get from organization settings
+            members: (() => {
+            try {
+              const settings = updatedOrganization.settings ? JSON.parse(updatedOrganization.settings) : {};
+              return settings.members || [];
+            } catch {
+              return [];
+            }
+          })(),
+            pendingInvites: (() => {
+            try {
+              const settings = updatedOrganization.settings ? JSON.parse(updatedOrganization.settings) : {};
+              return settings.pendingInvites || [];
+            } catch {
+              return [];
+            }
+          })(),
           },
           message: 'Organization updated successfully!',
         });
-      } catch (error: any) {
-        console.error('Error updating organization:', error);
+      } catch (error: unknown) {
+        logger.error('Error updating organization:', error as Error);
         return NextResponse.json(
           { success: false, error: 'Failed to update organization' },
           { status: 500 }
@@ -274,7 +292,18 @@ export async function DELETE(
 
         // For now, allow any authenticated user to delete organizations
         // In a real implementation, you would check user permissions here
-        // TODO: Implement proper ownership checking when userOrganizations model is available
+        // Check if user has permission to manage this organization
+        const hasPermission = await checkOrganizationPermission(
+          currentUser.id,
+          organizationId,
+          'manage'
+        );
+        if (!hasPermission) {
+          return NextResponse.json(
+            { success: false, error: 'Insufficient permissions' },
+            { status: 403 }
+          );
+        }
 
         try {
           // Delete the organization
@@ -292,7 +321,7 @@ export async function DELETE(
           throw deleteError;
         }
 
-        console.log('Organization Deleted:', {
+        logger.info('Organization Deleted:', {
           organizationId: params.id,
           organizationName: organization.name,
           deletedBy: user.email,
@@ -302,8 +331,8 @@ export async function DELETE(
           success: true,
           message: 'Organization deleted successfully',
         });
-      } catch (error: any) {
-        console.error('Error deleting organization:', error);
+      } catch (error: unknown) {
+        logger.error('Error deleting organization:', error as Error);
         return NextResponse.json(
           { success: false, error: 'Failed to delete organization' },
           { status: 500 }

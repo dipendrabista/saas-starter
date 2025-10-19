@@ -36,6 +36,7 @@ import { FileUpload } from '@/components/common/FileUpload';
 import { ColorPicker } from '@/components/common/ColorPicker';
 import { useTheme } from '@/hooks/useTheme';
 import { usePermissions } from '@/hooks/usePermissions';
+import { logger } from '@/lib/logger';
 
 interface TenantData {
   id: string;
@@ -49,7 +50,7 @@ interface TenantData {
   trialEndsAt: string | null;
   createdAt: string;
   updatedAt: string;
-  settings: { [key: string]: any };
+  settings: { [key: string]: unknown};
 }
 
 export default function TenantSettingsPage() {
@@ -116,8 +117,8 @@ export default function TenantSettingsPage() {
         accentColor: result.data.settings?.accentColor || '#00C896',
         fontFamily: result.data.settings?.fontFamily || 'Inter',
       });
-    } catch (error: any) {
-      console.error('Error fetching tenant data:', error);
+    } catch (error: unknown) {
+      logger.error('Error fetching tenant data:', error as Error);
       setError(error.message);
     } finally {
       setLoading(false);
@@ -156,7 +157,7 @@ export default function TenantSettingsPage() {
 
       if (!response.ok) {
         const errorData = await response.json();
-        console.error('Tenant update error:', errorData);
+        logger.error('Tenant update error:', errorData);
         throw new Error(
           errorData.error || 'Failed to update tenant information'
         );
@@ -168,8 +169,8 @@ export default function TenantSettingsPage() {
 
       // Clear success message after 3 seconds
       setTimeout(() => setSuccess(null), 3000);
-    } catch (error: any) {
-      console.error('Error updating tenant:', error);
+    } catch (error: unknown) {
+      logger.error('Error updating tenant:', error as Error);
       setError(error.message);
     } finally {
       setSaving(false);

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -70,7 +71,7 @@ export async function GET(
       user: userData,
     });
   } catch (error) {
-    console.error('Error fetching user:', error);
+    logger.error('Error fetching user:', error as Error);
     return NextResponse.json(
       { success: false, error: 'Failed to fetch user' },
       { status: 500 }

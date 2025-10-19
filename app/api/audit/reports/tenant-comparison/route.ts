@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import jwtService from '@/lib/auth/jwt.service';
+import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 
@@ -131,8 +132,8 @@ export async function GET(request: NextRequest) {
         to: new Date().toISOString(),
       },
     });
-  } catch (error: any) {
-    console.error('Failed to fetch tenant comparison:', error);
+  } catch (error: unknown) {
+    logger.error('Failed to fetch tenant comparison:', error as Error);
     return NextResponse.json(
       {
         error: 'Failed to fetch tenant comparison',

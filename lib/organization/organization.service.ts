@@ -6,6 +6,8 @@
 
 import { PrismaClient } from '@prisma/client';
 import {
+import { Organization } from '@prisma/client';
+import React from 'react';
   CreateOrganizationDto,
   UpdateOrganizationDto,
   OrganizationResponseDto,
@@ -172,7 +174,7 @@ export class OrganizationService {
       );
     }
 
-    const updateData: any = {};
+    const updateData: unknown = {};
     if (updateOrgDto.name) {
       updateData.name = updateOrgDto.name;
       updateData.slug = this.generateSlug(updateOrgDto.name);
@@ -332,7 +334,7 @@ export class OrganizationService {
    * Format organization response
    */
   private formatOrganizationResponse(
-    organization: any
+    organization: Organization
   ): OrganizationResponseDto {
     return {
       id: organization.id,
@@ -354,7 +356,7 @@ export class OrganizationService {
           joinedAt: userOrg.joinedAt,
         })) || [],
       pendingInvites:
-        organization.inviteTokens?.map((invite: any) => ({
+        organization.inviteTokens?.map((invite: React.FormEvent) => ({
           id: invite.id,
           email: invite.email,
           role: invite.role,

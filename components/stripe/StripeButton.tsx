@@ -18,7 +18,7 @@ interface StripeButtonProps {
   size?: 'default' | 'sm' | 'lg' | 'xl';
   className?: string;
   disabled?: boolean;
-  onSuccess?: (data: any) => void;
+  onSuccess?: (data: unknown) => void;
   onError?: (error: Error) => void;
 }
 

@@ -7,6 +7,7 @@ import { Card } from './Card';
 import { Badge } from './Badge';
 import { Search, X, Clock, Filter } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { logger } from '@/lib/logger';
 
 export interface SearchResult {
   id: string;
@@ -64,7 +65,7 @@ export function Search({
       try {
         setRecentSearches(JSON.parse(saved));
       } catch (error) {
-        console.error('Failed to parse recent searches:', error);
+        logger.error('Failed to parse recent searches:', error as Error);
       }
     }
   }, []);

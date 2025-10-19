@@ -14,6 +14,7 @@ import {
   EmailVerificationRequest,
 } from './types';
 import { EmailVerificationUtils } from './utils';
+import { logger } from '@/lib/logger';
 
 /**
  * Email Verification React Hook
@@ -46,7 +47,7 @@ export function useEmailVerification(
   const debugLog = useCallback(
     (message: string, data?: any) => {
       if (enableDebug) {
-        console.log(`[EmailVerification] ${message}`, data);
+        logger.info(`[EmailVerification] ${message}`, data);
       }
     },
     [enableDebug]

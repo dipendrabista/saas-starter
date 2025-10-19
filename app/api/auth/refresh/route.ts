@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { authService } from '@/lib/auth/auth.service';
+import { logger } from '@/lib/logger';
 
 // POST /api/auth/refresh - Refresh access token
 export async function POST(request: NextRequest) {
@@ -64,8 +65,8 @@ export async function POST(request: NextRequest) {
     });
 
     return response;
-  } catch (error: any) {
-    console.error('Token refresh error:', error);
+  } catch (error: unknown) {
+    logger.error('Token refresh error:', error as Error);
     return NextResponse.json(
       { success: false, error: 'Token refresh failed' },
       { status: 500 }

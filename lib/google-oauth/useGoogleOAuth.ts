@@ -16,6 +16,8 @@ import {
   GoogleUserInfo,
 } from './types';
 import { validateGoogleOAuthConfig } from './config';
+import { logger } from '@/lib/logger';
+import { Response } from 'next/server';
 
 // Extend Window interface for Google API
 declare global {
@@ -64,7 +66,7 @@ export function useGoogleOAuth(options: GoogleOAuthHookOptions) {
   const debugLog = useCallback(
     (message: string, data?: any) => {
       if (enableDebug) {
-        console.log(`[GoogleOAuth] ${message}`, data);
+        logger.info(`[GoogleOAuth] ${message}`, data);
       }
     },
     [enableDebug]
@@ -127,7 +129,7 @@ export function useGoogleOAuth(options: GoogleOAuthHookOptions) {
         scope: config.scope?.join(' ') || 'email profile',
         ux_mode: config.uxMode || 'popup',
         redirect_uri: config.redirectUri || window.location.origin,
-        callback: async (response: any) => {
+        callback: async (response: Response) => {
           try {
             debugLog('OAuth callback received', {
               code: response.code ? 'present' : 'missing',

@@ -8,6 +8,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { withAuth } from '@/lib/auth/middleware';
 import { emailService } from '@/lib/email/service';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 const prisma = new PrismaClient();
 
@@ -53,7 +55,7 @@ export async function GET(
     }
 
     // Get pending invites from organization settings
-    let pendingInvites: any[] = [];
+    let pendingInvites: unknown[] = [];
     try {
       if (organization.settings) {
         const settings = JSON.parse(organization.settings);
@@ -61,17 +63,17 @@ export async function GET(
 
         // Filter out expired invites
         const now = new Date();
-        pendingInvites = pendingInvites.filter((invite: any) => {
+        pendingInvites = pendingInvites.filter((invite: React.FormEvent) => {
           const expiresAt = new Date(invite.expiresAt);
           return expiresAt > now && invite.status === 'PENDING';
         });
       }
     } catch (error) {
-      console.error('Error parsing organization settings:', error);
+      logger.error('Error parsing organization settings:', error as Error);
     }
 
     // Format the response
-    const formattedInvites = pendingInvites.map((invite: any) => ({
+    const formattedInvites = pendingInvites.map((invite: React.FormEvent) => ({
       id: invite.id,
       email: invite.email,
       role: invite.role,
@@ -83,8 +85,8 @@ export async function GET(
       success: true,
       data: formattedInvites,
     });
-  } catch (error: any) {
-    console.error('Error fetching pending invitations:', error);
+  } catch (error: unknown) {
+    logger.error('Error fetching pending invitations:', error as Error);
     return NextResponse.json(
       { success: false, error: 'Failed to fetch pending invitations' },
       { status: 500 }
@@ -145,18 +147,18 @@ export async function DELETE(
     }
 
     // Get current settings
-    let currentSettings: any = {};
+    let currentSettings: unknown = {};
     try {
       if (organization.settings) {
         currentSettings = JSON.parse(organization.settings);
       }
     } catch (error) {
-      console.error('Error parsing organization settings:', error);
+      logger.error('Error parsing organization settings:', error as Error);
     }
 
     // Update pending invites to mark the specific invite as cancelled
     const pendingInvites = currentSettings.pendingInvites || [];
-    const updatedInvites = pendingInvites.map((invite: any) => {
+    const updatedInvites = pendingInvites.map((invite: React.FormEvent) => {
       if (invite.id === inviteId) {
         return { ...invite, status: 'CANCELLED' };
       }
@@ -181,8 +183,8 @@ export async function DELETE(
       success: true,
       message: 'Invitation cancelled successfully',
     });
-  } catch (error: any) {
-    console.error('Error cancelling invitation:', error);
+  } catch (error: unknown) {
+    logger.error('Error cancelling invitation:', error as Error);
     return NextResponse.json(
       { success: false, error: 'Failed to cancel invitation' },
       { status: 500 }
@@ -222,19 +224,19 @@ export async function POST(
         }
 
         // Get current settings
-        let currentSettings: any = {};
+        let currentSettings: unknown = {};
         try {
           if (organization.settings) {
             currentSettings = JSON.parse(organization.settings);
           }
         } catch (error) {
-          console.error('Error parsing organization settings:', error);
+          logger.error('Error parsing organization settings:', error as Error);
         }
 
         // Find the invite to resend
         const pendingInvites = currentSettings.pendingInvites || [];
         const inviteToResend = pendingInvites.find(
-          (invite: any) => invite.id === inviteId
+          (invite: React.FormEvent) => invite.id === inviteId
         );
 
         if (!inviteToResend) {
@@ -277,7 +279,7 @@ export async function POST(
             expiresIn: '48 hours',
           });
         } catch (emailError) {
-          console.error('Error sending resend invitation email:', emailError);
+          logger.error('Error sending resend invitation email:', emailError);
           return NextResponse.json(
             { success: false, error: 'Failed to send invitation email' },
             { status: 500 }
@@ -288,8 +290,8 @@ export async function POST(
           success: true,
           message: 'Invitation resent successfully',
         });
-      } catch (error: any) {
-        console.error('Error resending invitation:', error);
+      } catch (error: unknown) {
+        logger.error('Error resending invitation:', error as Error);
         return NextResponse.json(
           { success: false, error: 'Failed to resend invitation' },
           { status: 500 }

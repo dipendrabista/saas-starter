@@ -5,6 +5,7 @@ import { PrismaClient } from '@prisma/client';
 import { audit, createAuditContextFromHeaders } from '@/lib/audit';
 import { AUDIT_EVENTS } from '@/lib/audit/types';
 import { withAuth } from '@/lib/auth/middleware';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -34,7 +35,7 @@ async function verifyCurrentPassword(userId: string, currentPassword: string): P
 
     return await bcrypt.compare(currentPassword, user.password);
   } catch (error) {
-    console.error('Password verification error:', error);
+    logger.error('Password verification error:', error as Error);
     return false;
   }
 }
@@ -49,7 +50,7 @@ async function updateUserPassword(userId: string, hashedPassword: string): Promi
     
     return true;
   } catch (error) {
-    console.error('Password update error:', error);
+    logger.error('Password update error:', error as Error);
     return false;
   }
 }
@@ -150,7 +151,7 @@ export const PUT = withAuth(async (request: NextRequest, { user }: any) => {
       message: 'Password updated successfully.',
     });
   } catch (error) {
-    console.error('Password change error:', error);
+    logger.error('Password change error:', error as Error);
 
     // Log error
     try {
@@ -162,7 +163,7 @@ export const PUT = withAuth(async (request: NextRequest, { user }: any) => {
         { userId: (error as any).userId }
       );
     } catch (auditError) {
-      console.error('Failed to log audit error:', auditError);
+      logger.error('Failed to log audit error:', auditError);
     }
 
     return NextResponse.json(

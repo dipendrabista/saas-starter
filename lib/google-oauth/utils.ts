@@ -5,6 +5,8 @@
  */
 
 import { GoogleOAuthConfig, GoogleOAuthConfigValidation } from './types';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 /**
  * Google OAuth Utility Functions
@@ -70,9 +72,9 @@ export const GoogleOAuthUtils = {
   /**
    * Log debug information
    */
-  debug: (message: string, data?: any, enabled: boolean = false) => {
+  debug: (message: string, data?: unknown, enabled: boolean = false) => {
     if (enabled && typeof console !== 'undefined') {
-      console.log(`[GoogleOAuth] ${message}`, data);
+      logger.info(`[GoogleOAuth] ${message}`, data);
     }
   },
 
@@ -213,12 +215,12 @@ export const GoogleOAuthUtils = {
    * Storage utilities
    */
   storage: {
-    set: (key: string, value: any) => {
+    set: (key: string, value: React.FormEvent) => {
       if (GoogleOAuthUtils.isBrowser()) {
         try {
           localStorage.setItem(key, JSON.stringify(value));
         } catch (error) {
-          console.warn('Failed to save to localStorage:', error);
+          logger.warn('Failed to save to localStorage:', error);
         }
       }
     },
@@ -229,7 +231,7 @@ export const GoogleOAuthUtils = {
           const item = localStorage.getItem(key);
           return item ? JSON.parse(item) : null;
         } catch (error) {
-          console.warn('Failed to read from localStorage:', error);
+          logger.warn('Failed to read from localStorage:', error);
           return null;
         }
       }
@@ -241,7 +243,7 @@ export const GoogleOAuthUtils = {
         try {
           localStorage.removeItem(key);
         } catch (error) {
-          console.warn('Failed to remove from localStorage:', error);
+          logger.warn('Failed to remove from localStorage:', error);
         }
       }
     },
@@ -253,7 +255,7 @@ export const GoogleOAuthUtils = {
           localStorage.removeItem('google_oauth_token');
           localStorage.removeItem('google_oauth_user');
         } catch (error) {
-          console.warn('Failed to clear localStorage:', error);
+          logger.warn('Failed to clear localStorage:', error);
         }
       }
     },

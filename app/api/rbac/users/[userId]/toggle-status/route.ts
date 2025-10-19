@@ -9,6 +9,7 @@ import { PrismaClient } from '@prisma/client';
 import { jwtService } from '@/lib/auth/jwt.service';
 import { logAuth } from '@/lib/audit';
 import { userHasPermission } from '@/lib/rbac/permission-service';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -133,7 +134,7 @@ export async function PATCH(
         tenantId: currentUser.tenantId || undefined,
       });
     } catch (auditError) {
-      console.error('Audit log failed:', auditError);
+      logger.error('Audit log failed:', auditError);
       // Don't fail the request if audit fails
     }
 
@@ -147,8 +148,8 @@ export async function PATCH(
         isActive: updatedUser.isActive,
       },
     });
-  } catch (error: any) {
-    console.error('Failed to toggle user status:', error);
+  } catch (error: unknown) {
+    logger.error('Failed to toggle user status:', error as Error);
     return NextResponse.json(
       {
         error: 'Failed to update user status',

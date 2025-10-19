@@ -9,6 +9,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { Tenant, TenantStats } from '@/lib/tenant/types';
+import { logger } from '@/lib/logger';
 
 interface UseTenantReturn {
   tenant: Tenant | null;
@@ -65,7 +66,7 @@ export function useTenant(): UseTenantReturn {
       setStats(data.stats);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unknown error');
-      console.error('Error fetching tenant:', err);
+      logger.error('Error fetching tenant:', err);
     } finally {
       setIsLoading(false);
     }
@@ -104,7 +105,7 @@ export function useTenant(): UseTenantReturn {
         return true;
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Unknown error');
-        console.error('Error updating tenant:', err);
+        logger.error('Error updating tenant:', err);
         return false;
       }
     },

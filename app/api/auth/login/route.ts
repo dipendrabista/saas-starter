@@ -72,6 +72,7 @@ import { withOptionalAuth } from '@/lib/auth/middleware';
 import { audit } from '@/lib/audit';
 import { createAuditContextFromRequest } from '@/lib/audit/helpers';
 import { prisma } from '@/lib/db';
+import { logger } from '@/lib/logger';
 
 // POST /api/auth/login - User login
 export async function POST(request: NextRequest) {
@@ -163,7 +164,7 @@ export async function POST(request: NextRequest) {
       tenantSubdomain = tenant?.subdomain || null;
     }
 
-    console.log('Email Login - Domain detection:', {
+    logger.info('Email Login - Domain detection:', {
       host,
       isMainDomain,
       subdomain,
@@ -189,13 +190,13 @@ export async function POST(request: NextRequest) {
           auth_method: 'email',
         });
         redirectTo = `http://${tenantSubdomain}.localhost:3000/auth/callback?${authParams.toString()}`;
-        console.log(
+        logger.info(
           'Email Login - Redirecting to tenant subdomain:',
           redirectTo
         );
       } else {
         redirectTo = '/setup/organization';
-        console.log('Email Login - No tenant found, redirecting to setup');
+        logger.info('Email Login - No tenant found, redirecting to setup');
       }
     } else if (
       subdomain &&
@@ -205,7 +206,7 @@ export async function POST(request: NextRequest) {
       if (subdomain === tenantSubdomain) {
         // User belongs to this tenant, go to dashboard
         redirectTo = '/dashboard';
-        console.log(
+        logger.info(
           'Email Login - User belongs to this tenant, redirecting to dashboard'
         );
       } else if (tenantSubdomain) {
@@ -218,13 +219,13 @@ export async function POST(request: NextRequest) {
           auth_method: 'email',
         });
         redirectTo = `http://${tenantSubdomain}.localhost:3000/auth/callback?${authParams.toString()}`;
-        console.log(
+        logger.info(
           'Email Login - User belongs to different tenant, redirecting:',
           redirectTo
         );
       } else {
         redirectTo = '/setup/organization';
-        console.log('Email Login - No tenant found, redirecting to setup');
+        logger.info('Email Login - No tenant found, redirecting to setup');
       }
     }
 
@@ -238,8 +239,8 @@ export async function POST(request: NextRequest) {
       redirectTo,
       tenantSubdomain,
     });
-  } catch (error: any) {
-    console.error('Login API error:', error);
+  } catch (error: unknown) {
+    logger.error('Login API error:', error as Error);
 
     // Log login error
     try {
@@ -252,7 +253,7 @@ export async function POST(request: NextRequest) {
         method: 'POST',
       });
     } catch (auditError) {
-      console.error('Audit logging error:', auditError);
+      logger.error('Audit logging error:', auditError);
     }
 
     return NextResponse.json(

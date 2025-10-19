@@ -9,6 +9,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import toast from '@/lib/toast-enhanced';
+import { logger } from '@/lib/logger';
 
 interface Role {
   id: string;
@@ -23,7 +24,7 @@ interface Role {
   isActive: boolean;
   permissionCount?: number;
   userCount?: number;
-  permissions?: any[];
+  permissions?: unknown[];
   tenantId?: string | null;
   organizationId?: string | null;
   projectId?: string | null;
@@ -86,8 +87,8 @@ export function useRoles(options?: UseRolesOptions) {
 
       const data = await response.json();
       setRoles(data.data || []);
-    } catch (err: any) {
-      console.error('Error fetching roles:', err);
+    } catch (err: unknown) {
+      logger.error('Error fetching roles:', err);
       setError(err.message || 'Failed to fetch roles');
       toast.error('Failed to load roles');
     } finally {
@@ -137,8 +138,8 @@ export function useRoles(options?: UseRolesOptions) {
       toast.success('Role created successfully');
       await fetchRoles(); // Refresh list
       return data.data;
-    } catch (err: any) {
-      console.error('Error creating role:', err);
+    } catch (err: unknown) {
+      logger.error('Error creating role:', err);
       toast.error(err.message || 'Failed to create role');
       throw err;
     }
@@ -184,8 +185,8 @@ export function useRoles(options?: UseRolesOptions) {
       toast.success('Role updated successfully');
       await fetchRoles(); // Refresh list
       return data.data;
-    } catch (err: any) {
-      console.error('Error updating role:', err);
+    } catch (err: unknown) {
+      logger.error('Error updating role:', err);
       toast.error(err.message || 'Failed to update role');
       throw err;
     }
@@ -215,8 +216,8 @@ export function useRoles(options?: UseRolesOptions) {
 
       toast.success('Role deleted successfully');
       await fetchRoles(); // Refresh list
-    } catch (err: any) {
-      console.error('Error deleting role:', err);
+    } catch (err: unknown) {
+      logger.error('Error deleting role:', err);
       toast.error(err.message || 'Failed to delete role');
       throw err;
     }
@@ -244,8 +245,8 @@ export function useRoles(options?: UseRolesOptions) {
 
       const data = await response.json();
       return data.data;
-    } catch (err: any) {
-      console.error('Error fetching role:', err);
+    } catch (err: unknown) {
+      logger.error('Error fetching role:', err);
       toast.error('Failed to load role');
       return null;
     }
@@ -288,8 +289,8 @@ export function useRoles(options?: UseRolesOptions) {
 
       toast.success('Role assigned successfully');
       return true;
-    } catch (err: any) {
-      console.error('Error assigning role:', err);
+    } catch (err: unknown) {
+      logger.error('Error assigning role:', err);
       toast.error(err.message || 'Failed to assign role');
       throw err;
     }
@@ -332,8 +333,8 @@ export function useRoles(options?: UseRolesOptions) {
 
       toast.success('Role revoked successfully');
       return true;
-    } catch (err: any) {
-      console.error('Error revoking role:', err);
+    } catch (err: unknown) {
+      logger.error('Error revoking role:', err);
       toast.error(err.message || 'Failed to revoke role');
       throw err;
     }

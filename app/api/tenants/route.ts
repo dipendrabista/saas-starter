@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { tenantService } from '@/lib/tenant';
 import {
+import { logger } from '@/lib/logger';
   extractTenantFromRequest,
   createTenantAwareResponse,
   createTenantErrorResponse,
@@ -52,7 +53,7 @@ export async function GET(request: NextRequest) {
       tenantContext
     );
   } catch (error) {
-    console.error('Error fetching tenant:', error);
+    logger.error('Error fetching tenant:', error as Error);
     return NextResponse.json(
       { error: 'Failed to fetch tenant information' },
       { status: 500 }
@@ -73,7 +74,7 @@ export async function PUT(request: NextRequest) {
     const { name, logo, settings } = body;
 
     // Only allow certain fields to be updated
-    const updateData: any = {};
+    const updateData: unknown = {};
     if (name) updateData.name = name;
     if (logo !== undefined) updateData.logo = logo;
     if (settings) updateData.settings = settings;
@@ -91,7 +92,7 @@ export async function PUT(request: NextRequest) {
       tenantContext
     );
   } catch (error) {
-    console.error('Error updating tenant:', error);
+    logger.error('Error updating tenant:', error as Error);
     return NextResponse.json(
       {
         error:

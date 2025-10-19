@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
+import { logger } from '@/lib/logger';
 
 export async function GET(req: NextRequest) {
   try {
@@ -36,7 +37,7 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Error fetching subscription:', error);
+    logger.error('Error fetching subscription:', error as Error);
     return NextResponse.json(
       { error: 'Failed to fetch subscription' },
       { status: 500 }
@@ -143,7 +144,7 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Error updating subscription:', error);
+    logger.error('Error updating subscription:', error as Error);
     return NextResponse.json(
       { error: 'Failed to update subscription' },
       { status: 500 }

@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { retryFailedPayment } from '@/lib/stripe';
 import { prisma } from '@/lib/db';
+import { logger } from '@/lib/logger';
 
 export async function POST(req: NextRequest) {
   try {
@@ -63,7 +64,7 @@ export async function POST(req: NextRequest) {
       invoice: paidInvoice 
     });
   } catch (error) {
-    console.error('Error retrying payment:', error);
+    logger.error('Error retrying payment:', error as Error);
 
     // Create error notification
     const session = await getServerSession(authOptions);

@@ -11,6 +11,8 @@ import { RoleManager } from '@/lib/rbac/role-manager';
 import { RESOURCES, ACTIONS } from '@/lib/rbac/constants';
 import { audit, createAuditContextFromHeaders } from '@/lib/audit';
 import { userHasPermission } from '@/lib/rbac/permission-service';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 export const dynamic = 'force-dynamic';
 
@@ -62,7 +64,7 @@ export async function GET(request: NextRequest) {
     const roleType = searchParams.get('roleType') || 'all'; // 'all', 'system', 'custom'
 
     // Build where clause with proper AND conditions
-    const where: any = {
+    const where: React.FormEvent = {
       AND: [],
     };
 
@@ -187,8 +189,8 @@ export async function GET(request: NextRequest) {
         totalPages: Math.ceil(totalCount / limit),
       },
     });
-  } catch (error: any) {
-    console.error('Error fetching roles:', error);
+  } catch (error: unknown) {
+    logger.error('Error fetching roles:', error as Error);
     return NextResponse.json(
       { error: 'Failed to fetch roles', details: error.message },
       { status: 500 }
@@ -315,8 +317,8 @@ export async function POST(request: NextRequest) {
       },
       { status: 201 }
     );
-  } catch (error: any) {
-    console.error('Error creating role:', error);
+  } catch (error: unknown) {
+    logger.error('Error creating role:', error as Error);
 
     return NextResponse.json(
       {

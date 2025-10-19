@@ -8,6 +8,8 @@
 import { stripe } from './client';
 import { STRIPE_CONFIG, getPlanFromPriceId } from './config';
 import type { WebhookEvent } from './types';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 // Import your database client here
 // import { db } from '@/lib/db';
@@ -20,7 +22,7 @@ export async function handleCheckoutSessionCompleted(session: any) {
   const subscriptionId = session.subscription as string;
 
   if (!customerId || !subscriptionId) {
-    console.error('Missing customer or subscription ID in checkout session');
+    logger.error('Missing customer or subscription ID in checkout session');
     return;
   }
 
@@ -29,7 +31,7 @@ export async function handleCheckoutSessionCompleted(session: any) {
   const priceId = subscription.items.data[0]?.price.id;
 
   if (!priceId) {
-    console.error('No price ID found in subscription');
+    logger.error('No price ID found in subscription');
     return;
   }
 
@@ -43,7 +45,7 @@ export async function handleCheckoutSessionCompleted(session: any) {
   // });
 
   // if (!user) {
-  //   console.error('User not found for customer ID:', customerId);
+  //   logger.error('User not found for customer ID:', customerId);
   //   return;
   // }
 
@@ -82,7 +84,7 @@ export async function handleCheckoutSessionCompleted(session: any) {
   //   },
   // });
 
-  console.log('Checkout session completed:', {
+  logger.info('Checkout session completed:', {
     customerId,
     subscriptionId,
     priceId,
@@ -97,11 +99,11 @@ export async function handleSubscriptionCreated(subscription: any) {
   const priceId = subscription.items.data[0]?.price.id;
 
   if (!priceId) {
-    console.error('No price ID found in subscription');
+    logger.error('No price ID found in subscription');
     return;
   }
 
-  console.log('Subscription created:', {
+  logger.info('Subscription created:', {
     customerId,
     subscriptionId: subscription.id,
     priceId,
@@ -118,11 +120,11 @@ export async function handleSubscriptionUpdated(subscription: any) {
   const priceId = subscription.items.data[0]?.price.id;
 
   if (!priceId) {
-    console.error('No price ID found in subscription');
+    logger.error('No price ID found in subscription');
     return;
   }
 
-  console.log('Subscription updated:', {
+  logger.info('Subscription updated:', {
     customerId,
     subscriptionId: subscription.id,
     priceId,
@@ -139,7 +141,7 @@ export async function handleSubscriptionUpdated(subscription: any) {
 export async function handleSubscriptionDeleted(subscription: any) {
   const customerId = subscription.customer as string;
 
-  console.log('Subscription deleted:', {
+  logger.info('Subscription deleted:', {
     customerId,
     subscriptionId: subscription.id,
   });
@@ -150,7 +152,7 @@ export async function handleSubscriptionDeleted(subscription: any) {
 /**
  * Handle invoice payment succeeded event
  */
-export async function handleInvoicePaymentSucceeded(invoice: any) {
+export async function handleInvoicePaymentSucceeded(invoice: React.FormEvent) {
   const customerId = invoice.customer as string;
   const subscriptionId = invoice.subscription as string;
 
@@ -158,7 +160,7 @@ export async function handleInvoicePaymentSucceeded(invoice: any) {
     return;
   }
 
-  console.log('Invoice payment succeeded:', { customerId, subscriptionId });
+  logger.info('Invoice payment succeeded:', { customerId, subscriptionId });
 
   // Add your notification logic here
 }
@@ -166,10 +168,10 @@ export async function handleInvoicePaymentSucceeded(invoice: any) {
 /**
  * Handle invoice payment failed event
  */
-export async function handleInvoicePaymentFailed(invoice: any) {
+export async function handleInvoicePaymentFailed(invoice: React.FormEvent) {
   const customerId = invoice.customer as string;
 
-  console.log('Invoice payment failed:', { customerId });
+  logger.info('Invoice payment failed:', { customerId });
 
   // Add your notification logic here
 }
@@ -205,10 +207,10 @@ export async function handleWebhookEvent(event: WebhookEvent) {
         break;
 
       default:
-        console.log(`Unhandled event type: ${event.type}`);
+        logger.info(`Unhandled event type: ${event.type}`);
     }
   } catch (error) {
-    console.error('Webhook handler error:', error);
+    logger.error('Webhook handler error:', error as Error);
     throw error;
   }
 }

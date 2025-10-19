@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
     const selectedTenantId = searchParams.get('tenantId');
 
     // Build filters
-    const filters: any = {};
+    const filters: unknown = {};
 
     // ✅ Database-driven: CRITICAL: Tenant filtering for non-super-admins
     const isSuperAdmin = await userHasPermission(user.id, 'admin:super_access');
@@ -223,7 +223,7 @@ export async function GET(request: NextRequest) {
             ? 'tenant'
             : 'platform',
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
       {
         error: 'Failed to fetch audit reports',

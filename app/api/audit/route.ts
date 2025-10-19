@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { audit } from '@/lib/audit/service';
 import { createAuditContextFromHeaders } from '@/lib/audit/middleware';
 import { AUDIT_EVENTS } from '@/lib/audit/types';
+import { logger } from '@/lib/logger';
 
 /**
  * GET /api/audit - Get audit events
@@ -29,7 +30,7 @@ export async function GET(request: NextRequest) {
     const context = createAuditContextFromHeaders(request);
 
     // Build query
-    const query: any = {
+    const query: unknown = {
       limit,
       offset,
     };
@@ -65,7 +66,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('❌ Error fetching audit events:', error);
+    logger.error('❌ Error fetching audit events:', error as Error);
     return NextResponse.json(
       { success: false, error: 'Failed to fetch audit events' },
       { status: 500 }
@@ -105,7 +106,7 @@ export async function POST(request: NextRequest) {
       message: 'Audit event logged successfully',
     });
   } catch (error) {
-    console.error('❌ Error creating audit event:', error);
+    logger.error('❌ Error creating audit event:', error as Error);
     return NextResponse.json(
       { success: false, error: 'Failed to create audit event' },
       { status: 500 }

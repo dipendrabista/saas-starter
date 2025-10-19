@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { jwtService } from '@/lib/auth/jwt.service';
 import { audit, createAuditContextFromHeaders } from '@/lib/audit';
 import { prisma } from '@/lib/prisma';
+import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 
@@ -133,8 +134,8 @@ export async function GET(
         },
       },
     });
-  } catch (error: any) {
-    console.error('Error fetching role permissions:', error);
+  } catch (error: unknown) {
+    logger.error('Error fetching role permissions:', error as Error);
     return NextResponse.json(
       {
         error: 'Failed to fetch role permissions',
@@ -291,8 +292,8 @@ export async function PUT(
       },
       message: 'Permissions updated successfully',
     });
-  } catch (error: any) {
-    console.error('Error updating role permissions:', error);
+  } catch (error: unknown) {
+    logger.error('Error updating role permissions:', error as Error);
 
     // Log error
     try {
@@ -311,7 +312,7 @@ export async function PUT(
         );
       }
     } catch (auditError) {
-      console.error('Failed to log audit error:', auditError);
+      logger.error('Failed to log audit error:', auditError);
     }
 
     return NextResponse.json(

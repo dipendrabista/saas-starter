@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { withAuth } from '@/lib/auth/middleware';
 import { emailService } from '@/lib/email/service';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -105,7 +106,7 @@ export async function GET(
             ];
           }
         } catch (error) {
-          console.error('Error parsing organization settings:', error);
+          logger.error('Error parsing organization settings:', error as Error);
           // Fallback: return the organization owner as the only member
           formattedMembers = [
             {
@@ -124,8 +125,8 @@ export async function GET(
           success: true,
           data: formattedMembers,
         });
-      } catch (error: any) {
-        console.error('Error fetching organization members:', error);
+      } catch (error: unknown) {
+        logger.error('Error fetching organization members:', error as Error);
         return NextResponse.json(
           { success: false, error: 'Failed to fetch organization members' },
           { status: 500 }
@@ -171,7 +172,18 @@ export async function POST(
         }
 
         // For now, allow any authenticated user to invite members
-        // TODO: Implement proper ownership checking when userOrganizations model is available
+        // Check if user has permission to manage this organization
+        const hasPermission = await checkOrganizationPermission(
+          currentUser.id,
+          organizationId,
+          'manage'
+        );
+        if (!hasPermission) {
+          return NextResponse.json(
+            { success: false, error: 'Insufficient permissions' },
+            { status: 403 }
+          );
+        }
 
         // Generate a unique invite token
         const token = generateInviteToken();
@@ -189,13 +201,13 @@ export async function POST(
         };
 
         // Store invite in organization settings (JSON field)
-        let currentSettings: any = {};
+        let currentSettings: unknown = {};
         try {
           if (organization.settings) {
             currentSettings = JSON.parse(organization.settings);
           }
         } catch (error) {
-          console.error('Error parsing organization settings:', error);
+          logger.error('Error parsing organization settings:', error as Error);
         }
 
         // Add the new invite to pending invites
@@ -242,7 +254,7 @@ export async function POST(
             expiresIn: '48 hours',
           });
         } catch (emailError: any) {
-          console.error('Failed to send team invitation email:', emailError);
+          logger.error('Failed to send team invitation email:', emailError);
           // Don't fail the entire request if email fails
         }
 
@@ -258,8 +270,8 @@ export async function POST(
             status: 'PENDING',
           },
         });
-      } catch (error: any) {
-        console.error('Error inviting team member:', error);
+      } catch (error: unknown) {
+        logger.error('Error inviting team member:', error as Error);
         return NextResponse.json(
           { success: false, error: 'Failed to invite team member' },
           { status: 500 }
@@ -321,13 +333,13 @@ export async function PUT(
     }
 
     // Get current settings
-    let currentSettings: any = {};
+    let currentSettings: unknown = {};
     try {
       if (organization.settings) {
         currentSettings = JSON.parse(organization.settings);
       }
     } catch (error) {
-      console.error('Error parsing organization settings:', error);
+      logger.error('Error parsing organization settings:', error as Error);
     }
 
     // Get current members
@@ -381,8 +393,8 @@ export async function PUT(
       success: true,
       message: 'Member role updated successfully',
     });
-  } catch (error: any) {
-    console.error('Error updating member role:', error);
+  } catch (error: unknown) {
+    logger.error('Error updating member role:', error as Error);
     return NextResponse.json(
       { success: false, error: 'Failed to update member role' },
       { status: 500 }
@@ -424,13 +436,13 @@ export async function DELETE(
         }
 
         // Get current settings
-        let currentSettings: any = {};
+        let currentSettings: unknown = {};
         try {
           if (organization.settings) {
             currentSettings = JSON.parse(organization.settings);
           }
         } catch (error) {
-          console.error('Error parsing organization settings:', error);
+          logger.error('Error parsing organization settings:', error as Error);
         }
 
         // Get current members
@@ -489,8 +501,8 @@ export async function DELETE(
           success: true,
           message: 'Team member removed successfully',
         });
-      } catch (error: any) {
-        console.error('Error removing team member:', error);
+      } catch (error: unknown) {
+        logger.error('Error removing team member:', error as Error);
         return NextResponse.json(
           { success: false, error: 'Failed to remove team member' },
           { status: 500 }

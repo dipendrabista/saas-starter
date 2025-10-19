@@ -33,6 +33,7 @@ import {
   Copy,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { logger } from '@/lib/logger';
 
 export function AdminDashboard() {
   const { user } = useAuth();
@@ -40,7 +41,7 @@ export function AdminDashboard() {
   const router = useRouter();
 
   // Debug logging for dashboard data
-  console.log('AdminDashboard - Data:', {
+  logger.info('AdminDashboard - Data:', {
     user: user
       ? {
           id: user.id,

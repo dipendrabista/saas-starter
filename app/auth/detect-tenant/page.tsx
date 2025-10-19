@@ -14,6 +14,7 @@ import {
 import { Button } from '@/components/common/Button';
 import { H1, P } from '@/components/common/Typography';
 import { Globe, Loader2, AlertCircle, CheckCircle } from 'lucide-react';
+import { logger } from '@/lib/logger';
 
 export default function DetectTenantPage() {
   const router = useRouter();
@@ -63,8 +64,8 @@ export default function DetectTenantPage() {
       setTimeout(() => {
         window.location.href = data.redirectUrl;
       }, 2000);
-    } catch (error: any) {
-      console.error('Error detecting tenant:', error);
+    } catch (error: unknown) {
+      logger.error('Error detecting tenant:', error as Error);
       setError(error.message);
       setDetecting(false);
     }

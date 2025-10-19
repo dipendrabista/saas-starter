@@ -7,6 +7,8 @@
 
 import { prisma } from '@/lib/db';
 import type {
+import { logger } from '@/lib/logger';
+import React from 'react';
   AuthUser,
   PermissionCheck,
   PermissionResult,
@@ -81,7 +83,7 @@ export class AuthorizationService {
         reason: `User does not have ${permission.action} permission on ${permission.resource}` 
       };
     } catch (error) {
-      console.error('Permission check error:', error);
+      logger.error('Permission check error:', error as Error);
       return { allowed: false, reason: 'Error checking permissions' };
     }
   }
@@ -219,7 +221,7 @@ export class AuthorizationService {
       // Refresh user data
       return await this.getUserById(user.id);
     } catch (error) {
-      console.error('Create user error:', error);
+      logger.error('Create user error:', error as Error);
       return null;
     }
   }
@@ -251,7 +253,7 @@ export class AuthorizationService {
 
       return await this.getUserById(userId);
     } catch (error) {
-      console.error('Update user error:', error);
+      logger.error('Update user error:', error as Error);
       return null;
     }
   }
@@ -378,7 +380,7 @@ export class AuthorizationService {
 
       return user as AuthUser;
     } catch (error) {
-      console.error('Get user error:', error);
+      logger.error('Get user error:', error as Error);
       return null;
     }
   }
@@ -388,7 +390,7 @@ export class AuthorizationService {
    */
   async listUsers(filters: UserListFilters): Promise<UserListResponse> {
     try {
-      const where: any = {};
+      const where: React.FormEvent = {};
 
       if (filters.projectId) {
         where.projectId = filters.projectId;
@@ -450,7 +452,7 @@ export class AuthorizationService {
         totalPages: Math.ceil(total / limit),
       };
     } catch (error) {
-      console.error('List users error:', error);
+      logger.error('List users error:', error as Error);
       return {
         users: [],
         total: 0,
@@ -484,7 +486,7 @@ export class AuthorizationService {
 
       return role;
     } catch (error) {
-      console.error('Create role error:', error);
+      logger.error('Create role error:', error as Error);
       throw error;
     }
   }
@@ -510,7 +512,7 @@ export class AuthorizationService {
 
       return role;
     } catch (error) {
-      console.error('Update role error:', error);
+      logger.error('Update role error:', error as Error);
       throw error;
     }
   }
@@ -584,7 +586,7 @@ export class AuthorizationService {
         },
       });
     } catch (error) {
-      console.error('Create permission error:', error);
+      logger.error('Create permission error:', error as Error);
       throw error;
     }
   }
@@ -604,7 +606,7 @@ export class AuthorizationService {
         },
       });
     } catch (error) {
-      console.error('Update permission error:', error);
+      logger.error('Update permission error:', error as Error);
       throw error;
     }
   }
@@ -624,7 +626,7 @@ export class AuthorizationService {
         orderBy: { name: 'asc' },
       });
     } catch (error) {
-      console.error('Get project roles error:', error);
+      logger.error('Get project roles error:', error as Error);
       return [];
     }
   }
@@ -639,7 +641,7 @@ export class AuthorizationService {
         orderBy: [{ resource: 'asc' }, { action: 'asc' }],
       });
     } catch (error) {
-      console.error('Get project permissions error:', error);
+      logger.error('Get project permissions error:', error as Error);
       return [];
     }
   }

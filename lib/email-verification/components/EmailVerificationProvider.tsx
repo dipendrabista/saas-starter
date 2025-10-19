@@ -19,6 +19,7 @@ import {
   EmailVerificationStatus as Status,
 } from '../types';
 import { useEmailVerification } from '../useEmailVerification';
+import { logger } from '@/lib/logger';
 
 // Create context
 const EmailVerificationContext = createContext<
@@ -93,7 +94,7 @@ export function EmailVerificationProvider({
         await checkStatus(userId);
         setLastChecked(new Date());
       } catch (error) {
-        console.error('Auto-check failed:', error);
+        logger.error('Auto-check failed:', error as Error);
       } finally {
         setIsAutoChecking(false);
       }

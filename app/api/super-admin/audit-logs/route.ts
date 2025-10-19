@@ -7,6 +7,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 const prisma = new PrismaClient();
 
@@ -24,7 +26,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    let decodedPayload: any;
+    let decodedPayload: unknown;
     try {
       // For testing, decode base64 token
       decodedPayload = JSON.parse(Buffer.from(token, 'base64').toString());
@@ -50,7 +52,7 @@ export async function GET(request: NextRequest) {
     const skip = (page - 1) * limit;
 
     // Build where clause
-    const where: any = {};
+    const where: React.FormEvent = {};
     
     if (search) {
       where.OR = [
@@ -115,7 +117,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Error fetching audit logs:', error);
+    logger.error('Error fetching audit logs:', error as Error);
     return NextResponse.json(
       { error: 'Failed to fetch audit logs' },
       { status: 500 }

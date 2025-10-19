@@ -16,11 +16,13 @@ import {
 } from './types';
 import { createAuditContextFromRequest } from './utils';
 import { freeAuditConfig, isFreeAuditEnabled } from './free-config';
+import { logger } from '@/lib/logger';
+import React from 'react';
 
 class PrismaAuditService {
   private prisma: PrismaClient;
   private isInitialized = false;
-  private eventQueue: any[] = [];
+  private eventQueue: React.FormEvent[] = [];
   private flushTimer: NodeJS.Timeout | null = null;
 
   constructor() {
@@ -31,16 +33,16 @@ class PrismaAuditService {
   private async initialize() {
     try {
       if (!isFreeAuditEnabled()) {
-        console.warn('Prisma audit service is disabled');
+        logger.warn('Prisma audit service is disabled');
         return;
       }
 
       this.isInitialized = true;
       this.startFlushTimer();
 
-      console.log('✅ Prisma audit service initialized');
+      logger.info('✅ Prisma audit service initialized');
     } catch (error) {
-      console.error('❌ Failed to initialize Prisma audit service:', error);
+      logger.error('❌ Failed to initialize Prisma audit service:', error as Error);
     }
   }
 
@@ -66,9 +68,9 @@ class PrismaAuditService {
         data: eventsToFlush,
       });
 
-      console.log(`📝 Flushed ${eventsToFlush.length} audit events`);
+      logger.info(`📝 Flushed ${eventsToFlush.length} audit events`);
     } catch (error) {
-      console.error('❌ Failed to flush audit events:', error);
+      logger.error('❌ Failed to flush audit events:', error as Error);
       // Re-queue events for retry
       this.eventQueue.unshift(...eventsToFlush);
     }
@@ -84,7 +86,7 @@ class PrismaAuditService {
   ): Promise<void> {
     try {
       if (!this.isInitialized) {
-        console.warn(
+        logger.warn(
           'Prisma audit service not initialized. Event not logged:',
           eventData.action
         );
@@ -129,11 +131,11 @@ class PrismaAuditService {
         await this.flushEvents();
       }
 
-      console.log(
+      logger.info(
         `📝 Audit event queued: ${eventData.action} by ${context.userEmail}`
       );
     } catch (error) {
-      console.error('❌ Failed to log audit event:', error);
+      logger.error('❌ Failed to log audit event:', error as Error);
     }
   }
 
@@ -413,11 +415,11 @@ class PrismaAuditService {
   ): Promise<any[]> {
     try {
       if (!this.isInitialized) {
-        console.warn('Prisma audit service not initialized');
+        logger.warn('Prisma audit service not initialized');
         return [];
       }
 
-      const where: any = { resource };
+      const where: React.FormEvent = { resource };
       if (resourceId) where.resourceId = resourceId;
       if (tenantId) where.tenantId = tenantId;
 
@@ -447,7 +449,7 @@ class PrismaAuditService {
 
       return result;
     } catch (error) {
-      console.error('❌ Failed to get audit trail:', error);
+      logger.error('❌ Failed to get audit trail:', error as Error);
       return [];
     }
   }
@@ -470,11 +472,11 @@ class PrismaAuditService {
   }): Promise<any[]> {
     try {
       if (!this.isInitialized) {
-        console.warn('Prisma audit service not initialized');
+        logger.warn('Prisma audit service not initialized');
         return [];
       }
 
-      const where: any = {};
+      const where: React.FormEvent = {};
 
       if (query.action) where.action = query.action;
       if (query.resource) where.resource = query.resource;
@@ -526,7 +528,7 @@ class PrismaAuditService {
 
       return filteredResult;
     } catch (error) {
-      console.error('❌ Failed to search audit events:', error);
+      logger.error('❌ Failed to search audit events:', error as Error);
       return [];
     }
   }
@@ -558,7 +560,7 @@ class PrismaAuditService {
       const startDate = new Date();
       startDate.setDate(startDate.getDate() - days);
 
-      const where: any = {
+      const where: React.FormEvent = {
         timestamp: { gte: startDate },
       };
       if (tenantId) where.tenantId = tenantId;
@@ -614,7 +616,7 @@ class PrismaAuditService {
         })),
       };
     } catch (error) {
-      console.error('❌ Failed to get audit stats:', error);
+      logger.error('❌ Failed to get audit stats:', error as Error);
       return {
         totalEvents: 0,
         eventsByAction: {},
@@ -639,12 +641,12 @@ class PrismaAuditService {
         },
       });
 
-      console.log(
+      logger.info(
         `🧹 Cleaned up ${result.count} old audit logs older than ${retentionDays} days`
       );
       return result.count;
     } catch (error) {
-      console.error('❌ Failed to cleanup old audit logs:', error);
+      logger.error('❌ Failed to cleanup old audit logs:', error as Error);
       return 0;
     }
   }

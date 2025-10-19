@@ -5,6 +5,7 @@
  */
 
 import { RoleTemplate } from '../types';
+import React from 'react';
 
 export class RoleTemplateManager {
   private templates: Map<string, RoleTemplate> = new Map();
@@ -57,7 +58,7 @@ export class RoleTemplateManager {
       roleName?: string;
       roleSlug?: string;
       tenantId?: string;
-      prisma: any; // PrismaClient
+      prisma: unknown; // PrismaClient
       userId: string;
     }
   ): Promise<any> {
@@ -347,10 +348,10 @@ export function getRoleTemplateManager(): RoleTemplateManager {
  * @param tenantId Optional tenant ID for filtering
  */
 export async function loadTemplatesFromDatabase(
-  prisma: any,
+  prisma: unknown,
   tenantId?: string
 ): Promise<RoleTemplate[]> {
-  const where: any = {
+  const where: React.FormEvent = {
     isActive: true,
     OR: [{ isPublic: true }, { tenantId: tenantId || null }],
   };

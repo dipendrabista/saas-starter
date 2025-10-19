@@ -7,6 +7,7 @@
 
 import { prisma } from '@/lib/db';
 import { ROLE_HIERARCHY, ROLE, normalizeRole } from '@/lib/constants/roles';
+import { logger } from '@/lib/logger';
 
 // In-memory cache
 let roleHierarchyCache: Record<string, number> | null = null;
@@ -78,7 +79,7 @@ export async function getRoleHierarchy(): Promise<Record<string, number>> {
 
     return hierarchy;
   } catch (error) {
-    console.error('Failed to fetch role hierarchy from database:', error);
+    logger.error('Failed to fetch role hierarchy from database:', error as Error);
 
     // Fallback to constants
     if (roleHierarchyCache) {
@@ -111,7 +112,7 @@ export async function hasRoleLevel(
 
     return userLevel >= requiredLevel;
   } catch (error) {
-    console.error('Error checking role level:', error);
+    logger.error('Error checking role level:', error as Error);
     return false;
   }
 }
@@ -122,7 +123,7 @@ export async function hasRoleLevel(
 export function clearRoleHierarchyCache(): void {
   roleHierarchyCache = null;
   lastCacheUpdate = 0;
-  console.log('Role hierarchy cache cleared');
+  logger.info('Role hierarchy cache cleared');
 }
 
 /**
@@ -150,7 +151,7 @@ export function hasRoleLevelSync(
 
     return userLevel >= requiredLevel;
   } catch (error) {
-    console.error('Error in hasRoleLevelSync:', error);
+    logger.error('Error in hasRoleLevelSync:', error as Error);
     return false;
   }
 }

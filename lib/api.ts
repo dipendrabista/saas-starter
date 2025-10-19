@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 // API Response types
 export interface ApiResponse<T = any> {
@@ -40,7 +41,7 @@ export function createApiResponse<T>(
 }
 
 export function handleApiError(error: unknown): ApiResponse {
-  console.error('API Error:', error);
+  logger.error('API Error:', error as Error);
 
   if (error instanceof z.ZodError) {
     return createApiResponse(

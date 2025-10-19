@@ -9,6 +9,7 @@ import React, {
   ReactNode,
 } from 'react';
 import { useAuth, makeAuthenticatedRequest } from '@/hooks/useAuth';
+import { logger } from '@/lib/logger';
 
 interface Organization {
   id: string;
@@ -21,8 +22,8 @@ interface Organization {
   updatedAt: string;
   role: string;
   joinedAt: string;
-  members: any[];
-  pendingInvites: any[];
+  members: unknown[];
+  pendingInvites: unknown[];
 }
 
 interface OrganizationContextType {
@@ -71,7 +72,7 @@ export function OrganizationProvider({ children }: OrganizationProviderProps) {
       const result = await response.json();
       const orgs = result.data || [];
 
-      console.log('OrganizationContext - Fetched organizations:', {
+      logger.info('OrganizationContext - Fetched organizations:', {
         count: orgs.length,
         organizations: orgs.map((org) => ({
           id: org.id,
@@ -106,8 +107,8 @@ export function OrganizationProvider({ children }: OrganizationProviderProps) {
           setCurrentOrganization(orgs[0]);
         }
       }
-    } catch (error: any) {
-      console.error('Error fetching organizations:', error);
+    } catch (error: unknown) {
+      logger.error('Error fetching organizations:', error as Error);
       setError(error.message);
     } finally {
       setLoading(false);

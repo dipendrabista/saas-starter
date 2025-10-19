@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { jwtService } from '@/lib/auth/jwt.service';
+import { logger } from '@/lib/logger';
 
 const prisma = new PrismaClient();
 
@@ -96,7 +97,7 @@ export async function GET(
 
     return NextResponse.json(stats);
   } catch (error) {
-    console.error('Error fetching tenant user stats:', error);
+    logger.error('Error fetching tenant user stats:', error as Error);
     return NextResponse.json(
       { error: 'Failed to fetch user stats' },
       { status: 500 }

@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { switchSubscriptionPlan, getUpcomingInvoice } from '@/lib/stripe';
 import { prisma } from '@/lib/db';
 import {
+import { logger } from '@/lib/logger';
   validatePlanSwitch,
   validatePlanUpgrade,
   validatePriceId,
@@ -106,7 +107,7 @@ export async function POST(req: NextRequest) {
       subscription: updatedSubscription,
     });
   } catch (error) {
-    console.error('Error switching plan:', error);
+    logger.error('Error switching plan:', error as Error);
     return NextResponse.json(
       { error: 'Failed to switch plan' },
       { status: 500 }
@@ -161,7 +162,7 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Error getting plan switch preview:', error);
+    logger.error('Error getting plan switch preview:', error as Error);
     return NextResponse.json(
       { error: 'Failed to get preview' },
       { status: 500 }

@@ -30,6 +30,7 @@ import {
   Settings,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
 
 interface Tenant {
   id: string;
@@ -127,7 +128,7 @@ export default function TenantManagementPage() {
       setTenants(data.tenants);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unknown error');
-      console.error('Error fetching tenants:', err);
+      logger.error('Error fetching tenants:', err);
     } finally {
       setIsLoading(false);
     }
@@ -137,7 +138,7 @@ export default function TenantManagementPage() {
     try {
       const token = localStorage.getItem('access_token');
       if (!token) {
-        console.error('Authentication token not found');
+        logger.error('Authentication token not found');
         return;
       }
 
@@ -155,7 +156,7 @@ export default function TenantManagementPage() {
       const data = await response.json();
       setStats(data);
     } catch (err) {
-      console.error('Error fetching stats:', err);
+      logger.error('Error fetching stats:', err);
     }
   };
 

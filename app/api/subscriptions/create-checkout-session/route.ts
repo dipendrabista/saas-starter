@@ -17,6 +17,7 @@ import {
   ERROR_MESSAGES,
 } from '@/lib/stripe/validation';
 import {
+import { logger } from '@/lib/logger';
   handleAsyncOperation,
   handleNetworkError,
   handlePaymentError,
@@ -115,7 +116,7 @@ export async function POST(req: NextRequest) {
           },
         });
       } catch (error) {
-        console.error('Error creating Stripe customer:', error);
+        logger.error('Error creating Stripe customer:', error as Error);
         return NextResponse.json(
           {
             error: ERROR_MESSAGES.SERVER_ERROR,
@@ -165,7 +166,7 @@ export async function POST(req: NextRequest) {
         success: true,
       });
     } catch (error) {
-      console.error('Error creating checkout session:', error);
+      logger.error('Error creating checkout session:', error as Error);
 
       // Handle specific Stripe errors
       if (error.type === 'card_error') {
@@ -188,7 +189,7 @@ export async function POST(req: NextRequest) {
       );
     }
   } catch (error) {
-    console.error('Error in checkout session creation:', error);
+    logger.error('Error in checkout session creation:', error as Error);
 
     // Handle network and other errors
     if (error.code === 'NETWORK_ERROR' || error.message?.includes('network')) {
