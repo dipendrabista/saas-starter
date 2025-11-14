@@ -7,13 +7,12 @@
 
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
+import { logger } from '@/lib/logger';
 import { AUTH_CONFIG, PASSWORD_RULES, EMAIL_REGEX, SLUG_REGEX } from './config';
 import { PROJECT_TEMPLATES, SYSTEM_ROLES, SYSTEM_PERMISSIONS } from './config';
 import type {
-import { logger } from '@/lib/logger';
-import { User } from '@prisma/client';
-import React from 'react';
   AuthUser,
   LoginCredentials,
   RegisterData,
@@ -523,3 +522,89 @@ export class AuthService {
 
 // Export singleton instance
 export const authService = new AuthService();
+
+/**
+ * Get current user from request headers
+ * Used in API routes to extract user information
+ */
+export async function getCurrentUser(request: NextRequest): Promise<any> {
+  try {
+    // Get authorization header
+    const authHeader = request.headers.get('authorization');
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return null;
+    }
+
+    const token = authHeader.substring(7);
+    
+    // Verify JWT token
+    const decoded = jwt.verify(token, AUTH_CONFIG.jwt.secret) as any;
+    
+    if (!decoded.userId) {
+      return null;
+    }
+
+    // Get user from database with RBAC relationships
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.userId },
+      include: {
+        tenant: true,
+        userRoles: {
+          where: { isActive: true },
+          include: {
+            role: {
+              include: {
+                rolePermissions: {
+                  include: {
+                    permission: true
+                  }
+                }
+              }
+            }
+          }
+        },
+        userPermissions: {
+          where: { isActive: true },
+          include: {
+            permission: true
+          }
+        }
+      }
+    });
+
+    if (!user) {
+      return null;
+    }
+
+    // Add permission checking method
+    const userWithPermissions = {
+      ...user,
+      hasPermission: (permission: string) => {
+        // Check direct user permissions
+        const hasDirectPermission = user.userPermissions.some(userPerm => 
+          userPerm.permission.name === permission
+        );
+        
+        if (hasDirectPermission) {
+          return true;
+        }
+
+        // Check permissions through roles
+        const hasRolePermission = user.userRoles.some(userRole => 
+          userRole.role.rolePermissions.some(rolePerm => 
+            rolePerm.permission.name === permission
+          )
+        );
+
+        return hasRolePermission;
+      }
+    };
+
+    return userWithPermissions;
+  } catch (error) {
+    logger.error('Failed to get current user', error as Error, {
+      context: 'getCurrentUser'
+    });
+    return null;
+  }
+}

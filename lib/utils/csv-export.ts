@@ -238,5 +238,4 @@ export function useCSVExport<T>() {
 
 // React import for hook
 import * as React from 'react';
-import React from 'react';
 

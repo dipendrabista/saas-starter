@@ -23,10 +23,12 @@ model Tenant {
   errorLogs           ErrorLog[]
   features            Feature[]
   files               File[]
+  maintenanceModes    MaintenanceMode[]
   notifications       Notification[]
   organizations       Organization[]
   passwordResetTokens PasswordResetToken[]
   performanceLogs     PerformanceLog[]
+  tenantFeatureFlags  TenantFeatureFlag[]
   permissions         Permission[]
   pricingConfigs      PricingConfig[]
   pricingPlans        PricingPlan[]
@@ -38,6 +40,18 @@ model Tenant {
   testimonials        Testimonial[]
   users               User[]
   invitations         UserInvitation[]
+  wizardTemplates     WizardTemplate[]
+  wizardInstances     WizardInstance[]
+  
+  // Communication relations
+  chatRooms             ChatRoom[]
+  activityFeeds         ActivityFeed[]
+  messageTemplates      MessageTemplate[]
+  
+  // Advanced Communication Features
+  securityPolicies      SecurityPolicy[]
+  communicationAnalytics CommunicationAnalytics[]
+  integrationConfigs    IntegrationConfig[]
 }
 
 model TenantSetting {
@@ -124,9 +138,55 @@ model User {
   organization        Organization?       @relation(fields: [organizationId], references: [id])
   project             Project?            @relation(fields: [projectId], references: [id])
   tenant              Tenant?             @relation(fields: [tenantId], references: [id])
+  userFeatureFlags    UserFeatureFlag[]
   userOrganizations   UserOrganization[]
   userPermissions     UserPermission[]
   userRoles           UserRole[]
+  
+  // Onboarding relations
+  onboardingProgress    UserOnboardingProgress[]
+  onboardingTours       UserOnboardingTour[]
+  onboardingEmails      UserOnboardingEmail[]
+  onboardingRecommendations OnboardingRecommendation[]
+  
+  // Checklist relations
+  checklistProgress     UserChecklistProgress[]
+  achievements          UserAchievement[]
+  
+  // Wizard relations
+  wizardTemplates       WizardTemplate[]
+  wizardInstances       WizardInstance[]
+  
+  // Communication relations
+  createdChatRooms      ChatRoom[] @relation("ChatRoomCreator")
+  chatParticipants      ChatParticipant[]
+  chatMessages          ChatMessage[]
+  chatReactions         ChatReaction[]
+  chatMentions          ChatMention[]
+  comments              Comment[]
+  commentReactions      CommentReaction[]
+  commentMentions       CommentMention[]
+  activityFeeds         ActivityFeed[]
+  activityActorFeeds    ActivityFeed[] @relation("ActivityActor")
+  mentions              Mention[]
+  mentionerMentions     Mention[] @relation("MentionMentioner")
+  createdTemplates      MessageTemplate[] @relation("TemplateCreator")
+  templateUsage         TemplateUsage[]
+  communicationSettings CommunicationSettings?
+  
+  // Advanced Communication Features
+  pushSubscription      PushSubscription?
+  notificationLogs      NotificationLog[]
+  callSessions          CallSession[]
+  callRecordings        CallRecording[]
+  encryptionKey         EncryptionKey?
+  securityViolations    SecurityViolation[]
+  securityAuditLogs     SecurityAuditLog[]
+  rateLimitLogs         RateLimitLog[]
+  scheduledMessages     ScheduledMessage[]
+  messageAutomations    MessageAutomation[]
+  communicationAnalytics CommunicationAnalytics[]
+  integrationConfigs    IntegrationConfig[]
 }
 
 model VerificationToken {
@@ -234,6 +294,110 @@ model AuditLog {
   @@index([targetId])
 }
 
+// Modal Wizard System Models
+model WizardTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  title       String
+  description String?
+  category    String   @default("general") // onboarding, form, settings, etc.
+  theme       String   @default("default") // default, minimal, card, onboarding
+  size        String   @default("lg") // sm, md, lg, xl, full
+  isActive    Boolean  @default(true)
+  isPublic    Boolean  @default(false)
+  showProgress Boolean @default(true)
+  showStepNumbers Boolean @default(true)
+  allowSkip   Boolean  @default(false)
+  allowBack   Boolean  @default(true)
+  closeOnComplete Boolean @default(true)
+  metadata    String?  // JSON string for additional configuration
+  createdBy   String
+  tenantId    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  createdByUser User @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+  tenant        Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  steps         WizardStep[]
+  instances     WizardInstance[]
+
+  @@index([category])
+  @@index([isActive])
+  @@index([isPublic])
+  @@index([createdBy])
+  @@index([tenantId])
+}
+
+model WizardStep {
+  id            String   @id @default(cuid())
+  templateId    String
+  stepOrder     Int
+  title         String
+  description   String?
+  icon          String?  // Icon name or emoji
+  componentType String   @default("custom") // welcome, form, confirmation, custom
+  isOptional    Boolean  @default(false)
+  isDisabled    Boolean  @default(false)
+  validationRules String? // JSON string for validation rules
+  metadata      String?  // JSON string for step-specific data
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  template      WizardTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  instanceSteps WizardInstanceStep[]
+
+  @@unique([templateId, stepOrder])
+  @@index([templateId])
+}
+
+model WizardInstance {
+  id          String   @id @default(cuid())
+  templateId  String
+  userId      String
+  tenantId    String?
+  status      String   @default("active") // active, completed, cancelled, paused
+  currentStep Int      @default(0)
+  data        String?  // JSON string for wizard data
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  template    WizardTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant      Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  steps       WizardInstanceStep[]
+
+  @@index([templateId])
+  @@index([userId])
+  @@index([tenantId])
+  @@index([status])
+}
+
+model WizardInstanceStep {
+  id          String   @id @default(cuid())
+  instanceId  String
+  stepId      String
+  stepOrder   Int
+  isCompleted Boolean  @default(false)
+  isSkipped   Boolean  @default(false)
+  completedAt DateTime?
+  skippedAt   DateTime?
+  data        String?  // JSON string for step-specific data
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  instance    WizardInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  step        WizardStep @relation(fields: [stepId], references: [id], onDelete: Cascade)
+
+  @@unique([instanceId, stepId])
+  @@index([instanceId])
+  @@index([stepId])
+}
+
 model Notification {
   id        String    @id @default(cuid())
   userId    String
@@ -313,6 +477,16 @@ model Organization {
   roles                Role[]
   users                User[]
   userOrganizations    UserOrganization[]
+  
+  // Communication relations
+  chatRooms             ChatRoom[]
+  activityFeeds         ActivityFeed[]
+  messageTemplates      MessageTemplate[]
+  
+  // Advanced Communication Features
+  securityPolicies      SecurityPolicy[]
+  communicationAnalytics CommunicationAnalytics[]
+  integrationConfigs    IntegrationConfig[]
 }
 
 model Role {
@@ -662,4 +836,848 @@ model OrganizationSetting {
 
   @@unique([organizationId, key])
   @@index([organizationId])
+}
+
+model MaintenanceMode {
+  id            String    @id @default(cuid())
+  tenantId      String
+  isActive      Boolean   @default(false)
+  modeType      String    // 'full', 'partial', 'scheduled'
+  startTime     DateTime?
+  endTime       DateTime?
+  message       String
+  allowedIps    String    @default("") // Comma-separated IPs
+  allowedUsers  String    @default("") // Comma-separated user IDs
+  createdBy     String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  tenant        Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  notifications MaintenanceNotification[]
+
+  @@index([tenantId])
+  @@index([isActive])
+  @@index([startTime])
+}
+
+model MaintenanceNotification {
+  id              String          @id @default(cuid())
+  maintenanceId   String
+  notificationType String         // 'email', 'in_app', 'sms'
+  sentAt          DateTime?
+  recipientCount  Int             @default(0)
+  status          String          @default("pending") // 'sent', 'failed', 'pending'
+  createdAt       DateTime        @default(now())
+  maintenance     MaintenanceMode @relation(fields: [maintenanceId], references: [id], onDelete: Cascade)
+
+  @@index([maintenanceId])
+  @@index([status])
+}
+
+model FeatureFlag {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  isEnabled   Boolean  @default(false)
+  scope       String   @default("global") // 'global', 'tenant', 'user'
+  rolloutPercentage Int @default(0) // 0-100 for gradual rollout
+  conditions  String?  // JSON string for advanced conditions
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  tenantFlags TenantFeatureFlag[]
+  userFlags   UserFeatureFlag[]
+  
+  @@index([name])
+  @@index([scope])
+  @@index([isEnabled])
+}
+
+model TenantFeatureFlag {
+  id            String      @id @default(cuid())
+  featureFlagId String
+  tenantId      String
+  isEnabled     Boolean     @default(false)
+  rolloutPercentage Int     @default(0)
+  conditions    String?     // JSON string for tenant-specific conditions
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  
+  // Relations
+  featureFlag   FeatureFlag @relation(fields: [featureFlagId], references: [id], onDelete: Cascade)
+  tenant        Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  @@unique([featureFlagId, tenantId])
+  @@index([tenantId])
+  @@index([featureFlagId])
+}
+
+model UserFeatureFlag {
+  id            String      @id @default(cuid())
+  featureFlagId String
+  userId        String
+  isEnabled     Boolean     @default(false)
+  conditions    String?     // JSON string for user-specific conditions
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  
+  // Relations
+  featureFlag   FeatureFlag @relation(fields: [featureFlagId], references: [id], onDelete: Cascade)
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([featureFlagId, userId])
+  @@index([userId])
+  @@index([featureFlagId])
+}
+
+// Onboarding System Models
+model OnboardingStep {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  title       String
+  description String?
+  type        String   // welcome, tour, setup, completion
+  order       Int
+  isActive    Boolean  @default(true)
+  config      String?  // JSON configuration
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  userProgress UserOnboardingProgress[]
+
+  @@index([type])
+  @@index([isActive])
+  @@index([order])
+}
+
+model UserOnboardingProgress {
+  id          String   @id @default(cuid())
+  userId      String
+  stepId      String
+  completed   Boolean  @default(false)
+  data        String?  // JSON data for step completion
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  user User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  step OnboardingStep  @relation(fields: [stepId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, stepId])
+  @@index([userId])
+  @@index([stepId])
+}
+
+model OnboardingTour {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  target      String   // CSS selector or element ID
+  content     String   // Tour content/instructions
+  position    String   @default("bottom") // top, bottom, left, right
+  isActive    Boolean  @default(true)
+  order       Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  userTours UserOnboardingTour[]
+
+  @@index([isActive])
+  @@index([order])
+}
+
+model UserOnboardingTour {
+  id          String   @id @default(cuid())
+  userId      String
+  tourId      String
+  completed   Boolean  @default(false)
+  skipped     Boolean  @default(false)
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  user User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tour OnboardingTour  @relation(fields: [tourId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tourId])
+  @@index([userId])
+  @@index([tourId])
+}
+
+model OnboardingEmail {
+  id          String   @id @default(cuid())
+  name        String
+  subject     String
+  template    String   // Email template content
+  delay       Int      @default(0) // Delay in hours after signup
+  isActive    Boolean  @default(true)
+  order       Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  userEmails UserOnboardingEmail[]
+
+  @@index([isActive])
+  @@index([order])
+}
+
+model UserOnboardingEmail {
+  id        String   @id @default(cuid())
+  userId    String
+  emailId   String
+  sent      Boolean  @default(false)
+  sentAt    DateTime?
+  opened    Boolean  @default(false)
+  openedAt  DateTime?
+  clicked   Boolean  @default(false)
+  clickedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email OnboardingEmail @relation(fields: [emailId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, emailId])
+  @@index([userId])
+  @@index([emailId])
+}
+
+model OnboardingRecommendation {
+  id          String   @id @default(cuid())
+  userId      String
+  type        String   // setup, feature, integration, upgrade
+  title       String
+  description String
+  action      String?  // Action to take
+  priority    Int      @default(1) // 1-5 priority
+  isActive    Boolean  @default(true)
+  dismissed   Boolean  @default(false)
+  dismissedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([type])
+  @@index([priority])
+  @@index([isActive])
+}
+
+// Interactive Checklist System Models
+model ChecklistItem {
+  id            String   @id @default(cuid())
+  title         String
+  description   String
+  category      String
+  points        Int      @default(100)
+  difficulty    String   @default("easy")
+  prerequisites String   @default("[]") // JSON string
+  rewards       String   @default("[]") // JSON string
+  isActive      Boolean  @default(true)
+  order         Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  userProgress UserChecklistProgress[]
+}
+
+model UserChecklistProgress {
+  id            String   @id @default(cuid())
+  userId        String
+  checklistItemId String
+  isCompleted   Boolean  @default(false)
+  completedAt   DateTime?
+  timeSpent     Int      @default(0) // in minutes
+  attempts      Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  checklistItem ChecklistItem @relation(fields: [checklistItemId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, checklistItemId])
+}
+
+model UserAchievement {
+  id          String   @id @default(cuid())
+  userId      String
+  achievementId String
+  isUnlocked  Boolean  @default(false)
+  unlockedAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+}
+
+model Achievement {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  icon        String
+  points      Int      @default(100)
+  requirements String  @default("[]") // JSON string
+  rarity      String   @default("common")
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userAchievements UserAchievement[]
+}
+
+// ============================================================================
+// COMMUNICATION SYSTEM MODELS
+// ============================================================================
+
+// Chat System
+model ChatRoom {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  type        String   @default("DIRECT") // DIRECT, GROUP, CHANNEL, PROJECT, SUPPORT
+  isPrivate   Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  
+  // Ownership
+  createdBy   String
+  tenantId    String?
+  organizationId String?
+  
+  // Settings
+  settings    String?  // Custom room settings (JSON string)
+  avatar      String?  // Room avatar URL
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  lastActivityAt DateTime @default(now())
+  
+  // Relations
+  createdByUser User @relation("ChatRoomCreator", fields: [createdBy], references: [id], onDelete: Cascade)
+  tenant        Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organization  Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  // Chat relations
+  participants ChatParticipant[]
+  messages     ChatMessage[]
+  reactions    ChatReaction[]
+  
+  // Advanced Communication Features
+  callSessions CallSession[]
+  scheduledMessages ScheduledMessage[]
+  
+  @@map("chat_rooms")
+}
+
+model ChatParticipant {
+  id          String   @id @default(cuid())
+  roomId      String
+  userId      String
+  role        String   @default("MEMBER") // OWNER, ADMIN, MODERATOR, MEMBER, GUEST
+  joinedAt    DateTime @default(now())
+  leftAt      DateTime?
+  lastReadAt  DateTime?
+  isActive    Boolean  @default(true)
+  
+  // Notification settings
+  notificationsEnabled Boolean @default(true)
+  muteUntil           DateTime?
+  
+  // Relations
+  room        ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([roomId, userId])
+  @@map("chat_participants")
+}
+
+model ChatMessage {
+  id          String   @id @default(cuid())
+  roomId      String
+  userId      String
+  content     String
+  messageType String   @default("TEXT") // TEXT, IMAGE, FILE, AUDIO, VIDEO, LOCATION, POLL, SYSTEM
+  
+  // Message features
+  replyToId   String?   // Reply to another message
+  editedAt    DateTime?
+  deletedAt   DateTime?
+  isPinned    Boolean   @default(false)
+  
+  // Rich content
+  attachments String?     // File attachments (JSON string)
+  metadata    String?     // Additional message data (JSON string)
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  room        ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  replyTo     ChatMessage? @relation("MessageReplies", fields: [replyToId], references: [id])
+  replies     ChatMessage[] @relation("MessageReplies")
+  reactions   ChatReaction[]
+  mentions    ChatMention[]
+  
+  @@map("chat_messages")
+}
+
+model ChatReaction {
+  id          String   @id @default(cuid())
+  messageId   String
+  userId      String
+  emoji       String
+  createdAt   DateTime @default(now())
+  
+  // Relations
+  message     ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room        ChatRoom    @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  
+  @@unique([messageId, userId, emoji])
+  @@map("chat_reactions")
+}
+
+model ChatMention {
+  id          String   @id @default(cuid())
+  messageId   String
+  mentionedUserId String
+  createdAt   DateTime @default(now())
+  
+  // Relations
+  message     ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  mentionedUser User      @relation(fields: [mentionedUserId], references: [id], onDelete: Cascade)
+  
+  @@unique([messageId, mentionedUserId])
+  @@map("chat_mentions")
+}
+
+// Comment System
+model Comment {
+  id          String   @id @default(cuid())
+  content     String
+  contentType String   // file, project, task, etc.
+  contentId   String   // ID of the content being commented on
+  userId      String
+  
+  // Comment features
+  parentId    String?  // For threaded comments
+  isEdited    Boolean  @default(false)
+  editedAt    DateTime?
+  isDeleted   Boolean  @default(false)
+  deletedAt   DateTime?
+  
+  // Rich content
+  attachments String?     // File attachments (JSON string)
+  metadata    String?     // Additional comment data (JSON string)
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent      Comment? @relation("CommentReplies", fields: [parentId], references: [id])
+  replies     Comment[] @relation("CommentReplies")
+  reactions   CommentReaction[]
+  mentions    CommentMention[]
+  
+  @@map("comments")
+}
+
+model CommentReaction {
+  id          String   @id @default(cuid())
+  commentId   String
+  userId      String
+  emoji       String
+  createdAt   DateTime @default(now())
+  
+  // Relations
+  comment     Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([commentId, userId, emoji])
+  @@map("comment_reactions")
+}
+
+model CommentMention {
+  id          String   @id @default(cuid())
+  commentId   String
+  mentionedUserId String
+  createdAt   DateTime @default(now())
+  
+  // Relations
+  comment     Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  mentionedUser User  @relation(fields: [mentionedUserId], references: [id], onDelete: Cascade)
+  
+  @@unique([commentId, mentionedUserId])
+  @@map("comment_mentions")
+}
+
+// Activity Feed System
+model ActivityFeed {
+  id          String   @id @default(cuid())
+  userId      String
+  actorId     String   // User who performed the action
+  action      String   // Type of action performed
+  objectType  String   // Type of object affected
+  objectId    String   // ID of the object affected
+  
+  // Activity details
+  title       String
+  description String?
+  metadata    String?    // Additional activity data (JSON string)
+  
+  // Visibility
+  isPublic    Boolean  @default(false)
+  tenantId    String?
+  organizationId String?
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  
+  // Relations
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  actor       User     @relation("ActivityActor", fields: [actorId], references: [id], onDelete: Cascade)
+  tenant      Tenant?  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  @@map("activity_feeds")
+}
+
+// Mentions System
+model Mention {
+  id          String   @id @default(cuid())
+  mentionedUserId String
+  mentionerId String
+  contextType String   // chat, comment, activity, etc.
+  contextId   String   // ID of the context where mention occurred
+  
+  // Mention details
+  content     String?  // The content that triggered the mention
+  isRead      Boolean  @default(false)
+  readAt      DateTime?
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  
+  // Relations
+  mentionedUser User   @relation(fields: [mentionedUserId], references: [id], onDelete: Cascade)
+  mentioner     User   @relation("MentionMentioner", fields: [mentionerId], references: [id], onDelete: Cascade)
+  
+  @@map("mentions")
+}
+
+// Message Templates System
+model MessageTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  category    String   // greeting, notification, reminder, etc.
+  content     String   // Template content with placeholders
+  
+  // Template settings
+  variables   String?    // Available variables for the template (JSON string)
+  isActive    Boolean  @default(true)
+  isPublic    Boolean  @default(false)
+  
+  // Ownership
+  createdBy   String
+  tenantId    String?
+  organizationId String?
+  
+  // Usage tracking
+  usageCount  Int      @default(0)
+  lastUsedAt  DateTime?
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  createdByUser User @relation("TemplateCreator", fields: [createdBy], references: [id], onDelete: Cascade)
+  tenant        Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organization  Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  templateUsage TemplateUsage[]
+  
+  @@map("message_templates")
+}
+
+model TemplateUsage {
+  id          String   @id @default(cuid())
+  templateId  String
+  userId      String
+  contextType String   // chat, email, notification, etc.
+  contextId   String?  // ID of the context where template was used
+  variables   String?    // Variables used in the template (JSON string)
+  
+  // Timestamps
+  usedAt      DateTime @default(now())
+  
+  // Relations
+  template    MessageTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("template_usage")
+}
+
+// Communication Settings
+model CommunicationSettings {
+  id                    String   @id @default(cuid())
+  userId                String   @unique
+  
+  // Chat settings
+  chatNotifications     Boolean  @default(true)
+  chatSoundEnabled      Boolean  @default(true)
+  chatTypingIndicators  Boolean  @default(true)
+  chatReadReceipts      Boolean  @default(true)
+  
+  // Comment settings
+  commentNotifications  Boolean  @default(true)
+  commentMentions        Boolean  @default(true)
+  
+  // Activity feed settings
+  activityNotifications Boolean  @default(true)
+  activityFilters       String?     // Custom activity filters (JSON string)
+  
+  // Mention settings
+  mentionNotifications  Boolean  @default(true)
+  mentionSoundEnabled    Boolean  @default(true)
+  
+  // Privacy settings
+  showOnlineStatus       Boolean  @default(true)
+  allowDirectMessages    Boolean  @default(true)
+  allowGroupInvites      Boolean  @default(true)
+  
+  // Relations
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("communication_settings")
+}
+
+// ============================================================================
+// ADVANCED COMMUNICATION FEATURES
+// ============================================================================
+
+// Push Notifications
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  endpoint  String
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("push_subscriptions")
+}
+
+model NotificationLog {
+  id          String   @id @default(cuid())
+  userId      String
+  type        String   // chat, mention, invite, system
+  title       String
+  body        String
+  status      String   // sent, delivered, failed
+  createdAt   DateTime @default(now())
+  deliveredAt DateTime?
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_logs")
+}
+
+// Video/Audio Calling
+model CallSession {
+  id          String   @id @default(cuid())
+  roomId      String
+  initiatorId String
+  participants String  // JSON array of user IDs
+  type        String   // audio, video
+  status      String   // initiating, ringing, active, ended
+  startedAt   DateTime @default(now())
+  endedAt     DateTime?
+  duration    Int?     // in seconds
+  endedBy     String?
+  endReason   String?  // ended, rejected, timeout
+
+  initiator   User     @relation(fields: [initiatorId], references: [id], onDelete: Cascade)
+  room        ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  recordings  CallRecording[]
+
+  @@map("call_sessions")
+}
+
+model CallRecording {
+  id          String   @id @default(cuid())
+  callId      String
+  startedBy   String
+  stoppedBy   String?
+  startedAt   DateTime @default(now())
+  stoppedAt   DateTime?
+  status      String   // recording, stopped, failed
+  filePath    String?
+  fileSize    Int?
+
+  call        CallSession @relation(fields: [callId], references: [id], onDelete: Cascade)
+  startedByUser User @relation(fields: [startedBy], references: [id], onDelete: Cascade)
+
+  @@map("call_recordings")
+}
+
+// Encryption & Security
+model EncryptionKey {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  publicKey   String
+  privateKey  String
+  algorithm   String   @default("RSA")
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("encryption_keys")
+}
+
+model SecurityPolicy {
+  id             String   @id @default(cuid())
+  tenantId       String?
+  organizationId String?
+  name           String
+  description    String?
+  rules          String   // JSON array of security rules
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant         Tenant?        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("security_policies")
+}
+
+model SecurityViolation {
+  id          String   @id @default(cuid())
+  userId      String
+  violation   String
+  severity    String   // low, medium, high
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("security_violations")
+}
+
+model SecurityAuditLog {
+  id          String   @id @default(cuid())
+  userId      String
+  action      String
+  result      String   // allowed, blocked, warned
+  reason      String?
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("security_audit_logs")
+}
+
+model RateLimitLog {
+  id          String   @id @default(cuid())
+  userId      String
+  action      String
+  blocked     Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("rate_limit_logs")
+}
+
+// Message Scheduling & Automation
+model ScheduledMessage {
+  id          String   @id @default(cuid())
+  userId      String
+  roomId      String?
+  recipientId String?
+  content     String
+  scheduledAt DateTime
+  status      String   // pending, sent, failed, cancelled
+  sentAt      DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room        ChatRoom? @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@map("scheduled_messages")
+}
+
+model MessageAutomation {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  description String?
+  trigger     String   // keyword, time, event
+  condition   String   // JSON condition
+  action      String   // JSON action
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("message_automations")
+}
+
+// Analytics & Reporting
+model CommunicationAnalytics {
+  id          String   @id @default(cuid())
+  userId      String?
+  tenantId    String?
+  organizationId String?
+  date        DateTime
+  metrics     String   // JSON metrics data
+  createdAt   DateTime @default(now())
+
+  user        User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant      Tenant?      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("communication_analytics")
+}
+
+// Integration APIs
+model IntegrationConfig {
+  id          String   @id @default(cuid())
+  userId      String?
+  tenantId    String?
+  organizationId String?
+  name        String
+  type        String   // slack, discord, teams, webhook
+  config      String   // JSON configuration
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant      Tenant?      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("integration_configs")
 }

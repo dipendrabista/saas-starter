@@ -7,13 +7,13 @@
 'use client';
 
 import React, {
-import { logger } from '@/lib/logger';
   createContext,
   useContext,
   useEffect,
   useState,
   ReactNode,
 } from 'react';
+import { logger } from '@/lib/logger';
 
 export interface AuthUser {
   id: string;

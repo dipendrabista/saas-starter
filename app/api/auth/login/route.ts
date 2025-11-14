@@ -132,6 +132,28 @@ export async function POST(request: NextRequest) {
       message: result.message,
     });
 
+    // Set user email cookie for maintenance mode bypass checking
+    if (result.user?.email) {
+      response.cookies.set('user_email', result.user.email, {
+        httpOnly: false, // Allow client-side access for maintenance mode
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 7 * 24 * 60 * 60, // 7 days
+        path: '/',
+      });
+    }
+
+    // Initialize onboarding for new users (created within last 24 hours)
+    if (result.user?.createdAt && new Date(result.user.createdAt) > new Date(Date.now() - 24 * 60 * 60 * 1000)) {
+      try {
+        const { onboardingService } = await import('@/lib/onboarding/onboarding.service');
+        await onboardingService.initializeUserOnboarding(result.user.id);
+      } catch (error) {
+        logger.error('Failed to initialize user onboarding', error);
+        // Don't fail login if onboarding initialization fails
+      }
+    }
+
     // Log successful login
     const context = createAuditContextFromRequest(request, {
       id: result.user?.id || 'unknown',
@@ -174,8 +196,8 @@ export async function POST(request: NextRequest) {
 
     // Handle redirect based on domain and user role
     if (result.user?.role === 'super_admin') {
-      // Super Admin always goes to super admin dashboard
-      redirectTo = '/super-admin';
+      // Super Admin can access any page - default to dashboard
+      redirectTo = '/dashboard';
     } else if (
       isMainDomain &&
       (result.user?.role === 'tenant_admin' || result.user?.role === 'tenant_admin')

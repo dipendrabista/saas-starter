@@ -9,8 +9,8 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import {
 import { logger } from '@/lib/logger';
+import {
   getSubdomainAuth,
   clearSubdomainAuth,
   setSubdomainAuth,
@@ -19,7 +19,7 @@ import { logger } from '@/lib/logger';
 // Simple user type for client-side use
 interface SimpleUser {
   id: string;
-  name: string;
+  name: string | null;
   email: string;
   role: string;
   isActive: boolean;
@@ -67,10 +67,24 @@ interface AuthResponse {
   email?: string;
 }
 
-// Helper function to make authenticated API calls
+// Helper function to check if server is ready
+async function isServerReady(): Promise<boolean> {
+  try {
+    const response = await fetch('/api/health', { 
+      method: 'HEAD',
+      signal: AbortSignal.timeout(2000) // 2 second timeout
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+// Helper function to make authenticated API calls with retry logic
 export async function makeAuthenticatedRequest(
   url: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  retries: number = 3
 ): Promise<Response> {
   const authData = typeof window !== 'undefined' ? getSubdomainAuth() : null;
 
@@ -86,10 +100,40 @@ export async function makeAuthenticatedRequest(
     // No auth token found - debug logging removed
   }
 
-  return fetch(url, {
-    ...options,
-    headers,
-  });
+  for (let attempt = 0; attempt < retries; attempt++) {
+    try {
+      const response = await fetch(url, {
+        ...options,
+        headers,
+      });
+      
+      // If successful or client error (4xx), return immediately
+      if (response.ok || (response.status >= 400 && response.status < 500)) {
+        return response;
+      }
+      
+      // For server errors (5xx), retry
+      if (attempt < retries - 1) {
+        const delay = Math.pow(2, attempt) * 1000; // Exponential backoff
+        await new Promise(resolve => setTimeout(resolve, delay));
+        continue;
+      }
+      
+      return response;
+    } catch (error) {
+      // For network errors, retry
+      if (attempt < retries - 1 && error instanceof Error && error.message === 'Failed to fetch') {
+        const delay = Math.pow(2, attempt) * 1000; // Exponential backoff
+        await new Promise(resolve => setTimeout(resolve, delay));
+        continue;
+      }
+      
+      throw error;
+    }
+  }
+  
+  // This should never be reached, but just in case
+  throw new Error('Max retries exceeded');
 }
 
 // Auth functions
@@ -175,6 +219,13 @@ async function getCurrentUser(): Promise<SimpleUser | null> {
       const authData = getSubdomainAuth();
 
       if (authData && authData.accessToken) {
+        // Check if server is ready first
+        const serverReady = await isServerReady();
+        if (!serverReady) {
+          logger.warn('Server not ready, using cached user data');
+          return authData.user;
+        }
+
         // Fetch fresh user data from API using the access token
         try {
           const response = await makeAuthenticatedRequest('/api/auth/me');
@@ -187,14 +238,34 @@ async function getCurrentUser(): Promise<SimpleUser | null> {
               return result.user;
             }
           } else if (response.status === 401) {
-            // Token expired, clear auth data
+            // Token expired, clear auth data and redirect to login
+            logger.warn('Token expired, clearing auth data');
             clearSubdomainAuth();
+            
+            // Redirect to login page if we're not already there
+            if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
+              window.location.href = '/login';
+            }
             return null;
           }
         } catch (apiError) {
-          logger.error('Error fetching user from API:', apiError);
-          // Fallback to localStorage data if API fails
-          return authData.user;
+          logger.error('Error fetching user from API:', apiError as Error);
+          
+          // If it's a network error (Failed to fetch), the server might not be ready
+          if (apiError instanceof Error && apiError.message === 'Failed to fetch') {
+            logger.warn('Server not ready, falling back to localStorage data');
+            return authData.user;
+          }
+          
+          // For other errors, clear auth data and redirect to login
+          logger.warn('Authentication error, clearing auth data');
+          clearSubdomainAuth();
+          
+          // Redirect to login page if we're not already there
+          if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
+            window.location.href = '/login';
+          }
+          return null;
         }
       }
     }
@@ -257,7 +328,7 @@ export function useAuth(): UseAuthReturn {
             setSubdomainAuth({
               accessToken: response.accessToken,
               refreshToken: response.refreshToken || '',
-              user: response.user,
+              user: response.user as any, // Type assertion for API response
               timestamp: Date.now(),
             });
 
@@ -275,7 +346,7 @@ export function useAuth(): UseAuthReturn {
           if (response.requiresVerification && response.redirectTo) {
             logger.info(
               'Login - Email verification required, redirecting to:',
-              response.redirectTo
+              { redirectTo: response.redirectTo }
             );
             router.push(response.redirectTo);
           }
@@ -315,7 +386,7 @@ export function useAuth(): UseAuthReturn {
             setSubdomainAuth({
               accessToken: response.accessToken,
               refreshToken: response.refreshToken || '',
-              user: response.user,
+              user: response.user as any, // Type assertion for API response
               timestamp: Date.now(),
             });
 
@@ -329,7 +400,7 @@ export function useAuth(): UseAuthReturn {
 
           // Handle redirect like Google OAuth
           if (response.redirectTo) {
-            logger.info('Register - Redirecting to:', response.redirectTo);
+            logger.info('Register - Redirecting to:', { redirectTo: response.redirectTo });
             if (response.redirectTo.startsWith('http')) {
               // Full URL with subdomain - use window.location
               window.location.href = response.redirectTo;
@@ -385,7 +456,7 @@ export function useAuth(): UseAuthReturn {
         setUser(null);
       }
     } catch (err) {
-      logger.error('Error refreshing user:', err);
+      logger.error('Error refreshing user:', err as Error);
       setUser(null);
     } finally {
       setIsLoading(false);

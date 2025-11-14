@@ -58,6 +58,7 @@ export function usePermissions(): PermissionCheck {
         setDbPermissions(fetchedPerms);
         setError(null);
       } catch (err) {
+        console.error('❌ Error fetching permissions:', err);
         logger.error('Error fetching permissions:', err);
         setError(err instanceof Error ? err.message : 'Unknown error');
         // Fallback to hardcoded permissions if database fetch fails
@@ -65,6 +66,7 @@ export function usePermissions(): PermissionCheck {
         const fallbackPerms =
           ROLE_PERMISSIONS[normalizedRole as keyof typeof ROLE_PERMISSIONS] ||
           [];
+        // Debug logging removed for production
         setDbPermissions(fallbackPerms);
       } finally {
         setIsLoading(false);
@@ -93,19 +95,16 @@ export function usePermissions(): PermissionCheck {
       if (!user) return false;
 
       // Don't check permissions while still loading - return false to prevent premature checks
-      if (isLoading) {
-        return false;
-      }
+      if (isLoading) return false;
+
 
       // Super admin has all permissions
       if (permissions.includes('*:*')) return true;
 
       // Check for specific permission(s)
-      if (Array.isArray(permission)) {
-        return permission.some((p) => checkSinglePermission(p, permissions));
-      }
-
-      return checkSinglePermission(permission, permissions);
+      return Array.isArray(permission) 
+        ? permission.some((p) => checkSinglePermission(p, permissions))
+        : checkSinglePermission(permission, permissions);
     },
     [user, isLoading, permissions]
   );

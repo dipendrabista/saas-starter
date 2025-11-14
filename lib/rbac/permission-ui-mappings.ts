@@ -35,6 +35,27 @@ export const COMPLETE_PERMISSION_MAPPINGS: Record<string, PermissionUIMapping> =
     "example": "panel display/section",
     "category": "View"
   },
+  "admin:maintenance": {
+    "page": "Admin Panel",
+    "uiElement": "Maintenance Controls",
+    "controls": "Enable/disable maintenance mode",
+    "example": "Maintenance mode toggle buttons",
+    "category": "Manage"
+  },
+  "admin:maintenance_schedule": {
+    "page": "Admin Panel",
+    "uiElement": "Schedule Maintenance",
+    "controls": "Schedule future maintenance",
+    "example": "Schedule maintenance form",
+    "category": "Manage"
+  },
+  "admin:maintenance_bypass": {
+    "page": "Admin Panel",
+    "uiElement": "Bypass Rules",
+    "controls": "Configure maintenance bypass rules",
+    "example": "IP whitelist, user whitelist settings",
+    "category": "Manage"
+  },
   "analytics:export": {
     "page": "Analytics",
     "uiElement": "Export EXPORT Button",

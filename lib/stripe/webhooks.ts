@@ -27,6 +27,11 @@ export async function handleCheckoutSessionCompleted(session: any) {
   }
 
   // Get the subscription from Stripe
+  if (!stripe) {
+    logger.error('Stripe is not configured');
+    return;
+  }
+  
   const subscription = await stripe.subscriptions.retrieve(subscriptionId);
   const priceId = subscription.items.data[0]?.price.id;
 

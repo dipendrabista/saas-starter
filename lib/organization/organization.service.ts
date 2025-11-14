@@ -5,9 +5,8 @@
  */
 
 import { PrismaClient } from '@prisma/client';
-import {
 import { Organization } from '@prisma/client';
-import React from 'react';
+import {
   CreateOrganizationDto,
   UpdateOrganizationDto,
   OrganizationResponseDto,

@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Header } from '@/components/layout/Header';
 import { logger } from '@/lib/logger';
+import MaintenanceChecker from '@/components/MaintenanceChecker';
 
 export default function DashboardLayout({
   children,
@@ -117,6 +118,7 @@ export default function DashboardLayout({
 
   return (
     <div className="min-h-screen bg-background">
+      <MaintenanceChecker tenantId={user?.tenantId} />
       <div className="flex h-screen">
         <Sidebar />
         <div className="flex flex-1 flex-col overflow-hidden">

@@ -6,7 +6,7 @@
  */
 
 // Core services
-export { authService } from './service';
+export { authService, getCurrentUser } from './service';
 export {
   simpleAuthService,
   login,

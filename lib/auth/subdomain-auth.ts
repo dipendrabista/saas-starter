@@ -1,11 +1,16 @@
 import { logger } from '@/lib/logger';
 import { User } from '@prisma/client';
+
 /**
  * Subdomain Authentication Helper
  *
  * Handles authentication across subdomains since localStorage is domain-specific.
  * Uses URL parameters and postMessage for cross-domain authentication.
  */
+
+// Simple cache to prevent excessive localStorage reads
+let authCache: { data: AuthData | null; timestamp: number } | null = null;
+const CACHE_DURATION = 1000; // 1 second cache
 
 export interface AuthData {
   accessToken: string;
@@ -29,6 +34,9 @@ export function setSubdomainAuth(authData: AuthData): void {
 
   // Also store in sessionStorage for cross-domain access
   sessionStorage.setItem('subdomain_auth', JSON.stringify(authData));
+  
+  // Update cache
+  authCache = { data: authData, timestamp: Date.now() };
 }
 
 /**
@@ -37,41 +45,59 @@ export function setSubdomainAuth(authData: AuthData): void {
 export function getSubdomainAuth(): AuthData | null {
   if (typeof window === 'undefined') return null;
 
+  // Check cache first
+  if (authCache && Date.now() - authCache.timestamp < CACHE_DURATION) {
+    return authCache.data;
+  }
+
   try {
     // First try localStorage (for main domain)
     const userData = localStorage.getItem('user_data');
     const accessToken = localStorage.getItem('access_token');
     const authTimestamp = localStorage.getItem('auth_timestamp');
 
-    logger.info('getSubdomainAuth - Checking localStorage:', {
-      hasUserData: !!userData,
-      hasAccessToken: !!accessToken,
-      hasAuthTimestamp: !!authTimestamp,
-    });
+    // Only log in debug mode to reduce noise
+    if (process.env.NODE_ENV === 'development' && Math.random() < 0.01) {
+      logger.debug('getSubdomainAuth - Checking localStorage:', {
+        hasUserData: !!userData,
+        hasAccessToken: !!accessToken,
+        hasAuthTimestamp: !!authTimestamp,
+      });
+    }
 
     if (userData && accessToken && authTimestamp) {
       const timestamp = parseInt(authTimestamp);
       const tokenAge = Date.now() - timestamp;
 
-      logger.info('getSubdomainAuth - Token age check:', {
-        timestamp,
-        tokenAge,
-        tokenAgeMinutes: tokenAge / (60 * 1000),
-        isExpired: tokenAge >= 24 * 60 * 60 * 1000,
-      });
+      // Only log in debug mode to reduce noise
+      if (process.env.NODE_ENV === 'development' && Math.random() < 0.01) {
+        logger.debug('getSubdomainAuth - Token age check:', {
+          timestamp,
+          tokenAge,
+          tokenAgeMinutes: tokenAge / (60 * 1000),
+          isExpired: tokenAge >= 24 * 60 * 60 * 1000,
+        });
+      }
 
       // Check if token is not too old (24 hours to match JWT expiry)
       if (tokenAge < 24 * 60 * 60 * 1000) {
-        logger.info('getSubdomainAuth - Returning localStorage auth data');
-        return {
+        // Only log in debug mode to reduce noise
+        if (process.env.NODE_ENV === 'development' && Math.random() < 0.01) {
+          logger.debug('getSubdomainAuth - Returning localStorage auth data');
+        }
+        const authData = {
           accessToken,
           refreshToken: localStorage.getItem('refresh_token') || '',
           user: JSON.parse(userData),
           timestamp,
         };
+        // Cache the result
+        authCache = { data: authData, timestamp: Date.now() };
+        return authData;
       } else {
         // Token expired, clearing localStorage
         clearSubdomainAuth();
+        authCache = { data: null, timestamp: Date.now() };
       }
     }
 
@@ -82,6 +108,8 @@ export function getSubdomainAuth(): AuthData | null {
       const tokenAge = Date.now() - authData.timestamp;
 
       if (tokenAge < 24 * 60 * 60 * 1000) {
+        // Cache the result
+        authCache = { data: authData, timestamp: Date.now() };
         return authData;
       }
     }
@@ -106,6 +134,8 @@ export function getSubdomainAuth(): AuthData | null {
           newUrl.searchParams.delete('auth');
           window.history.replaceState({}, '', newUrl.toString());
 
+          // Cache the result
+          authCache = { data: authData, timestamp: Date.now() };
           return authData;
         } else {
         }
@@ -117,9 +147,13 @@ export function getSubdomainAuth(): AuthData | null {
       }
     }
 
+    // Cache null result
+    authCache = { data: null, timestamp: Date.now() };
     return null;
   } catch (error) {
     logger.error('Error getting subdomain auth:', error as Error);
+    // Cache null result
+    authCache = { data: null, timestamp: Date.now() };
     return null;
   }
 }
@@ -136,6 +170,9 @@ export function clearSubdomainAuth(): void {
   localStorage.removeItem('auth_timestamp');
   localStorage.removeItem('auth_method');
   sessionStorage.removeItem('subdomain_auth');
+  
+  // Clear cache
+  authCache = null;
 }
 
 /**

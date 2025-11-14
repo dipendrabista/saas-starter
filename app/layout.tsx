@@ -5,6 +5,7 @@ import { EnhancedErrorBoundary } from '@/components/common/EnhancedErrorBoundary
 import { PerformanceMonitor } from '@/components/common/PerformanceMonitor';
 import { KeyboardShortcutsProvider } from './KeyboardShortcutsProvider';
 import { Toaster } from 'sonner';
+import MaintenanceChecker from '@/components/MaintenanceChecker';
 import './globals.css';
 
 const inter = Inter({
@@ -92,7 +93,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${inter.variable} ${poppins.variable} font-sans antialiased`}
+        className={`${inter.variable} ${poppins.variable} font-sans antialiased bg-gray-50 dark:bg-gray-950`}
       >
         {/* Skip link for keyboard navigation */}
         <a href="#main-content" className="skip-link">
@@ -104,6 +105,7 @@ export default function RootLayout({
         >
           <KeyboardShortcutsProvider>
             <Providers>
+              <MaintenanceChecker />
               {children}
               <PerformanceMonitor
                 enabled={process.env.NODE_ENV === 'production'}

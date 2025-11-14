@@ -5,7 +5,7 @@ import { Input } from './Input';
 import { Button } from './Button';
 import { Card } from './Card';
 import { Badge } from './Badge';
-import { Search, X, Clock, Filter } from 'lucide-react';
+import { Search as SearchIcon, X, Clock, Filter } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { logger } from '@/lib/logger';
 
@@ -158,7 +158,7 @@ export function Search({
     <div ref={searchRef} className={cn('relative w-full', className)}>
       {/* Search Input */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
           ref={inputRef}
           type="text"
@@ -298,7 +298,7 @@ export function Search({
                     onClick={() => handleRecentSearchClick(suggestion)}
                     className="flex items-center space-x-2 p-2 rounded-md hover:bg-muted cursor-pointer transition-colors"
                   >
-                    <Search className="h-3 w-3 text-muted-foreground" />
+                    <SearchIcon className="h-3 w-3 text-muted-foreground" />
                     <span className="text-sm">{suggestion}</span>
                   </div>
                 ))}

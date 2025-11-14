@@ -1,0 +1,14 @@
+/**
+ * @saas-starter/feature-flags
+ * 
+ * A comprehensive feature flag system for multi-tenant SaaS applications.
+ * 
+ * This is the main entry point that exports server-safe code only.
+ * For client-side React components and hooks, use './client'.
+ * For server-only code, use './server'.
+ * 
+ * @packageDocumentation
+ */
+
+// Re-export server-safe code
+export * from './server';

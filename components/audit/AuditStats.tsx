@@ -7,8 +7,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import {
 import { logger } from '@/lib/logger';
+import {
   AlertCircle,
   Activity,
   Users,

@@ -16,6 +16,10 @@ import type {
  * Create a new Stripe customer
  */
 export async function createStripeCustomer(email: string, name?: string) {
+  if (!stripe) {
+    throw new Error('Stripe is not configured. Please set STRIPE_SECRET_KEY in your environment variables.');
+  }
+  
   return await stripe.customers.create({
     email,
     name,
@@ -66,7 +70,9 @@ export async function createBillingPortalSession({
   customerId,
   returnUrl,
 }: CreateBillingPortalParams) {
-  return await stripe.billingPortal.sessions.create({
+  ensureStripeConfigured();
+  
+  return await stripe!.billingPortal.sessions.create({
     customer: customerId,
     return_url: returnUrl,
   });
@@ -76,7 +82,9 @@ export async function createBillingPortalSession({
  * Cancel a subscription at period end
  */
 export async function cancelSubscription(subscriptionId: string) {
-  return await stripe.subscriptions.update(subscriptionId, {
+  ensureStripeConfigured();
+  
+  return await stripe!.subscriptions.update(subscriptionId, {
     cancel_at_period_end: true,
   });
 }
@@ -85,7 +93,9 @@ export async function cancelSubscription(subscriptionId: string) {
  * Reactivate a subscription
  */
 export async function reactivateSubscription(subscriptionId: string) {
-  return await stripe.subscriptions.update(subscriptionId, {
+  ensureStripeConfigured();
+  
+  return await stripe!.subscriptions.update(subscriptionId, {
     cancel_at_period_end: false,
   });
 }
@@ -94,21 +104,27 @@ export async function reactivateSubscription(subscriptionId: string) {
  * Get subscription details from Stripe
  */
 export async function getSubscription(subscriptionId: string) {
-  return await stripe.subscriptions.retrieve(subscriptionId);
+  ensureStripeConfigured();
+  
+  return await stripe!.subscriptions.retrieve(subscriptionId);
 }
 
 /**
  * Get customer details from Stripe
  */
 export async function getCustomer(customerId: string) {
-  return await stripe.customers.retrieve(customerId);
+  ensureStripeConfigured();
+  
+  return await stripe!.customers.retrieve(customerId);
 }
 
 /**
  * Update customer details
  */
 export async function updateCustomer(customerId: string, data: any) {
-  return await stripe.customers.update(customerId, data);
+  ensureStripeConfigured();
+  
+  return await stripe!.customers.update(customerId, data);
 }
 
 /**
@@ -119,7 +135,9 @@ export async function createPaymentIntent(
   currency: string = 'usd',
   customerId?: string
 ) {
-  return await stripe.paymentIntents.create({
+  ensureStripeConfigured();
+  
+  return await stripe!.paymentIntents.create({
     amount: amount * 100, // Convert to cents
     currency,
     customer: customerId,
@@ -137,7 +155,9 @@ export function verifyWebhookSignature(
   signature: string,
   secret: string
 ) {
-  return stripe.webhooks.constructEvent(body, signature, secret);
+  ensureStripeConfigured();
+  
+  return stripe!.webhooks.constructEvent(body, signature, secret);
 }
 
 /**
@@ -222,7 +242,9 @@ export async function switchSubscriptionPlan(
 ) {
   const subscription = await stripe.subscriptions.retrieve(subscriptionId);
 
-  return await stripe.subscriptions.update(subscriptionId, {
+  ensureStripeConfigured();
+  
+  return await stripe!.subscriptions.update(subscriptionId, {
     items: [
       {
         id: subscription.items.data[0].id,
@@ -238,7 +260,9 @@ export async function switchSubscriptionPlan(
  * Retry failed payment
  */
 export async function retryFailedPayment(invoiceId: string) {
-  return await stripe.invoices.pay(invoiceId);
+  ensureStripeConfigured();
+  
+  return await stripe!.invoices.pay(invoiceId);
 }
 
 /**
@@ -248,7 +272,9 @@ export async function getUpcomingInvoice(
   customerId: string,
   newPriceId: string
 ) {
-  return await stripe.invoices.retrieveUpcoming({
+  ensureStripeConfigured();
+  
+  return await stripe!.invoices.retrieveUpcoming({
     customer: customerId,
     subscription_items: [
       {
@@ -273,7 +299,9 @@ export async function createSubscriptionWithTrial({
   trialPeriodDays?: number;
   metadata?: Record<string, string>;
 }) {
-  return await stripe.subscriptions.create({
+  ensureStripeConfigured();
+  
+  return await stripe!.subscriptions.create({
     customer: customerId,
     items: [{ price: priceId }],
     trial_period_days: trialPeriodDays,
@@ -288,7 +316,9 @@ export async function updateSubscriptionPaymentMethod(
   subscriptionId: string,
   paymentMethodId: string
 ) {
-  return await stripe.subscriptions.update(subscriptionId, {
+  ensureStripeConfigured();
+  
+  return await stripe!.subscriptions.update(subscriptionId, {
     default_payment_method: paymentMethodId,
   });
 }
@@ -297,7 +327,9 @@ export async function updateSubscriptionPaymentMethod(
  * Get customer's payment methods
  */
 export async function getCustomerPaymentMethods(customerId: string) {
-  return await stripe.paymentMethods.list({
+  ensureStripeConfigured();
+  
+  return await stripe!.paymentMethods.list({
     customer: customerId,
     type: 'card',
   });
@@ -307,5 +339,7 @@ export async function getCustomerPaymentMethods(customerId: string) {
  * Detach payment method
  */
 export async function detachPaymentMethod(paymentMethodId: string) {
-  return await stripe.paymentMethods.detach(paymentMethodId);
+  ensureStripeConfigured();
+  
+  return await stripe!.paymentMethods.detach(paymentMethodId);
 }

@@ -74,7 +74,16 @@ export async function getUserPermissions(userId: string): Promise<UserPermission
     const rolePermissions = await prisma.rolePermission.findMany({
       where: {
         role: {
-          slug: user.role.toLowerCase(),
+          OR: [
+            { slug: user.role.toLowerCase() },
+            { name: user.role === 'super_admin' ? 'Super Admin' : 
+                    user.role === 'tenant_admin' ? 'Tenant Administrator' :
+                    user.role === 'organization_manager' ? 'Organization Manager' :
+                    user.role === 'member' ? 'Member' :
+                    user.role === 'viewer' ? 'Viewer' :
+                    user.role === 'guest' ? 'Guest' : user.role
+            }
+          ],
           isActive: true,
           OR: [
             { tenantId: user.tenantId }, // Tenant-specific role

@@ -32,7 +32,7 @@ export default function DetectTenantPage() {
     }
 
     if (user.role === 'super_admin') {
-      router.push('/super-admin');
+      router.push('/dashboard');
       return;
     }
 

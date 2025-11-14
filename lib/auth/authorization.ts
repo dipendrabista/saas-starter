@@ -6,9 +6,8 @@
  */
 
 import { prisma } from '@/lib/db';
-import type {
 import { logger } from '@/lib/logger';
-import React from 'react';
+import type {
   AuthUser,
   PermissionCheck,
   PermissionResult,

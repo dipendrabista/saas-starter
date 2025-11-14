@@ -7,8 +7,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { tenantService } from '@/lib/tenant';
-import {
 import { logger } from '@/lib/logger';
+import {
   extractTenantFromRequest,
   createTenantAwareResponse,
   createTenantErrorResponse,

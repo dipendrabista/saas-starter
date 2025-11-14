@@ -319,8 +319,8 @@ export async function POST(request: NextRequest) {
         // Use the redirect parameter if provided
         redirectUrl = redirectParam;
       } else if (updatedUser.role === 'super_admin') {
-        // Super Admin always goes to super admin dashboard
-        redirectUrl = '/super-admin';
+        // Super Admin can access any page - default to dashboard
+        redirectUrl = '/dashboard';
       } else if (
         isMainDomain &&
         updatedUser.tenantId
@@ -626,6 +626,17 @@ export async function POST(request: NextRequest) {
         tenantSubdomain: newUserTenant?.subdomain,
         message: 'Account created and login successful',
       });
+
+      // Set user email cookie for maintenance mode bypass checking
+      if (newUser.email) {
+        response.cookies.set('user_email', newUser.email, {
+          httpOnly: false, // Allow client-side access for maintenance mode
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'strict',
+          maxAge: 7 * 24 * 60 * 60, // 7 days
+          path: '/',
+        });
+      }
 
       // Return response with tokens for localStorage authentication
       return response;

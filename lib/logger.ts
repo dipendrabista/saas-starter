@@ -1,4 +1,3 @@
-import { logger } from '@/lib/logger';
 /**
  * Centralized Logging Utility
  * 
@@ -61,37 +60,37 @@ class Logger {
 
     const formattedMessage = this.formatMessage(level, message, context, error);
     
-    // In development, use console methods
-    if (this.isDevelopment) {
-      switch (level) {
-        case LogLevel.DEBUG:
-          logger.debug(formattedMessage);
-          break;
-        case LogLevel.INFO:
-          logger.info(formattedMessage);
-          break;
-        case LogLevel.WARN:
-          logger.warn(formattedMessage);
-          break;
-        case LogLevel.ERROR:
-          logger.error(formattedMessage);
-          break;
-      }
-    } else {
-      // In production, you might want to send to external logging service
-      // For now, we'll still use console but with structured format
-      switch (level) {
-        case LogLevel.ERROR:
-          logger.error(formattedMessage);
-          break;
-        case LogLevel.WARN:
-          logger.warn(formattedMessage);
-          break;
-        default:
-          // In production, only log errors and warnings to console
-          break;
-      }
-    }
+     // In development, use console methods
+     if (this.isDevelopment) {
+       switch (level) {
+         case LogLevel.DEBUG:
+           console.debug(formattedMessage);
+           break;
+         case LogLevel.INFO:
+           console.info(formattedMessage);
+           break;
+         case LogLevel.WARN:
+           console.warn(formattedMessage);
+           break;
+         case LogLevel.ERROR:
+           console.error(formattedMessage);
+           break;
+       }
+     } else {
+       // In production, you might want to send to external logging service
+       // For now, we'll still use console but with structured format
+       switch (level) {
+         case LogLevel.ERROR:
+           console.error(formattedMessage);
+           break;
+         case LogLevel.WARN:
+           console.warn(formattedMessage);
+           break;
+         default:
+           // In production, only log errors and warnings to console
+           break;
+       }
+     }
   }
 
   debug(message: string, context?: Record<string, any>): void {

@@ -6,6 +6,12 @@
  */
 
 export { emailService, default as EmailService } from './service';
+
+// Export sendEmail function for easy use
+export const sendEmail = async (params: any) => {
+  const service = new (await import('./service')).default();
+  return service.sendEmail(params);
+};
 export { emailConfig, EMAIL_TEMPLATES, EMAIL_RATE_LIMITS, EMAIL_RETRY_CONFIG } from './config';
 export type {
   EmailProvider,

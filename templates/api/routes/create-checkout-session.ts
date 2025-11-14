@@ -8,8 +8,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth'; // Update this import path
-import {
 import { logger } from '@/lib/logger';
+import {
   createStripeCustomer,
   createCheckoutSession,
   getPriceId,

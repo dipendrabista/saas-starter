@@ -29,7 +29,7 @@ import {
 import {
   Building2,
   Users,
-  User,
+  User as UserIcon,
   TrendingUp,
   Activity,
   AlertTriangle,
@@ -39,8 +39,8 @@ import {
 import { H2 } from '@/components/common/Typography';
 import { toast } from 'sonner';
 import { logger } from '@/lib/logger';
-import { User } from '@prisma/client';
-import { Tenant } from '@prisma/client';
+import { User as PrismaUser } from '@prisma/client';
+import { Tenant as PrismaTenant } from '@prisma/client';
 
 interface Props {
   tenantId?: string;
@@ -48,6 +48,28 @@ interface Props {
 
 type ViewType = 'tenant' | 'user' | 'organization';
 type PeriodType = '7d' | '30d' | '90d' | '1y';
+
+// Analytics data interfaces
+interface TenantAnalytics {
+  tenantId: string;
+  tenantName: string;
+  subdomain: string | null;
+  totalEvents: number;
+}
+
+interface UserAnalytics {
+  userId: string;
+  userName: string;
+  userEmail: string;
+  userRole: string;
+  totalActions: number;
+}
+
+interface OrganizationAnalytics {
+  orgId: string;
+  orgName: string;
+  totalEvents: number;
+}
 
 const COLORS = [
   '#3b82f6',
@@ -254,7 +276,7 @@ export default function AuditAnalytics({ tenantId }: Props) {
                   {analytics.summary.uniqueActors.toLocaleString()}
                 </p>
               </div>
-              <User className="h-10 w-10 text-primary opacity-20" />
+              <UserIcon className="h-10 w-10 text-primary opacity-20" />
             </div>
           </div>
 
@@ -336,7 +358,7 @@ export default function AuditAnalytics({ tenantId }: Props) {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {analytics.tenants.map((tenant: Tenant, index: number) => (
+                  {analytics.tenants.map((tenant: TenantAnalytics, index: number) => (
                     <tr key={tenant.tenantId} className="hover:bg-muted/50">
                       <td className="px-6 py-4">
                         <div className="flex items-center">
@@ -443,12 +465,12 @@ export default function AuditAnalytics({ tenantId }: Props) {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {analytics.users.map((user: User, index: number) => (
+                  {analytics.users.map((user: UserAnalytics, index: number) => (
                     <tr key={user.userId} className="hover:bg-muted/50">
                       <td className="px-6 py-4">
                         <div className="flex items-center">
                           <div className="flex-shrink-0 h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center mr-3">
-                            <User className="w-4 h-4 text-primary" />
+                            <UserIcon className="w-4 h-4 text-primary" />
                           </div>
                           <span className="font-medium">{user.userName}</span>
                         </div>
@@ -539,8 +561,8 @@ export default function AuditAnalytics({ tenantId }: Props) {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {analytics.organizations.map((org: unknown, index: number) => (
-                    <tr key={org.organizationId} className="hover:bg-muted/50">
+                  {analytics.organizations.map((org: OrganizationAnalytics, index: number) => (
+                    <tr key={org.orgId} className="hover:bg-muted/50">
                       <td className="px-6 py-4">
                         <div className="flex items-center">
                           <div className="flex-shrink-0 h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center mr-3">
@@ -549,7 +571,7 @@ export default function AuditAnalytics({ tenantId }: Props) {
                             </span>
                           </div>
                           <span className="font-medium">
-                            {org.organizationName}
+                            {org.orgName}
                           </span>
                         </div>
                       </td>

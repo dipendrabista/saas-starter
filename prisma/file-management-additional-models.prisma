@@ -1,0 +1,244 @@
+// Additional File Management Models for Missing Features
+
+// File Locking System
+model FileLock {
+  id          String   @id @default(cuid())
+  fileId      String
+  userId      String
+  lockedAt    DateTime @default(now())
+  expiresAt   DateTime
+  unlockedAt  DateTime?
+  lockType    String   // edit, view, download
+  reason      String?
+  isActive    Boolean  @default(true)
+  
+  // Relations
+  file        FileStorage @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([fileId])
+  @@map("file_locks")
+}
+
+// Notification System
+model Notification {
+  id          String   @id @default(cuid())
+  userId      String
+  type        String
+  title       String
+  message     String
+  data        Json?
+  channels    String[] // email, push, in_app
+  isRead      Boolean  @default(false)
+  readAt      DateTime?
+  createdAt   DateTime @default(now())
+  
+  // Relations
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("notifications")
+}
+
+model UserNotificationSettings {
+  id                    String   @id @default(cuid())
+  userId                String   @unique
+  emailNotifications    Boolean  @default(true)
+  pushNotifications     Boolean  @default(true)
+  inAppNotifications    Boolean  @default(true)
+  fileUploaded          Boolean  @default(true)
+  fileShared            Boolean  @default(true)
+  fileModified          Boolean  @default(true)
+  fileDeleted           Boolean  @default(true)
+  fileCommented         Boolean  @default(true)
+  fileLocked            Boolean  @default(true)
+  fileUnlocked          Boolean  @default(true)
+  
+  // Relations
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("user_notification_settings")
+}
+
+// Workflow System
+model WorkflowTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  trigger     String   // file_upload, file_share, file_modify, file_delete, manual
+  conditions  Json?
+  steps       Json     // Array of workflow steps
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  instances   WorkflowInstance[]
+  
+  @@map("workflow_templates")
+}
+
+model WorkflowInstance {
+  id          String   @id @default(cuid())
+  templateId  String
+  fileId      String
+  status      String   // pending, in_progress, approved, rejected, cancelled
+  currentStep Int      @default(0)
+  startedBy   String
+  startedAt   DateTime @default(now())
+  completedAt DateTime?
+  data        Json?
+  
+  // Relations
+  template    WorkflowTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  file        FileStorage       @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  stepExecutions WorkflowStepExecution[]
+  
+  @@map("workflow_instances")
+}
+
+model WorkflowStepExecution {
+  id          String   @id @default(cuid())
+  instanceId  String
+  stepIndex   Int
+  action      String   // approved, rejected, skipped
+  executedBy  String
+  comments    String?
+  executedAt  DateTime @default(now())
+  
+  // Relations
+  instance    WorkflowInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  user        User             @relation(fields: [executedBy], references: [id], onDelete: Cascade)
+  
+  @@map("workflow_step_executions")
+}
+
+model ApprovalTask {
+  id          String   @id @default(cuid())
+  instanceId  String
+  stepId      String
+  assignee    String?
+  assigneeRole String?
+  status      String   @default("pending") // pending, approved, rejected
+  comments    String?
+  createdAt   DateTime @default(now())
+  completedAt DateTime?
+  
+  @@map("approval_tasks")
+}
+
+model ReviewTask {
+  id          String   @id @default(cuid())
+  instanceId  String
+  stepId      String
+  assignee    String?
+  assigneeRole String?
+  status      String   @default("pending") // pending, reviewed, rejected
+  comments    String?
+  createdAt   DateTime @default(now())
+  completedAt DateTime?
+  
+  @@map("review_tasks")
+}
+
+// File Duplicate Detection
+model FileDuplicate {
+  id          String   @id @default(cuid())
+  originalFileId String
+  duplicateFileId String
+  similarity  Float    // 0-1 similarity score
+  detectedAt  DateTime @default(now())
+  
+  // Relations
+  originalFile   FileStorage @relation("OriginalFile", fields: [originalFileId], references: [id], onDelete: Cascade)
+  duplicateFile  FileStorage @relation("DuplicateFile", fields: [duplicateFileId], references: [id], onDelete: Cascade)
+  
+  @@unique([originalFileId, duplicateFileId])
+  @@map("file_duplicates")
+}
+
+// File Backup System
+model FileBackup {
+  id          String   @id @default(cuid())
+  fileId      String
+  backupPath  String
+  backupType  String   // full, incremental, differential
+  size        Int
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime?
+  
+  // Relations
+  file        FileStorage @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  
+  @@map("file_backups")
+}
+
+// File Sync System
+model FileSync {
+  id          String   @id @default(cuid())
+  fileId      String
+  syncTarget  String   // cloud_storage, external_system, etc.
+  syncStatus  String   // pending, syncing, completed, failed
+  lastSyncAt  DateTime?
+  syncData    Json?
+  createdAt   DateTime @default(now())
+  
+  // Relations
+  file        FileStorage @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  
+  @@map("file_syncs")
+}
+
+// File OCR System
+model FileOCR {
+  id          String   @id @default(cuid())
+  fileId      String
+  ocrText     String
+  confidence  Float
+  language    String?
+  processedAt DateTime @default(now())
+  
+  // Relations
+  file        FileStorage @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  
+  @@map("file_ocr")
+}
+
+// File AI Analysis
+model FileAIAnalysis {
+  id          String   @id @default(cuid())
+  fileId      String
+  analysisType String  // content_analysis, sentiment, classification, etc.
+  results     Json
+  confidence  Float
+  processedAt DateTime @default(now())
+  
+  // Relations
+  file        FileStorage @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  
+  @@map("file_ai_analysis")
+}
+
+// Update existing models to include new relations
+model FileStorage {
+  // ... existing fields ...
+  
+  // New relations
+  locks       FileLock[]
+  workflows   WorkflowInstance[]
+  duplicates  FileDuplicate[] @relation("OriginalFile")
+  duplicatesOf FileDuplicate[] @relation("DuplicateFile")
+  backups     FileBackup[]
+  syncs       FileSync[]
+  ocr         FileOCR[]
+  aiAnalysis  FileAIAnalysis[]
+}
+
+model User {
+  // ... existing fields ...
+  
+  // New relations
+  fileLocks           FileLock[]
+  notifications       Notification[]
+  notificationSettings UserNotificationSettings?
+  workflowExecutions  WorkflowStepExecution[]
+}

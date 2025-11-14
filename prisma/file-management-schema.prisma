@@ -1,0 +1,315 @@
+// File Management System Database Schema
+// This schema provides a complete database-driven file management system
+
+// File Storage Model
+model FileStorage {
+  id          String   @id @default(cuid())
+  name        String
+  originalName String
+  mimeType    String
+  size        Int
+  path        String   @unique
+  url         String?
+  thumbnail   String?
+  metadata    Json?    // Additional file metadata
+  
+  // File categorization
+  category    String   // image, video, audio, document, archive, code, other
+  tags        String[] // User-defined tags
+  
+  // Ownership and permissions
+  userId      String
+  tenantId    String?
+  organizationId String?
+  
+  // File status and lifecycle
+  status      FileStatus @default(ACTIVE)
+  isPublic    Boolean    @default(false)
+  isStarred   Boolean    @default(false)
+  isArchived  Boolean    @default(false)
+  
+  // Timestamps
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  
+  // Relations
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant      Tenant?   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  // File operations
+  downloads   FileDownload[]
+  shares      FileShare[]
+  versions    FileVersion[]
+  comments    FileComment[]
+  
+  @@map("file_storage")
+}
+
+// File Versions (for version control)
+model FileVersion {
+  id          String   @id @default(cuid())
+  fileId      String
+  version     Int
+  name        String
+  size        Int
+  path        String
+  url         String?
+  metadata    Json?
+  
+  // Version info
+  isCurrent   Boolean  @default(false)
+  changeLog   String?
+  
+  createdAt   DateTime @default(now())
+  createdBy   String
+  
+  // Relations
+  file        FileStorage @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  
+  @@unique([fileId, version])
+  @@map("file_versions")
+}
+
+// File Downloads Tracking
+model FileDownload {
+  id          String   @id @default(cuid())
+  fileId      String
+  userId      String?
+  ipAddress   String?
+  userAgent   String?
+  referer     String?
+  
+  downloadedAt DateTime @default(now())
+  
+  // Relations
+  file        FileStorage @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  user        User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  @@map("file_downloads")
+}
+
+// File Sharing System
+model FileShare {
+  id          String   @id @default(cuid())
+  fileId      String
+  shareToken  String   @unique
+  shareUrl    String   @unique
+  
+  // Share settings
+  permissions String[] // view, download, edit, comment
+  password    String?
+  expiresAt   DateTime?
+  maxDownloads Int?
+  maxViews    Int?
+  
+  // Access control
+  isActive    Boolean  @default(true)
+  isPublic    Boolean  @default(false)
+  allowComments Boolean @default(false)
+  
+  // Analytics
+  viewCount   Int      @default(0)
+  downloadCount Int    @default(0)
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdBy   String
+  
+  // Relations
+  file        FileStorage @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  accesses   FileShareAccess[]
+  
+  @@map("file_shares")
+}
+
+// File Share Access Tracking
+model FileShareAccess {
+  id          String   @id @default(cuid())
+  shareId     String
+  userId      String?
+  ipAddress   String?
+  userAgent   String?
+  action      String   // view, download, comment
+  
+  accessedAt  DateTime @default(now())
+  
+  // Relations
+  share       FileShare @relation(fields: [shareId], references: [id], onDelete: Cascade)
+  user        User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  @@map("file_share_access")
+}
+
+// File Comments System
+model FileComment {
+  id          String   @id @default(cuid())
+  fileId      String
+  userId      String
+  content     String
+  parentId    String?  // For threaded comments
+  
+  // Comment status
+  isResolved  Boolean  @default(false)
+  isEdited    Boolean  @default(false)
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  file        FileStorage @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent      FileComment? @relation("CommentReplies", fields: [parentId], references: [id])
+  replies     FileComment[] @relation("CommentReplies")
+  
+  @@map("file_comments")
+}
+
+// File Collections/Folders
+model FileCollection {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  path        String   @unique
+  
+  // Collection settings
+  isPublic    Boolean  @default(false)
+  isStarred   Boolean  @default(false)
+  
+  // Ownership
+  userId      String
+  tenantId    String?
+  organizationId String?
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant      Tenant?   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  files       FileCollectionItem[]
+  
+  @@map("file_collections")
+}
+
+// File Collection Items (many-to-many relationship)
+model FileCollectionItem {
+  id          String   @id @default(cuid())
+  collectionId String
+  fileId      String
+  
+  // Ordering
+  order       Int      @default(0)
+  
+  // Timestamps
+  addedAt     DateTime @default(now())
+  
+  // Relations
+  collection  FileCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  file        FileStorage     @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  
+  @@unique([collectionId, fileId])
+  @@map("file_collection_items")
+}
+
+// File Processing Jobs (for async operations)
+model FileProcessingJob {
+  id          String   @id @default(cuid())
+  fileId      String
+  type        String   // thumbnail, resize, convert, scan
+  
+  // Job status
+  status      ProcessingStatus @default(PENDING)
+  progress    Int      @default(0)
+  error       String?
+  
+  // Job settings
+  settings    Json?
+  result      Json?
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  completedAt DateTime?
+  
+  // Relations
+  file        FileStorage @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  
+  @@map("file_processing_jobs")
+}
+
+// File Analytics
+model FileAnalytics {
+  id          String   @id @default(cuid())
+  fileId      String
+  
+  // Analytics data
+  views       Int      @default(0)
+  downloads   Int      @default(0)
+  shares      Int      @default(0)
+  comments    Int      @default(0)
+  
+  // Time-based analytics
+  dailyViews  Json?    // { date: count }
+  monthlyViews Json?   // { month: count }
+  
+  // Timestamps
+  date        DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  file        FileStorage @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  
+  @@unique([fileId, date])
+  @@map("file_analytics")
+}
+
+// Enums
+enum FileStatus {
+  ACTIVE
+  PROCESSING
+  ERROR
+  DELETED
+  ARCHIVED
+}
+
+enum ProcessingStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+// Add relations to existing models
+model User {
+  // ... existing fields ...
+  
+  // File Management relations
+  files       FileStorage[]
+  fileDownloads FileDownload[]
+  fileShares  FileShare[]
+  fileComments FileComment[]
+  fileCollections FileCollection[]
+}
+
+model Tenant {
+  // ... existing fields ...
+  
+  // File Management relations
+  files       FileStorage[]
+  fileCollections FileCollection[]
+}
+
+model Organization {
+  // ... existing fields ...
+  
+  // File Management relations
+  files       FileStorage[]
+  fileCollections FileCollection[]
+}

@@ -1,0 +1,391 @@
+// Communication System Database Schema
+// Complete database-driven communication features
+
+// Chat System
+model ChatRoom {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  type        ChatRoomType @default(DIRECT)
+  isPrivate   Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  
+  // Ownership
+  createdBy   String
+  tenantId    String?
+  organizationId String?
+  
+  // Settings
+  settings    Json?    // Custom room settings
+  avatar      String?  // Room avatar URL
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  lastActivityAt DateTime @default(now())
+  
+  // Relations
+  createdByUser User @relation("ChatRoomCreator", fields: [createdBy], references: [id], onDelete: Cascade)
+  tenant        Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organization  Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  // Chat relations
+  participants ChatParticipant[]
+  messages     ChatMessage[]
+  reactions    ChatReaction[]
+  
+  @@map("chat_rooms")
+}
+
+model ChatParticipant {
+  id          String   @id @default(cuid())
+  roomId      String
+  userId      String
+  role        ChatRole @default(MEMBER)
+  joinedAt    DateTime @default(now())
+  leftAt      DateTime?
+  lastReadAt  DateTime?
+  isActive    Boolean  @default(true)
+  
+  // Notification settings
+  notificationsEnabled Boolean @default(true)
+  muteUntil           DateTime?
+  
+  // Relations
+  room        ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([roomId, userId])
+  @@map("chat_participants")
+}
+
+model ChatMessage {
+  id          String   @id @default(cuid())
+  roomId      String
+  userId      String
+  content     String
+  messageType MessageType @default(TEXT)
+  
+  // Message features
+  replyToId   String?   // Reply to another message
+  editedAt    DateTime?
+  deletedAt   DateTime?
+  isPinned    Boolean   @default(false)
+  
+  // Rich content
+  attachments Json?     // File attachments
+  metadata    Json?     // Additional message data
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  room        ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  replyTo     ChatMessage? @relation("MessageReplies", fields: [replyToId], references: [id])
+  replies     ChatMessage[] @relation("MessageReplies")
+  reactions   ChatReaction[]
+  mentions    ChatMention[]
+  
+  @@map("chat_messages")
+}
+
+model ChatReaction {
+  id          String   @id @default(cuid())
+  messageId   String
+  userId      String
+  emoji       String
+  createdAt   DateTime @default(now())
+  
+  // Relations
+  message     ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room        ChatRoom    @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  
+  @@unique([messageId, userId, emoji])
+  @@map("chat_reactions")
+}
+
+model ChatMention {
+  id          String   @id @default(cuid())
+  messageId   String
+  mentionedUserId String
+  createdAt   DateTime @default(now())
+  
+  // Relations
+  message     ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  mentionedUser User      @relation(fields: [mentionedUserId], references: [id], onDelete: Cascade)
+  
+  @@unique([messageId, mentionedUserId])
+  @@map("chat_mentions")
+}
+
+// Comment System
+model Comment {
+  id          String   @id @default(cuid())
+  content     String
+  contentType String   // file, project, task, etc.
+  contentId   String   // ID of the content being commented on
+  userId      String
+  
+  // Comment features
+  parentId    String?  // For threaded comments
+  isEdited    Boolean  @default(false)
+  editedAt    DateTime?
+  isDeleted   Boolean  @default(false)
+  deletedAt   DateTime?
+  
+  // Rich content
+  attachments Json?     // File attachments
+  metadata    Json?     // Additional comment data
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent      Comment? @relation("CommentReplies", fields: [parentId], references: [id])
+  replies     Comment[] @relation("CommentReplies")
+  reactions   CommentReaction[]
+  mentions    CommentMention[]
+  
+  @@map("comments")
+}
+
+model CommentReaction {
+  id          String   @id @default(cuid())
+  commentId   String
+  userId      String
+  emoji       String
+  createdAt   DateTime @default(now())
+  
+  // Relations
+  comment     Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([commentId, userId, emoji])
+  @@map("comment_reactions")
+}
+
+model CommentMention {
+  id          String   @id @default(cuid())
+  commentId   String
+  mentionedUserId String
+  createdAt   DateTime @default(now())
+  
+  // Relations
+  comment     Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  mentionedUser User  @relation(fields: [mentionedUserId], references: [id], onDelete: Cascade)
+  
+  @@unique([commentId, mentionedUserId])
+  @@map("comment_mentions")
+}
+
+// Activity Feed System
+model ActivityFeed {
+  id          String   @id @default(cuid())
+  userId      String
+  actorId     String   // User who performed the action
+  action      String   // Type of action performed
+  objectType  String   // Type of object affected
+  objectId    String   // ID of the object affected
+  
+  // Activity details
+  title       String
+  description String?
+  metadata    Json?    // Additional activity data
+  
+  // Visibility
+  isPublic    Boolean  @default(false)
+  tenantId    String?
+  organizationId String?
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  
+  // Relations
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  actor       User     @relation("ActivityActor", fields: [actorId], references: [id], onDelete: Cascade)
+  tenant      Tenant?  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  @@map("activity_feeds")
+}
+
+// Mentions System
+model Mention {
+  id          String   @id @default(cuid())
+  mentionedUserId String
+  mentionerId String
+  contextType String   // chat, comment, activity, etc.
+  contextId   String   // ID of the context where mention occurred
+  
+  // Mention details
+  content     String?  // The content that triggered the mention
+  isRead      Boolean  @default(false)
+  readAt      DateTime?
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  
+  // Relations
+  mentionedUser User   @relation(fields: [mentionedUserId], references: [id], onDelete: Cascade)
+  mentioner     User   @relation("MentionMentioner", fields: [mentionerId], references: [id], onDelete: Cascade)
+  
+  @@map("mentions")
+}
+
+// Message Templates System
+model MessageTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  category    String   // greeting, notification, reminder, etc.
+  content     String   // Template content with placeholders
+  
+  // Template settings
+  variables   Json?    // Available variables for the template
+  isActive    Boolean  @default(true)
+  isPublic    Boolean  @default(false)
+  
+  // Ownership
+  createdBy   String
+  tenantId    String?
+  organizationId String?
+  
+  // Usage tracking
+  usageCount  Int      @default(0)
+  lastUsedAt  DateTime?
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  createdByUser User @relation("TemplateCreator", fields: [createdBy], references: [id], onDelete: Cascade)
+  tenant        Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organization  Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  @@map("message_templates")
+}
+
+model TemplateUsage {
+  id          String   @id @default(cuid())
+  templateId  String
+  userId      String
+  contextType String   // chat, email, notification, etc.
+  contextId   String?  // ID of the context where template was used
+  variables   Json?    // Variables used in the template
+  
+  // Timestamps
+  usedAt      DateTime @default(now())
+  
+  // Relations
+  template    MessageTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("template_usage")
+}
+
+// Communication Settings
+model CommunicationSettings {
+  id                    String   @id @default(cuid())
+  userId                String   @unique
+  
+  // Chat settings
+  chatNotifications     Boolean  @default(true)
+  chatSoundEnabled      Boolean  @default(true)
+  chatTypingIndicators  Boolean  @default(true)
+  chatReadReceipts      Boolean  @default(true)
+  
+  // Comment settings
+  commentNotifications  Boolean  @default(true)
+  commentMentions        Boolean  @default(true)
+  
+  // Activity feed settings
+  activityNotifications Boolean  @default(true)
+  activityFilters       Json?     // Custom activity filters
+  
+  // Mention settings
+  mentionNotifications  Boolean  @default(true)
+  mentionSoundEnabled    Boolean  @default(true)
+  
+  // Privacy settings
+  showOnlineStatus       Boolean  @default(true)
+  allowDirectMessages    Boolean  @default(true)
+  allowGroupInvites      Boolean  @default(true)
+  
+  // Relations
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("communication_settings")
+}
+
+// Enums
+enum ChatRoomType {
+  DIRECT
+  GROUP
+  CHANNEL
+  PROJECT
+  SUPPORT
+}
+
+enum ChatRole {
+  OWNER
+  ADMIN
+  MODERATOR
+  MEMBER
+  GUEST
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  FILE
+  AUDIO
+  VIDEO
+  LOCATION
+  POLL
+  SYSTEM
+}
+
+// Update existing models to include communication relations
+model User {
+  // ... existing fields ...
+  
+  // Communication relations
+  createdChatRooms      ChatRoom[] @relation("ChatRoomCreator")
+  chatParticipants      ChatParticipant[]
+  chatMessages          ChatMessage[]
+  chatReactions         ChatReaction[]
+  chatMentions          ChatMention[]
+  comments              Comment[]
+  commentReactions      CommentReaction[]
+  commentMentions       CommentMention[]
+  activityFeeds         ActivityFeed[]
+  mentions              Mention[]
+  mentionerMentions     Mention[] @relation("MentionMentioner")
+  createdTemplates      MessageTemplate[] @relation("TemplateCreator")
+  templateUsage         TemplateUsage[]
+  communicationSettings CommunicationSettings?
+}
+
+model Tenant {
+  // ... existing fields ...
+  
+  // Communication relations
+  chatRooms             ChatRoom[]
+  activityFeeds         ActivityFeed[]
+  messageTemplates      MessageTemplate[]
+}
+
+model Organization {
+  // ... existing fields ...
+  
+  // Communication relations
+  chatRooms             ChatRoom[]
+  activityFeeds         ActivityFeed[]
+  messageTemplates      MessageTemplate[]
+}
